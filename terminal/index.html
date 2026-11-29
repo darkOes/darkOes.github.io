@@ -300,7 +300,8 @@
       '  <span class="c">ice</span>        ICE Password Analyzer — offline strength  <span class="m">[cyber]</span>',
       '  <span class="c">phish</span>      Phishing URL Scanner — link heuristics    <span class="m">[cyber]</span>',
       '  <span class="c">neural</span>     Neural Net Playground — live backprop     <span class="m">[ai · ml]</span>',
-      '<span class="m">// type</span> <span class="c">open breach</span> <span class="m">(or teen / ice / phish / neural)</span>',
+      '  <span class="c">arena</span>      Prompt Injection Arena — break the AI ICE <span class="m">[ai · cyber]</span>',
+      '<span class="m">// type</span> <span class="c">open breach</span> <span class="m">(or teen / ice / phish / neural / arena)</span>',
     ], 2),
     open: async (arg) => {
       if ((arg || '').toLowerCase().startsWith('te')) {
@@ -309,9 +310,9 @@
         location.href = 'https://www.te3n.life/pl';
         return sleep(5000);
       }
-      const map = {breach: 'breach-protocol', ice: 'ice-password-analyzer', phish: 'phishing-url-scanner', neural: 'neural-net-playground'};
+      const map = {breach: 'breach-protocol', ice: 'ice-password-analyzer', phish: 'phishing-url-scanner', neural: 'neural-net-playground', arena: 'prompt-injection-arena'};
       const key = Object.keys(map).find(k => (arg || '').toLowerCase().startsWith(k));
-      if (!key) return out(['usage: open teen | breach | ice | phish | neural']);
+      if (!key) return out(['usage: open teen | breach | ice | phish | neural | arena']);
       await out([`<span class="c">launching ${map[key]} ...</span>`], 15);
       glitch(); await sleep(500);
       location.href = '/' + map[key] + '/';
