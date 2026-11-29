@@ -56,13 +56,11 @@
   #moon{position:fixed;inset:0;z-index:7;display:none;background:#020306;overflow:hidden;cursor:pointer}
   #moon.on{display:block}
   #moon canvas{position:absolute;inset:0;width:100%;height:100%}
-  #moon .orb{position:absolute;left:50%;top:50%;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;
-    background:radial-gradient(circle at 35% 35%,#fffbe0,#f2e6a6 55%,#b9ac6d);box-shadow:0 0 60px 10px rgba(255,246,194,.5);
-    animation:approach 7s cubic-bezier(.5,0,.3,1) forwards}
-  @keyframes approach{to{transform:scale(9)}}
-  #moon .txt{position:absolute;left:0;right:0;bottom:12%;text-align:center;color:var(--y);font-size:clamp(16px,3vw,28px);
-    letter-spacing:3px;opacity:0;animation:fadein 2s 4s forwards;text-shadow:0 0 12px var(--y)}
-  #moon .hint{position:absolute;left:0;right:0;bottom:5%;text-align:center;color:var(--mut);font-size:12px;opacity:0;animation:fadein 1s 6.5s forwards}
+  #moon .txt{position:absolute;left:0;right:0;top:44%;text-align:center;color:var(--y);font-size:clamp(16px,3vw,28px);
+    letter-spacing:3px;opacity:0;transition:opacity 2.5s;text-shadow:0 0 12px var(--y)}
+  #moon .hint{position:absolute;left:0;right:0;bottom:4%;text-align:center;color:rgba(4,6,10,.75);font-size:12px;opacity:0;transition:opacity 1s}
+  #moon .txt.show,#moon .hint.show{opacity:1}
+  #moon .log{position:absolute;left:24px;top:56px;color:var(--c);font-size:13px;line-height:1.7;white-space:pre;opacity:.85;text-shadow:0 0 8px rgba(0,240,255,.5)}
   @keyframes fadein{to{opacity:1}}
   @media (max-width:600px){#term{padding:14px 14px 40px}.bar{font-size:10px;padding:0 12px}.bar .right span{display:none}}
   @media (prefers-reduced-motion:reduce){*{animation:none!important}}
@@ -74,7 +72,7 @@
 <div class="crt"></div>
 <div class="bar"><div>darkOes / <b>neural_link.sh</b></div><div class="right"><span>SYS v2.0.0</span>✓ ✕</div></div>
 <div id="term" aria-live="polite"></div>
-<div id="moon"><canvas></canvas><div class="orb"></div><div class="txt">NEVER FADE AWAY 🌙</div><div class="hint">[ click or press any key to return ]</div></div>
+<div id="moon"><canvas></canvas><div class="log"></div><div class="txt">NEVER FADE AWAY 🌙</div><div class="hint">[ click or press any key to return ]</div></div>
 
 <script>
 (() => {
@@ -192,30 +190,121 @@
     document.body.classList.remove('shake'); void document.body.offsetWidth; document.body.classList.add('shake');
   }
 
+  // moon: launch out of the city, fly, land. three acts on one canvas.
   function moon() {
     const m = document.getElementById('moon');
-    const cv = m.querySelector('canvas'); const ctx = cv.getContext('2d');
-    m.classList.add('on');
-    const orb = m.querySelector('.orb'), txt = m.querySelector('.txt'), hint = m.querySelector('.hint');
-    [orb, txt, hint].forEach(el => { el.style.animation = 'none'; void el.offsetWidth; el.style.animation = ''; });
-    const stars = Array.from({length: 260}, () => ({x: Math.random() * 2 - 1, y: Math.random() * 2 - 1, z: Math.random()}));
-    let raf, t0 = performance.now();
-    function frame(t) {
-      const w = cv.width = innerWidth, h = cv.height = innerHeight;
-      const speed = Math.min((t - t0) / 6000, 1) * 0.012 + 0.002;
-      ctx.fillStyle = 'rgba(2,3,6,.35)'; ctx.fillRect(0, 0, w, h);
-      for (const s of stars) {
-        s.z -= speed; if (s.z <= 0.01) { s.z = 1; s.x = Math.random() * 2 - 1; s.y = Math.random() * 2 - 1; }
-        const px = w / 2 + s.x / s.z * w * 0.25, py = h / 2 + s.y / s.z * h * 0.25;
-        const r = (1 - s.z) * 2.2;
-        ctx.fillStyle = Math.random() < 0.02 ? '#FCEE0A' : '#cfe9ff';
-        ctx.fillRect(px, py, r, r);
+    const cv = m.querySelector('canvas'), ctx = cv.getContext('2d');
+    const txt = m.querySelector('.txt'), hint = m.querySelector('.hint'), log = m.querySelector('.log');
+    const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const LAUNCH = 2600, FLIGHT = 9400, LANDED = 10600;      // ms: end of launch, moment of touchdown, flash gone
+    m.classList.add('on'); txt.classList.remove('show'); hint.classList.remove('show'); log.textContent = '';
+
+    let w, h, first = true;
+    const size = () => { const d = Math.min(devicePixelRatio || 1, 2); w = innerWidth; h = innerHeight; cv.width = w * d; cv.height = h * d; ctx.setTransform(d, 0, 0, d, 0, 0); first = true; if (RM) landed(0); };
+    const rnd = Math.random, ease = x => x < .5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2, clamp = x => Math.max(0, Math.min(1, x));
+    const warp = Array.from({length: 320}, () => ({x: rnd() * 2 - 1, y: rnd() * 2 - 1, z: rnd()}));
+    const sky = Array.from({length: 190}, () => ({x: rnd(), y: rnd() * .8, r: .4 + rnd() * 1.3, ph: rnd() * 6.3}));
+    const craters = Array.from({length: 13}, () => ({a: rnd() * 6.3, d: rnd() * .78, r: .05 + rnd() * .13}));
+    const ground = Array.from({length: 16}, () => ({x: rnd(), y: rnd(), r: .012 + rnd() * .035}));
+    const city = []; for (let x = -0.02; x < 1.02;) { const bw = .025 + rnd() * .05; city.push({x, w: bw, h: .12 + rnd() * .36, seed: (rnd() * 97) | 0, neon: rnd() < .3 ? (rnd() < .5 ? '#FF2A6D' : '#00F0FF') : null}); x += bw + .004; }
+
+    function moonDisc(cx, cy, r) {
+      ctx.save();
+      ctx.shadowColor = 'rgba(255,246,194,.55)'; ctx.shadowBlur = r * .6;
+      const g = ctx.createRadialGradient(cx - r * .3, cy - r * .3, r * .1, cx, cy, r);
+      g.addColorStop(0, '#fffbe0'); g.addColorStop(.6, '#ece2ab'); g.addColorStop(1, '#a99d63');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, r, 0, 6.3); ctx.fill(); ctx.shadowBlur = 0;
+      ctx.beginPath(); ctx.arc(cx, cy, r, 0, 6.3); ctx.clip();
+      if (r > 14) for (const c of craters) {
+        const x = cx + Math.cos(c.a) * c.d * r, y = cy + Math.sin(c.a) * c.d * r, cr = c.r * r;
+        ctx.fillStyle = 'rgba(120,110,70,.35)'; ctx.beginPath(); ctx.arc(x, y, cr, 0, 6.3); ctx.fill();
+        ctx.fillStyle = 'rgba(255,251,224,.25)'; ctx.beginPath(); ctx.arc(x + cr * .18, y + cr * .18, cr * .8, 0, 6.3); ctx.fill();
       }
+      ctx.fillStyle = 'rgba(2,3,6,.5)'; ctx.beginPath(); ctx.arc(cx + r * .55, cy + r * .35, r * 1.05, 0, 6.3); ctx.fill();   // terminator shadow
+      ctx.restore();
+    }
+    function person(x, base, s, lean) {
+      ctx.beginPath(); ctx.arc(x + lean * s * .22, base - s * 1.55, s * .3, 0, 6.3); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x - s * .45, base + 2);
+      ctx.quadraticCurveTo(x - s * .5 + lean * s * .2, base - s * 1.15, x + lean * s * .18, base - s * 1.25);
+      ctx.quadraticCurveTo(x + s * .5 + lean * s * .2, base - s * 1.15, x + s * .45, base + 2); ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
+    function landed(t) {
+      ctx.fillStyle = '#020306'; ctx.fillRect(0, 0, w, h);
+      for (const s of sky) { ctx.globalAlpha = .35 + .65 * (Math.sin(t / 900 + s.ph) * .5 + .5); ctx.fillStyle = '#cfe9ff'; ctx.fillRect(s.x * w, s.y * h, s.r, s.r); }
+      ctx.globalAlpha = 1;
+      // earth
+      const ex = w * .76 + Math.sin(t / 9000) * 4, ey = h * .24, er = Math.max(16, Math.min(w, h) * .055);
+      ctx.save(); ctx.shadowColor = 'rgba(0,160,255,.6)'; ctx.shadowBlur = er * 1.2;
+      const eg = ctx.createRadialGradient(ex - er * .3, ey - er * .3, er * .1, ex, ey, er);
+      eg.addColorStop(0, '#9fe8ff'); eg.addColorStop(.55, '#2b7fd6'); eg.addColorStop(1, '#0b2c66');
+      ctx.fillStyle = eg; ctx.beginPath(); ctx.arc(ex, ey, er, 0, 6.3); ctx.fill(); ctx.shadowBlur = 0;
+      ctx.beginPath(); ctx.arc(ex, ey, er, 0, 6.3); ctx.clip();
+      ctx.fillStyle = 'rgba(255,255,255,.28)'; ctx.beginPath(); ctx.ellipse(ex - er * .1, ey - er * .25, er * .7, er * .16, .4, 0, 6.3); ctx.fill();
+      ctx.fillStyle = 'rgba(2,3,6,.6)'; ctx.beginPath(); ctx.arc(ex + er * .6, ey + er * .3, er * 1.05, 0, 6.3); ctx.fill();
+      ctx.restore();
+      // lunar surface: a huge circle whose top edge is the horizon
+      const hy = h * .78, R = Math.max(w, h) * 1.7, cy = hy + R;
+      const hz = ctx.createRadialGradient(w / 2, hy, 0, w / 2, hy, Math.max(w, h) * .45);   // light spilling over the horizon
+      hz.addColorStop(0, 'rgba(255,246,194,.24)'); hz.addColorStop(1, 'rgba(255,246,194,0)');
+      ctx.fillStyle = hz; ctx.fillRect(0, 0, w, hy + 4);
+      ctx.save();
+      const sg = ctx.createLinearGradient(0, hy, 0, h); sg.addColorStop(0, '#e6dfb6'); sg.addColorStop(.25, '#a8a180'); sg.addColorStop(1, '#3c3a2e');
+      ctx.fillStyle = sg; ctx.shadowColor = 'rgba(255,246,194,.35)'; ctx.shadowBlur = 26;
+      ctx.beginPath(); ctx.arc(w / 2, cy, R, 0, 6.3); ctx.fill(); ctx.shadowBlur = 0;
+      ctx.beginPath(); ctx.arc(w / 2, cy, R, 0, 6.3); ctx.clip();
+      for (const c of ground) {
+        const gx = c.x * w, gy = hy + 14 + c.y * (h - hy), rr = c.r * w * (.5 + c.y);
+        ctx.fillStyle = 'rgba(40,38,28,.35)'; ctx.beginPath(); ctx.ellipse(gx, gy, rr, rr * .28, 0, 0, 6.3); ctx.fill();
+        ctx.fillStyle = 'rgba(255,251,224,.18)'; ctx.beginPath(); ctx.ellipse(gx, gy + rr * .08, rr * .85, rr * .2, 0, 0, 6.3); ctx.fill();
+      }
+      ctx.restore();
+      // two passengers, sitting on the horizon, leaning toward each other
+      const s = Math.max(13, h * .034);
+      ctx.fillStyle = '#04060a'; ctx.strokeStyle = 'rgba(255,246,194,.55)'; ctx.lineWidth = 1; person(w / 2 - s * .62, hy + 1, s, 1); person(w / 2 + s * .62, hy + 1, s * .94, -1);
+    }
+
+    const say = (ms, text) => setTimeout(() => { log.textContent += text + '\n'; }, ms);
+    const timers = RM ? [] : [say(0, '> course plotted: MOON'), say(900, '> passengers:     2'), say(1900, '> leaving Night City ...'), say(4200, '> escape velocity reached'), say(FLIGHT, '> touchdown.'),
+      setTimeout(() => txt.classList.add('show'), LANDED + 600), setTimeout(() => hint.classList.add('show'), LANDED + 2800)];
+    if (RM) { log.textContent = '> destination reached: MOON\n> passengers:          2\n'; txt.classList.add('show'); hint.classList.add('show'); }
+
+    let raf = 0; const t0 = performance.now();
+    function frame(now) {
+      const t = now - t0;
+      if (t >= FLIGHT) landed(t);
+      else {
+        ctx.fillStyle = first ? '#020306' : 'rgba(2,3,6,.35)'; ctx.fillRect(0, 0, w, h); first = false;
+        const q = clamp((t - LAUNCH * .6) / (FLIGHT - LAUNCH * .6)), speed = .002 + .016 * Math.sin(Math.PI * q);
+        for (const s of warp) {
+          s.z -= speed; if (s.z <= .01) { s.z = 1; s.x = rnd() * 2 - 1; s.y = rnd() * 2 - 1; }
+          const r = (1 - s.z) * 2.2; ctx.fillStyle = rnd() < .02 ? '#FCEE0A' : '#cfe9ff';
+          ctx.fillRect(w / 2 + s.x / s.z * w * .25, h * .45 + s.y / s.z * h * .25, r, r);
+        }
+        moonDisc(w / 2, h * .45, 5 + (Math.min(w, h) * .34 - 5) * Math.pow(ease(clamp(t / FLIGHT)), 1.6));
+        if (t < LAUNCH + 600) {                         // the city falls away below
+          const p = ease(clamp(t / LAUNCH)), drop = p * h * .75;
+          ctx.globalAlpha = 1 - clamp((t - LAUNCH * .7) / (LAUNCH * .5));
+          for (const b of city) {
+            const bx = b.x * w, bw = b.w * w, bh = b.h * h, top = h - bh + drop;
+            ctx.fillStyle = '#0a121c'; ctx.fillRect(bx, top, bw, bh);
+            for (let wy = top + 12, j = 0; wy < h; wy += 15, j++) for (let wx = bx + 5, i = 0; wx < bx + bw - 6; wx += 11, i++) if ((i * 7 + j * 13 + b.seed) % 5 < 2) { ctx.fillStyle = (i + j + b.seed) % 4 ? 'rgba(252,238,10,.55)' : 'rgba(0,240,255,.55)'; ctx.fillRect(wx, wy, 4, 6); }
+            if (b.neon) { ctx.fillStyle = b.neon; ctx.fillRect(bx + 3, top + 18, 3, Math.min(70, bh * .4)); }
+          }
+          ctx.strokeStyle = `rgba(207,233,255,${.5 * p})`; ctx.lineWidth = 1; ctx.beginPath();   // speed lines
+          for (let i = 0; i < 26; i++) { const sx = ((i * 137 + 31) % 100) / 100 * w, sy = ((t * (.6 + i % 5 * .2) + i * 97) % h); ctx.moveTo(sx, sy); ctx.lineTo(sx, sy + 30 + p * 90); }
+          ctx.stroke(); ctx.globalAlpha = 1;
+        }
+      }
+      const f = t < FLIGHT ? clamp((t - (FLIGHT - 900)) / 900) : 1 - clamp((t - FLIGHT) / (LANDED - FLIGHT));   // arrival flash
+      if (f > 0) { ctx.fillStyle = `rgba(255,251,224,${f})`; ctx.fillRect(0, 0, w, h); }
       raf = requestAnimationFrame(frame);
     }
-    raf = requestAnimationFrame(frame);
+    size(); addEventListener('resize', size);
+    if (!RM) raf = requestAnimationFrame(frame);
+
     const close = () => {
-      cancelAnimationFrame(raf); m.classList.remove('on');
+      cancelAnimationFrame(raf); timers.forEach(clearTimeout); removeEventListener('resize', size); m.classList.remove('on');
       m.removeEventListener('click', close); document.removeEventListener('keydown', close, true);
       line('<span class="m">// signal restored.</span>'); newPrompt();
     };
