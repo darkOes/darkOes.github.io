@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GHOST // a tiny GPT trained from scratch // darkOes</title>
+<meta name="description" content="A character-level GPT with under a million parameters, trained from scratch on three public-domain books and running entirely in your browser. Watch its attention and next-character probabilities live.">
+<meta name="theme-color" content="#05080c">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#05080c;--panel:#0b1118;--line:#1d2a36;--fg:#c9d1d9;--w:#e6edf3;--y:#FCEE0A;--c:#00F0FF;--r:#FF2A6D;--g:#39FF14;--o:#ff9f1c;--m:#8b9aa7}
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 'JetBrains Mono','Fira Code',Consolas,'Courier New',monospace}
+  body{min-height:100vh;background:radial-gradient(ellipse at 80% 0%,rgba(0,240,255,.07),transparent 60%),var(--bg)}
+  body::after{content:"";position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.16) 0 1px,transparent 1px 3px);z-index:50}
+  a{color:var(--c)}
+  header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 20px;border-bottom:1px solid var(--line);font-size:12px}
+  header a{text-decoration:none} header .brand{color:var(--y);letter-spacing:2px}
+  main{max-width:1000px;margin:0 auto;padding:24px 16px 48px}
+  h1{margin:0;color:var(--c);font-size:clamp(22px,5vw,40px);letter-spacing:2px;text-shadow:0 0 14px rgba(0,240,255,.4);overflow-wrap:anywhere}
+  .sub{color:var(--y);letter-spacing:3px;font-size:12px;margin:4px 0 18px}
+  .note{border:1px solid rgba(57,255,20,.35);color:var(--g);padding:8px 12px;font-size:12px;margin-bottom:14px}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:18px}
+  .chips span{font-size:12px;border:1px solid #2b3946;padding:2px 9px;color:var(--fg)}
+  .chips b{color:var(--y);font-weight:400}
+  button{font:inherit;background:transparent;color:var(--y);border:1px solid var(--y);padding:8px 16px;cursor:pointer;letter-spacing:1px}
+  button:hover:not(:disabled){background:var(--y);color:#000}
+  button:disabled{opacity:.4;cursor:not-allowed}
+  button:focus-visible,input:focus-visible{outline:2px solid var(--c);outline-offset:2px}
+  input[type=text]{flex:1;min-width:0;font:inherit;font-size:16px;background:#03060a;color:var(--w);border:1px solid var(--c);padding:11px 13px;outline:none;caret-color:var(--y)}
+  input[type=text]:focus{box-shadow:0 0 0 1px var(--c),0 0 18px rgba(0,240,255,.2)}
+
+  .panel{border:1px solid var(--line);background:var(--panel)}
+  .row{display:flex;gap:8px;padding:12px 16px;border-bottom:1px solid var(--line)}
+  #go{min-width:128px}
+  #go.stop{color:var(--r);border-color:var(--r)}
+  #go.stop:hover{background:var(--r);color:#000}
+  .seeds{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--line);font-size:12px;color:var(--m)}
+  .seeds button,.modes button{font-size:12px;padding:3px 10px;border-color:#2b3946;color:var(--fg)}
+  .modes button.on{border-color:var(--c);color:#000;background:var(--c)}
+  .ctl{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--line);font-size:12px;color:var(--m)}
+  .ctl label{display:flex;align-items:center;gap:8px}
+  .ctl output{color:var(--y);min-width:2.6em;display:inline-block}
+  .ctl .modes{display:flex;gap:6px;align-items:center}
+  input[type=range]{accent-color:var(--y);width:120px}
+
+  .stage{display:grid;grid-template-columns:minmax(0,1fr) 250px}
+  #out{height:360px;overflow-y:auto;padding:14px 16px;background:#03060a;font-size:14px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--w);border-right:1px solid var(--line)}
+  #out .p{color:var(--y)}
+  #out.run::after{content:"▋";color:var(--c);animation:blink 1s steps(2) infinite}
+  @keyframes blink{50%{opacity:0}}
+  #out.conf .lo{color:var(--r)} #out.conf .mid{color:var(--o)} #out.conf .hi{color:var(--g)}
+  #out .idle{color:var(--m)}
+  .side{padding:12px 14px;font-size:12px}
+  .side h3{margin:0 0 8px;font-size:11px;letter-spacing:3px;color:var(--m);font-weight:400}
+  .bar{display:grid;grid-template-columns:22px 1fr 44px;gap:8px;align-items:center;margin:3px 0}
+  .bar .ch{color:var(--w);text-align:center;border:1px solid #2b3946;line-height:18px}
+  .bar .tr{height:8px;background:#121c26}
+  .bar .tr i{display:block;height:100%;background:var(--c);width:0}
+  .bar.pick .ch{border-color:var(--y);color:var(--y)} .bar.pick .tr i{background:var(--y)}
+  .bar .pc{color:var(--m);text-align:right}
+  .legend{margin-top:12px;color:var(--m);line-height:1.5}
+  .status{padding:9px 16px;border-top:1px solid var(--line);font-size:12px;color:var(--m);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  .status .ok{color:var(--g)} .status .bad{color:var(--r)}
+
+  section.doc{margin-top:28px}
+  section.doc h2{font-size:13px;letter-spacing:3px;color:var(--y);font-weight:400;margin:0 0 10px}
+  section.doc p{margin:0 0 10px;font-size:14px;max-width:74ch}
+  section.doc b{color:var(--w);font-weight:400}
+  .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+  table{border-collapse:collapse;font-size:13px;width:100%}
+  td{border-bottom:1px solid var(--line);padding:5px 8px 5px 0;vertical-align:top}
+  td:first-child{color:var(--m);white-space:nowrap}
+  td:last-child{color:var(--w)}
+  #curve{width:100%;height:220px;display:block;border:1px solid var(--line);background:#03060a}
+  .cap{font-size:12px;color:var(--m);margin-top:6px}
+  .cap .t{color:var(--c)} .cap .v{color:var(--y)}
+  footer{text-align:center;color:var(--m);font-size:12px;padding:20px}
+  @media (max-width:760px){
+    .stage{grid-template-columns:1fr} #out{border-right:0;border-bottom:1px solid var(--line);height:300px}
+    .row{flex-direction:column} .two{grid-template-columns:1fr}
+  }
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="https://darkoes.github.io/">← darkOes.exe</a>
+  <a href="https://github.com/darkOes/darkOes.github.io/tree/main/ghost">source + training code ↗</a>
+</header>
+<main>
+  <h1>GHOST_GPT</h1>
+  <div class="sub">// A LANGUAGE MODEL TRAINED FROM SCRATCH. RUNNING IN YOUR TAB.</div>
+  <div class="note">👻 This is a real neural network, just a very small one. It learned English one character at a time from three old books and knows nothing else. It is not a chatbot: it continues text, and it will invent words.</div>
+  <div class="chips" id="chips"></div>
+
+  <section class="panel">
+    <form class="row" id="form">
+      <input type="text" id="prompt" maxlength="100" value="The Robots " aria-label="Prompt" autocomplete="off" spellcheck="false">
+      <button id="go" type="submit" disabled>LOADING…</button>
+    </form>
+    <div class="seeds" id="seeds"><span>try:</span></div>
+    <div class="ctl">
+      <label>temperature <input type="range" id="temp" min="0.1" max="1.5" step="0.05" value="0.8"><output id="tempV">0.80</output></label>
+      <label>top-k <input type="range" id="topk" min="1" max="75" step="1" value="30"><output id="topkV">30</output></label>
+      <div class="modes" id="modes" role="group" aria-label="View">
+        <span>view</span>
+        <button type="button" data-m="att" class="on">attention</button>
+        <button type="button" data-m="conf">confidence</button>
+        <button type="button" data-m="plain">plain</button>
+      </div>
+      <div class="modes" id="layers" role="group" aria-label="Attention layer"><span>layer</span></div>
+    </div>
+    <div class="stage">
+      <div id="out" aria-live="off"><span class="idle">Loading weights…</span></div>
+      <aside class="side">
+        <h3>NEXT CHARACTER</h3>
+        <div id="bars"></div>
+        <div class="legend" id="legend"></div>
+      </aside>
+    </div>
+    <div class="status"><span id="st">fetching ghost.bin</span><span id="speed"></span></div>
+  </section>
+
+  <section class="doc">
+    <h2>// WHAT YOU ARE LOOKING AT</h2>
+    <p>The model reads the text so far and outputs a probability for each of the <b id="vN">75</b> characters it knows. One is drawn, appended, and the loop repeats. That is all a GPT does; the big ones do it with tokens instead of letters and many thousands of times more parameters.</p>
+    <p><b>Attention</b> view shades the characters the selected layer is looking at while it decides the next one. <b>Confidence</b> view colours each generated character by the probability it had when it was picked: green was an easy call, red was a gamble. <b>Temperature</b> flattens or sharpens the distribution: low is safe and repetitive, high is creative and broken. <b>Top-k</b> throws away everything but the k likeliest characters before drawing.</p>
+  </section>
+
+  <section class="doc two">
+    <div>
+      <h2>// HOW IT WAS MADE</h2>
+      <table id="facts"></table>
+    </div>
+    <div>
+      <h2>// TRAINING CURVE</h2>
+      <canvas id="curve" role="img" aria-label="Training and validation loss over training steps"></canvas>
+      <div class="cap" id="cap"></div>
+    </div>
+  </section>
+
+  <section class="doc">
+    <h2>// HONEST LIMITS</h2>
+    <p>It has seen about 600,000 characters, roughly one long novel. It has no idea what a robot is; it has learned which letters tend to follow which. Spelling and rhythm come out mostly right, meaning does not. The weights are stored as 8-bit integers to keep the download small, which costs almost nothing in accuracy (the numbers are in the table).</p>
+    <p>Training text: <i>R.U.R.</i> by Karel Čapek (tr. Paul Selver, 1923), <i>The Time Machine</i> (1895) and <i>The War of the Worlds</i> (1898) by H. G. Wells, all public domain, from Project Gutenberg.</p>
+  </section>
+</main>
+<footer>Part of <a href="https://darkoes.github.io/">darkOes.exe</a> // never fade away 🌙</footer>
+
+<script src="ghost.js"></script>
+<script>
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const out = $('out'), go = $('go'), promptEl = $('prompt'), bars = $('bars');
+  const MAX = 900, SEEDS = ['The Robots ', 'The Martians ', 'The Time Traveller ', 'HELENA. ', 'I saw '];
+  const show = ch => ch === ' ' ? '␣' : ch === '\n' ? '↵' : ch;
+  let M = null, running = false, timer = 0, spans = [], lit = [], mode = 'att', layer = 0, lg = null, count = 0, t0 = 0;
+
+  function span(ch, p) {
+    const s = document.createElement('span');
+    s.textContent = ch;
+    if (p == null) s.className = 'p';
+    else { s.className = p < 0.2 ? 'lo' : p < 0.5 ? 'mid' : 'hi'; s.title = show(ch) + '  p = ' + p.toFixed(2); }
+    out.appendChild(s);
+    spans.push(s);
+  }
+
+  function paint() {
+    for (const s of lit) s.style.background = '';
+    lit = [];
+    if (mode !== 'att' || !M || !M.length) return;
+    const a = M.attention(layer), T = a.length, base = spans.length - T;
+    let mx = 0;
+    for (let j = 0; j < T; j++) if (a[j] > mx) mx = a[j];
+    for (let j = 0; j < T; j++) {
+      const w = a[j] / mx, s = spans[base + j];
+      if (w < 0.05 || !s) continue;
+      s.style.background = 'rgba(0,240,255,' + (w * 0.5).toFixed(2) + ')';
+      lit.push(s);
+    }
+  }
+
+  function drawBars(p, picked) {
+    const top = Array.from(p, (v, i) => [v, i]).sort((a, b) => b[0] - a[0]).slice(0, 10);
+    bars.textContent = '';
+    for (const [v, i] of top) {
+      const d = document.createElement('div');
+      d.className = 'bar' + (i === picked ? ' pick' : '');
+      d.innerHTML = '<span class="ch"></span><span class="tr"><i></i></span><span class="pc"></span>';
+      d.children[0].textContent = show(M.vocab[i]);
+      d.children[1].firstChild.style.width = (v * 100).toFixed(1) + '%';
+      d.children[2].textContent = (v * 100).toFixed(1) + '%';
+      bars.appendChild(d);
+    }
+  }
+
+  function tick() {
+    const p = M.probs(lg, +$('temp').value, +$('topk').value);
+    const id = M.pick(p);
+    drawBars(p, id);
+    span(M.vocab[id], p[id]);
+    lg = M.step(id);
+    paint();
+    out.scrollTop = out.scrollHeight;
+    count++;
+    if (count % 20 === 0) $('speed').textContent = Math.round(count / ((performance.now() - t0) / 1000)) + ' chars/s (throttled so you can read)';
+    if (count >= MAX) return stop();
+    timer = setTimeout(tick, 22);
+  }
+
+  function start() {
+    stop();
+    M.reset();
+    out.textContent = '';
+    spans = []; lit = []; count = 0;
+    const text = M.clean(promptEl.value) || '\n';
+    for (const ch of text) { lg = M.step(M.stoi.get(ch)); span(ch, null); }
+    running = true;
+    out.classList.add('run');
+    go.textContent = 'STOP'; go.classList.add('stop');
+    t0 = performance.now();
+    tick();
+  }
+
+  function stop() {
+    clearTimeout(timer);
+    running = false;
+    out.classList.remove('run');
+    go.textContent = 'GENERATE'; go.classList.remove('stop');
+  }
+
+  $('form').addEventListener('submit', e => { e.preventDefault(); if (!M) return; running ? stop() : start(); });
+  $('temp').addEventListener('input', e => $('tempV').textContent = (+e.target.value).toFixed(2));
+  $('topk').addEventListener('input', e => $('topkV').textContent = e.target.value);
+  $('modes').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    mode = b.dataset.m;
+    for (const x of $('modes').querySelectorAll('button')) x.classList.toggle('on', x === b);
+    out.classList.toggle('conf', mode === 'conf');
+    legend(); paint();
+  });
+  for (const s of SEEDS) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = s.trim();
+    b.addEventListener('click', () => { promptEl.value = s; if (M) start(); });
+    $('seeds').appendChild(b);
+  }
+
+  function legend() {
+    $('legend').textContent = mode === 'att'
+      ? 'Cyan shading in the text: where layer ' + (layer + 1) + ' is looking right now.'
+      : mode === 'conf' ? 'Green: p ≥ 0.5. Orange: 0.2 to 0.5. Red: under 0.2. Hover a character for its value.'
+      : 'Yellow bar: the character that was drawn.';
+  }
+
+  function curve(st) {
+    const cv = $('curve'), dpr = Math.min(devicePixelRatio || 1, 2), W = cv.clientWidth, H = cv.clientHeight;
+    cv.width = W * dpr; cv.height = H * dpr;
+    const g = cv.getContext('2d'); g.scale(dpr, dpr);
+    const pts = st.curve, L = 38, R = 10, Tp = 12, Bm = 24;
+    const maxS = pts[pts.length - 1].step || 1, maxY = Math.ceil(pts[0].val), minY = 1;
+    const X = s => L + (W - L - R) * s / maxS, Y = v => Tp + (H - Tp - Bm) * (1 - (Math.max(v, minY) - minY) / (maxY - minY));
+    g.font = '10px JetBrains Mono, monospace'; g.fillStyle = '#8b9aa7'; g.strokeStyle = '#1d2a36'; g.lineWidth = 1;
+    for (let v = minY; v <= maxY; v++) {
+      g.beginPath(); g.moveTo(L, Y(v)); g.lineTo(W - R, Y(v)); g.stroke();
+      g.fillText(v.toFixed(1), 8, Y(v) + 3);
+    }
+    g.fillText('0', L, H - 8); g.textAlign = 'right'; g.fillText(maxS + ' steps', W - R, H - 8); g.textAlign = 'left';
+    for (const [key, col] of [['train', '#00F0FF'], ['val', '#FCEE0A']]) {
+      g.strokeStyle = col; g.lineWidth = 1.6; g.beginPath();
+      pts.forEach((p, i) => i ? g.lineTo(X(p.step), Y(p[key])) : g.moveTo(X(p.step), Y(p[key])));
+      g.stroke();
+    }
+  }
+
+  function describe() {
+    const c = M.config, st = M.meta.stats, n = st.params.toLocaleString('en-US');
+    const ppl = Math.exp(st.val_loss_int8).toFixed(1);
+    $('vN').textContent = c.vocab_size;
+    $('chips').innerHTML = [
+      ['parameters', n], ['layers', c.n_layer], ['heads', c.n_head], ['width', c.n_embd],
+      ['context', c.block_size + ' chars'], ['download', Math.round(st.bytes / 1024) + ' kB'],
+    ].map(([k, v]) => '<span>' + k + ' <b>' + v + '</b></span>').join('');
+    $('facts').innerHTML = [
+      ['architecture', 'decoder-only transformer, pre-LayerNorm, learned positions, tied output head'],
+      ['size', n + ' parameters: ' + c.n_layer + ' layers × ' + c.n_head + ' heads × ' + c.n_embd + ' dims'],
+      ['tokeniser', 'none. ' + c.vocab_size + ' characters'],
+      ['training', 'PyTorch on a laptop CPU, AdamW, ' + st.steps.toLocaleString('en-US') + ' steps × batch ' + st.batch + ', ' + Math.round(st.train_seconds / 60) + ' min'],
+      ['validation loss', st.val_loss_fp32.toFixed(3) + ' nats/char (float32), ' + st.val_loss_int8.toFixed(3) + ' after int8 quantisation'],
+      ['perplexity', ppl + ': on unseen text it is about as unsure as a choice between ' + Math.round(ppl) + ' characters out of ' + c.vocab_size],
+      ['in the browser', 'plain JavaScript, no libraries, no server. Key/value cache, one character per step'],
+    ].map(([k, v]) => '<tr><td>' + k + '</td><td>' + v + '</td></tr>').join('');
+    $('cap').innerHTML = '<span class="t">— train</span> &nbsp; <span class="v">— validation</span> &nbsp; cross-entropy, nats per character. Random guessing is ' + Math.log(c.vocab_size).toFixed(2) + '.';
+    for (let l = 0; l < c.n_layer; l++) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.textContent = l + 1;
+      b.addEventListener('click', () => {
+        layer = l;
+        for (const x of $('layers').querySelectorAll('button')) x.classList.toggle('on', x === b);
+        legend(); paint();
+      });
+      $('layers').appendChild(b);
+    }
+    layer = c.n_layer - 1;
+    $('layers').lastChild.classList.add('on');
+    legend(); curve(st);
+    addEventListener('resize', () => curve(st));
+  }
+
+  Ghost.load('').then(m => {
+    M = m;
+    const err = M.selfTest();
+    const ok = err < 0.01;
+    $('st').innerHTML = ok
+      ? '<span class="ok">● online</span> self-test passed: JavaScript and PyTorch agree to ' + err.toFixed(5)
+      : '<span class="bad">● self-test failed</span> logit error ' + err.toFixed(3);
+    describe();
+    out.innerHTML = '<span class="idle">Type the start of a sentence and press GENERATE.</span>';
+    go.disabled = false; go.textContent = 'GENERATE';
+    window.ghost = M;
+  }).catch(e => {
+    out.innerHTML = '<span class="idle">Could not load the model.</span>';
+    $('st').innerHTML = '<span class="bad">● offline</span> ' + String(e.message || e);
+    go.textContent = 'OFFLINE';
+  });
+})();
+</script>
+</body>
+</html>

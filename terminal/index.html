@@ -81,6 +81,7 @@
   const history = []; let hIdx = 0;
   let sound = true, audio;
   let busy = false;
+  let ghostModel = null;
 
   // ---------- helpers ----------
   const esc = s => s.replace(/[&<>]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[ch]));
@@ -325,8 +326,9 @@
       '  <span class="c">portfolio</span>     back to the main site',
       '  <span class="c">contact</span>       open a channel',
       '  <span class="c">rewrite_fate</span>  run the impossible script',
+      '  <span class="c">ghost</span> [text]  wake the tiny GPT living in this site',
       '  <span class="c">moon</span>          go where they wanted to go',
-      '  <span class="c">theme</span>         yellow | cyan | red',
+      '  <span class="c">theme</span>        yellow | cyan | red',
       '  <span class="c">sound</span>         on | off',
       '  <span class="c">history</span>       your past commands',
       '  <span class="c">clear</span>         wipe the screen',
@@ -390,7 +392,8 @@
       '  <span class="c">phish</span>      Phishing URL Scanner — link heuristics    <span class="m">[cyber]</span>',
       '  <span class="c">neural</span>     Neural Net Playground — live backprop     <span class="m">[ai · ml]</span>',
       '  <span class="c">arena</span>      Prompt Injection Arena — break the AI ICE <span class="m">[ai · cyber]</span>',
-      '<span class="m">// type</span> <span class="c">open breach</span> <span class="m">(or teen / ice / phish / neural / arena)</span>',
+      '  <span class="c">ghost</span>      GHOST — a tiny GPT trained from scratch   <span class="m">[ai · ml]</span>',
+      '<span class="m">// type</span> <span class="c">open breach</span> <span class="m">(or teen / ice / phish / neural / arena / ghost)</span>',
     ], 2),
     open: async (arg) => {
       if ((arg || '').toLowerCase().startsWith('te')) {
@@ -399,9 +402,9 @@
         location.href = 'https://www.te3n.life/pl';
         return sleep(5000);
       }
-      const map = {breach: 'breach-protocol', ice: 'ice-password-analyzer', phish: 'phishing-url-scanner', neural: 'neural-net-playground', arena: 'prompt-injection-arena'};
+      const map = {breach: 'breach-protocol', ice: 'ice-password-analyzer', phish: 'phishing-url-scanner', neural: 'neural-net-playground', arena: 'prompt-injection-arena', ghost: 'ghost'};
       const key = Object.keys(map).find(k => (arg || '').toLowerCase().startsWith(k));
-      if (!key) return out(['usage: open teen | breach | ice | phish | neural | arena']);
+      if (!key) return out(['usage: open teen | breach | ice | phish | neural | arena | ghost']);
       await out([`<span class="c">launching ${map[key]} ...</span>`], 15);
       glitch(); await sleep(500);
       location.href = '/' + map[key] + '/';
@@ -425,6 +428,43 @@
       await typeLine('<span class="r">[SIGKILL] adam_smasher ......... TERMINATED</span>', 6);
       await sleep(400);
       await typeLine('<span class="y glow b">return "Never Fade Away 🌙"</span>', 30);
+    },
+    ghost: async (arg) => {
+      await typeLine('<span class="m">&gt;&gt;&gt; waking ghost.bin ...</span>', 6);
+      let M;
+      try {
+        ghostModel = ghostModel || await new Promise((ok, fail) => {
+          const s = document.createElement('script');
+          s.src = '/ghost/ghost.js';
+          s.onload = () => window.Ghost.load('/ghost/').then(ok, fail);
+          s.onerror = () => fail(new Error('ghost.js unreachable'));
+          document.head.appendChild(s);
+        });
+        M = ghostModel;
+      } catch (e) {
+        blip(2);
+        return out(['<span class="r">ghost offline:</span> ' + esc(String(e.message || e))]);
+      }
+      const n = Math.round(M.meta.stats.params / 1000);
+      await out([`<span class="m">&gt;&gt;&gt; ${n}k parameters online. trained from scratch, running in your tab.</span>`, ''], 6);
+      const seeds = ['The Robots ', 'The Martians ', 'The Time Traveller ', 'I saw '];
+      const seed = M.clean(arg ? arg + ' ' : '') || seeds[Math.floor(Math.random() * seeds.length)];
+      const d = line('', 'w'); d.style.whiteSpace = 'pre-wrap';
+      const head = document.createElement('span'); head.className = 'y'; head.textContent = seed;
+      const body = document.createTextNode('');
+      d.append(head, body);
+      M.reset();
+      let lg = M.feed(seed);
+      for (let i = 0; i < 420; i++) {
+        const id = M.pick(M.probs(lg, 0.8, 30));
+        const ch = M.vocab[id];
+        body.textContent += ch;
+        lg = M.step(id);
+        if (i > 220 && /[.!?]/.test(ch)) break;
+        if (i % 2 === 0) { scroll(); await sleep(14); }
+      }
+      scroll();
+      await out(['', '<span class="m">// it learned letters, not meaning. see its attention live:</span> <span class="c">open ghost</span>'], 4);
     },
     moon: async () => { await typeLine('<span class="c">plotting course ...</span>', 20); await sleep(500); moon(); },
     theme: async (arg) => {
