@@ -163,6 +163,7 @@
   .term .l{white-space:pre-wrap}
   .term .p{color:var(--y)} .term .p i{color:var(--c);font-style:normal}
   .term .o{color:var(--m)}
+  #ask-ghost{font:inherit;color:var(--c);background:transparent;border:0;text-decoration:underline;cursor:pointer;padding:0}
   .stack{display:flex;flex-wrap:wrap;gap:8px;margin-top:24px}
   .stack span{border:1px solid var(--line);padding:4px 10px;font-size:13px;color:var(--fg)}
   footer{padding:40px 0;text-align:center;color:var(--m);font-size:13px}
@@ -189,6 +190,7 @@
   #gwO div{margin-bottom:8px}
   #gwO .u{color:var(--y)} #gwO .u::before{content:"> ";color:var(--m)}
   #gwO .a::before{content:"👻 "}
+  #gwO .generated-label{display:table;margin-bottom:3px;padding:1px 5px;border:1px solid currentColor;color:var(--c);font-size:12px;line-height:1.4}
   #gwO .n{color:var(--m);font-size:12px}
   #gwO .run::after{content:"▋";color:var(--g)}
   #gwP form{display:flex;gap:6px;padding:10px 12px;border-top:1px solid var(--line)}
@@ -271,7 +273,7 @@ try { if (!sessionStorage.getItem('booted') && !matchMedia('(prefers-reduced-mot
 <section id="projects">
   <div class="wrap">
     <h2 class="reveal"><span>//</span> PROJECTS</h2>
-    <p class="lead reveal">One live product and a set of small, complete builds — everything runs in your browser.</p>
+    <p class="lead reveal">One live product and a set of small, complete builds — everything runs in your browser. <button id="ask-ghost" type="button" aria-haspopup="dialog" aria-controls="gwP">Ask GHOST about darkOes</button></p>
 
     <article class="feat reveal" id="teen">
       <span class="ribbon">FEATURED // LIVE PRODUCT</span>
@@ -384,7 +386,7 @@ try { if (!sessionStorage.getItem('booted') && !matchMedia('(prefers-reduced-mot
       <div class="l o">I'm darkOes. I build neural systems and security tools, and I ship them as things you can open in a browser.</div>
       <div class="l o">Right now: AI that keeps young people safe online — turning data into possibilities, not into traps.</div>
       <div class="l"><span class="p"><i>netrunner</i>@night-city:~$</span> ping darkOes</div>
-      <div class="l o">channel 1 → <a href="https://www.linkedin.com/in/patryk-mituta-701885220/" target="_blank" rel="noopener">linkedin.com/in/patryk-mituta</a> // work, offers, collabs</div>
+      <div class="l o">channel 1 → <a href="https://www.linkedin.com/in/patryk-mituta-701885220/" target="_blank" rel="noopener">LinkedIn</a> // work, offers, collabs</div>
       <div class="l o">channel 2 → <a href="https://github.com/darkOes">github.com/darkOes</a> // code, issues, discussions</div>
     </div>
     <div class="cta"><a class="btn fill" href="https://www.linkedin.com/in/patryk-mituta-701885220/" target="_blank" rel="noopener">LINKEDIN ↗</a><a class="btn" href="https://github.com/darkOes">GITHUB ↗</a></div>
@@ -398,16 +400,18 @@ try { if (!sessionStorage.getItem('booted') && !matchMedia('(prefers-reduced-mot
 <div id="gw">
   <div id="gwP" role="dialog" aria-label="Chat with GHOST, a tiny language model">
     <div class="hd"><span>GHOST // 819K-PARAM GPT</span><button type="button" id="gwX" aria-label="Close">×</button></div>
-    <div id="gwO" aria-live="off"></div>
+    <div id="gwO" role="log" aria-live="polite" aria-label="Conversation"><div class="n">Ask about darkOes in English or Polish. For other prompts, GHOST generates a little sci-fi in English.</div></div>
     <form id="gwF" autocomplete="off">
-      <input id="gwI" type="text" maxlength="60" placeholder="say something…" aria-label="Message" spellcheck="false">
-      <button id="gwG" type="submit" disabled>SEND</button>
+      <input id="gwI" type="text" maxlength="240" placeholder="What projects did you build?" aria-label="Message" spellcheck="false">
+      <button id="gwG" type="submit">SEND</button>
     </form>
     <div class="ft"><span>Reply-shaped text, not understanding.</span><a href="ghost/">see it think ▸</a></div>
   </div>
   <button type="button" id="gwB" aria-expanded="false" aria-controls="gwP" aria-label="Wake GHOST, a tiny language model trained from scratch" title="GHOST: a tiny GPT trained from scratch">👻</button>
 </div>
 
+<script src="guide/model.js"></script>
+<script src="guide/classifier.js"></script>
 <script>
 (() => {
   const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -655,11 +659,11 @@ try { if (!sessionStorage.getItem('booted') && !matchMedia('(prefers-reduced-mot
   nnSize();
   loop(nn, nnDraw);
 
-  // ghost widget: a chat-shaped window onto the tiny GPT. the model (800 kB) is fetched on first open.
+  // Load the generator only when a message needs a generated continuation.
   // it was trained partly on a play, so a message framed as one character's line gets a reply-shaped line back.
   const gw = document.getElementById('gw'), gwB = document.getElementById('gwB'), gwO = document.getElementById('gwO');
   const gwI = document.getElementById('gwI'), gwG = document.getElementById('gwG');
-  let gM = null, gLoading = null, gRun = 0;
+  let gLoading = null, gRun = 0, guideLanguage = 'en', gwOpener = gwB;
   function gLine(cls, text) {
     const d = document.createElement('div'); d.className = cls; d.textContent = text;
     gwO.appendChild(d); gwO.scrollTop = gwO.scrollHeight; return d;
@@ -671,15 +675,48 @@ try { if (!sessionStorage.getItem('booted') && !matchMedia('(prefers-reduced-mot
       s.onload = () => window.Ghost.load('ghost/').then(ok, fail);
       s.onerror = () => fail(new Error('ghost.js unreachable'));
       document.head.appendChild(s);
-    }).then(m => { gM = m; gwG.disabled = false; return m; });
+    }).catch(error => { gLoading = null; throw error; });
   }
-  function gStop() { gRun++; for (const d of gwO.querySelectorAll('.run')) d.classList.remove('run'); gwG.textContent = 'SEND'; }
+  function gStop() {
+    gRun++;
+    for (const d of gwO.querySelectorAll('.run')) {
+      if (d.textContent === 'Loading GHOST…' || !d.textContent) d.textContent = 'Stopped.';
+      d.classList.remove('run');
+      d.removeAttribute('aria-busy');
+    }
+    gwG.textContent = 'SEND';
+  }
   async function gReply(text) {
     gStop();
-    const run = gRun, said = gM.clean(text).trim() || 'Hello.';
+    const run = gRun;
     gLine('u', text);
-    const d = gLine('a run', '');
+    const result = PortfolioGuide.route(text, guideLanguage);
+    guideLanguage = result.lang;
+    if (result.reply) {
+      gLine('a', result.reply).lang = result.lang;
+      return;
+    }
+    const d = gLine('a run', 'Loading GHOST…');
+    d.setAttribute('aria-busy', 'true');
     gwG.textContent = 'STOP';
+    let gM;
+    try { gM = await gLoad(); }
+    catch {
+      if (run === gRun) {
+        d.textContent = 'GHOST could not load. Try again, or ask about the portfolio.';
+        gStop();
+      }
+      return;
+    }
+    if (run !== gRun) return;
+    const label = document.createElement('span');
+    label.className = 'generated-label';
+    label.lang = result.lang;
+    label.textContent = result.lang === 'pl' ? 'Tekst generowany przez GHOST' : 'Generated by GHOST';
+    const story = document.createTextNode('');
+    d.classList.remove('a');
+    d.replaceChildren(label, story);
+    const said = gM.clean(text).trim() || 'Hello.';
     gM.reset();
     let lg = gM.feed('DOMIN. ' + said + '\n\nHELENA.'), s = '';
     for (let i = 0; i < 240; i++) {
@@ -687,7 +724,7 @@ try { if (!sessionStorage.getItem('booted') && !matchMedia('(prefers-reduced-mot
       s += ch;
       if (s.endsWith('\n\n')) break;
       lg = gM.step(gM.stoi.get(ch));
-      d.textContent = s.replace(/\s+/g, ' ').trimStart();
+      story.data = s.replace(/\s+/g, ' ').trimStart();
       if (i > 110 && /[.!?]/.test(ch)) break;
       if (!RM) {
         gwO.scrollTop = gwO.scrollHeight;
@@ -695,30 +732,28 @@ try { if (!sessionStorage.getItem('booted') && !matchMedia('(prefers-reduced-mot
         if (run !== gRun) return;
       }
     }
-    d.textContent = s.replace(/\s+/g, ' ').trim() || '...';
+    story.data = s.replace(/\s+/g, ' ').trim() || '...';
     gwO.scrollTop = gwO.scrollHeight;
     if (run === gRun) gStop();
   }
-  function gOpen(on) {
+  function gOpen(on, opener = gwB) {
     gw.classList.toggle('on', on);
     gwB.setAttribute('aria-expanded', on);
-    if (!on) return gStop();
-    if (gM || gLoading) return;
-    const note = gLine('n', 'waking ghost.bin (800 kB) ...');
-    gLoad().then(() => { note.textContent = 'Online. I am 819k numbers that read three old books. I do not understand you, but I will answer anyway.'; },
-      e => { note.textContent = 'ghost offline: ' + (e.message || e); gLoading = null; });
+    if (!on) { gStop(); gwOpener.focus(); return; }
+    gwOpener = opener;
+    gwI.focus();
   }
   gwB.addEventListener('click', () => gOpen(!gw.classList.contains('on')));
-  document.getElementById('gwX').addEventListener('click', () => { gOpen(false); gwB.focus(); });
+  document.getElementById('ask-ghost').addEventListener('click', e => gOpen(true, e.currentTarget));
+  document.getElementById('gwX').addEventListener('click', () => gOpen(false));
   document.getElementById('gwF').addEventListener('submit', e => {
     e.preventDefault();
-    if (!gM) return;
     if (gwG.textContent === 'STOP') return gStop();
     const v = gwI.value.trim(); if (!v) return;
     gwI.value = '';
     gReply(v);
   });
-  addEventListener('keydown', e => { if (e.key === 'Escape' && gw.classList.contains('on')) { gOpen(false); gwB.focus(); } });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && gw.classList.contains('on')) gOpen(false); });
 })();
 </script>
 </body>

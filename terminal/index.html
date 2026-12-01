@@ -74,6 +74,8 @@
 <div id="term" aria-live="polite"></div>
 <div id="moon"><canvas></canvas><div class="log"></div><div class="txt">NEVER FADE AWAY 🌙</div><div class="hint">[ click or press any key to return ]</div></div>
 
+<script src="../guide/model.js"></script>
+<script src="../guide/classifier.js"></script>
 <script>
 (() => {
   const term = document.getElementById('term');
@@ -318,6 +320,7 @@
     help: async () => out([
       '<span class="y b">AVAILABLE COMMANDS</span>',
       '  <span class="c">whoami</span>        who is behind the deck',
+      '  <span class="c">ask</span>           portfolio questions (EN/PL), e.g. ask Who is darkOes?',
       '  <span class="c">about</span>         mission statement',
       '  <span class="c">skills</span>        installed cyberware',
       '  <span class="c">ls</span> / <span class="c">cat</span>      browse data shards',
@@ -335,6 +338,11 @@
       '  <span class="c">exit</span>          jack out (back to GitHub)',
       '<span class="m">// some commands are not listed. netrunners find them.</span>',
     ], 2),
+    ask: async (arg) => {
+      if (!arg) return out(['ask Who is darkOes? / ask Kim jest darkOes?']);
+      const {reply, lang} = PortfolioGuide.route(arg);
+      return out([esc(reply ?? PortfolioGuideModel.answers.unknown[lang])]);
+    },
     whoami: async () => out([
       '<span class="y b">darkOes</span>',
       '<span class="m">├─</span> role ........ <span class="w">AI &amp; ML Netrunner</span>',
@@ -540,7 +548,9 @@
     const arg = rest.join(' ');
     if (key === 'sudo') return CMDS.sudo(arg);
     if (raw.replace(/\s+/g, '') === '0+2=1') return CMDS['0+2=1']();
-    const fn = CMDS[key];
+    const secretReply = PortfolioGuide.secret(raw);
+    if (secretReply) return out([esc(secretReply)]);
+    const fn = Object.hasOwn(CMDS, key) && CMDS[key];
     if (fn) return fn(arg);
     blip(2);
     await out([`<span class="r">command not found:</span> ${esc(name)}  <span class="m">— try</span> <span class="c">help</span>`]);

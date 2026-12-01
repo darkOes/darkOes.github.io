@@ -1,0 +1,119 @@
+[
+  {
+    "id": "bio",
+    "answer": {
+      "pl": "darkOes tworzy modele AI, narzędzia bezpieczeństwa i aplikacje webowe. W portfolio znajdziesz m.in. TEƎN i model językowy GHOST.",
+      "en": "darkOes builds AI models, security tools and web apps. This portfolio includes TEƎN and GHOST, a language model trained from scratch."
+    },
+    "examples": {
+      "pl": ["Kim jest Patryk?","Kim jesteś?","Kim jest darkOes?","Kto stoi za tym portfolio?","Przedstaw się","Opowiedz coś o sobie","Powiedz mi coś o Patryku","Jak się nazywa autor?","Czyje to portfolio?","Jak ma na imię darkOes?","Czym zajmuje się Patryk?","Co robisz?","Co tworzy autor strony?","Co robi autor?","Co robi na co dzień darkOes?"],
+      "en": ["Who is darkOes?","Who is Patryk?","Who built this portfolio?","Introduce yourself","Who are you?","What does Patryk do?","Tell me about yourself","Who is behind the site?","What do you do?","Tell me about the developer","What is your name?"]
+    }
+  },
+  {
+    "id": "projects",
+    "answer": {
+      "pl": "W portfolio darkOes są TEƎN, GHOST, Neural Net Playground i gra Breach Protocol. Są też projekty poświęcone bezpieczeństwu: ICE Password Analyzer, Phishing URL Scanner i Prompt Injection Arena.",
+      "en": "The projects include TEƎN, GHOST, Neural Net Playground and the game Breach Protocol. The security demos include ICE Password Analyzer, Phishing URL Scanner and Prompt Injection Arena."
+    },
+    "examples": {
+      "pl": ["Jakie projekty zrobił Patryk?","Pokaż projekty","Co znajdę w portfolio?","Wymień jego projekty","Jakie aplikacje zbudował?","Jakie są twoje projekty?","Nad jakimi projektami pracował darkOes?"],
+      "en": ["What projects have you built?","Which projects did darkOes build?","Show me your projects","What apps did you make?","List the portfolio projects","What have you built?","Show me your work","What can I find in this portfolio?"]
+    }
+  },
+  {
+    "id": "teen",
+    "answer": {
+      "pl": "TEƎN (te3n.life) to platforma dla młodzieży, rodziców i nauczycieli. Można tam rozszyfrować slang i emoji oraz ćwiczyć rozpoznawanie fałszywych zdjęć i postaci wygenerowanych przez AI.",
+      "en": "TEƎN is a platform for teens, parents and teachers. It explains internet slang and emoji and lets visitors practise spotting fake images and AI-generated personas."
+    },
+    "examples": {
+      "pl": ["Co to jest TEƎN?","Czym jest te3n.life?","Opowiedz o TE3N","Dla kogo jest TEEN?","Do czego służy dekoder slangu?","Co można zrobić na platformie dla młodzieży?","TE3N","Jak działa platforma TEƎN?"],
+      "en": ["What is TEƎN?","Who is TE3N for?","Tell me about TE3N","What does the slang decoder do?","How does TEEN work?","What is the platform for teens?"]
+    }
+  },
+  {
+    "id": "ghost",
+    "answer": {
+      "pl": "GHOST to model językowy wytrenowany od zera na CPU laptopa. To transformer o 819 328 parametrach, który przewiduje następny znak. Po treningu na trzech książkach science fiction jego wagi zapisano w 8 bitach, żeby działał w przeglądarce.",
+      "en": "GHOST is a character-level transformer with 819,328 parameters. It trained on three science fiction books on a laptop CPU. Its 8-bit weights let it generate text in your browser."
+    },
+    "examples": {
+      "pl": ["Czym jest GHOST?","Na czym trenowałeś GHOST?","Opowiedz o modelu GHOST","Ile parametrów ma GHOST?","Jaki model wytrenował Patryk od zera?","Jak działa twój model językowy?","Jaki model działa w przeglądarce?","GHOST","Na jakich danych trenowano model GHOST?","Czy GHOST działa na CPU?"],
+      "en": ["What is GHOST?","How does your language model work?","What was GHOST trained on?","How many parameters does GHOST have?","Tell me about GHOST","Which AI model did you train from scratch?","How does GHOST run in my browser?"]
+    }
+  },
+  {
+    "id": "skills",
+    "answer": {
+      "pl": "darkOes używa Pythona i PyTorch do trenowania modeli. Przykładem jest GHOST, którego kod treningowy znajdziesz w sekcji PROJECTS. W przeglądarce GHOST generuje tekst za pomocą JavaScriptu.",
+      "en": "darkOes uses Python and PyTorch to train models. The GHOST project links to the training code in the PROJECTS section. Its browser demo runs in JavaScript."
+    },
+    "examples": {
+      "pl": ["Jakie masz umiejętności?","Czy znasz Pythona?","Umiesz programować w Pythonie?","Czy używasz PyTorch?","Z jakimi technologiami pracujesz?","Jakiego stosu używasz?","W jakich językach programujesz?","Znasz JavaScript?","Co potrafisz jako programista?"],
+      "en": ["Do you know Python?","Do you use PyTorch?","Can you code in Python?","Which programming languages do you use?","What are your technical skills?","What is your tech stack?","Do you know JavaScript?","What technologies do you work with?","What skills do you have?"]
+    }
+  },
+  {
+    "id": "collaboration",
+    "answer": {
+      "pl": "W sprawie pracy lub wspólnego projektu napisz do darkOes na LinkedIn. Link znajdziesz na dole strony, w sekcji WHOAMI. Termin i zakres współpracy możesz ustalić bezpośrednio.",
+      "en": "For a job offer or a collaboration, message darkOes on LinkedIn using the link in WHOAMI at the bottom of the page. You can discuss availability and scope there."
+    },
+    "examples": {
+      "pl": ["Czy mogę cię zatrudnić?","Szukam kogoś do współpracy","Czy jesteś dostępny do pracy?","Możemy razem pracować?","Przyjmujesz zlecenia?","Mam ofertę pracy","Kiedy możesz zacząć?","Współpraca?"],
+      "en": ["Hire you?","Can we hire you?","Are you available for work?","Are you open to collaboration?","Can we work together?","Are you taking on freelance projects?","I have a job offer","When can you start?","Can I hire darkOes?"]
+    }
+  },
+  {
+    "id": "age",
+    "answer": {
+      "pl": "W portfolio nie ma informacji o wieku.",
+      "en": "The portfolio doesn’t list an age."
+    },
+    "examples": {
+      "pl": ["Ile masz lat?","Ile lat ma Patryk?","Ile darkOes ma lat?","Jaki jest twój wiek?","W jakim jesteś wieku?","Kiedy urodził się Patryk?"],
+      "en": ["How old are you?","How old is Patryk?","What is your age?","When were you born?","What age is darkOes?"]
+    }
+  },
+  {
+    "id": "contact",
+    "answer": {
+      "pl": "Profil na GitHubie znajdziesz pod nickiem darkOes. W sekcji WHOAMI jest też link do LinkedIna, gdzie można napisać w sprawie współpracy.",
+      "en": "You can find darkOes on GitHub. For work or collaborations, follow the LinkedIn link in the WHOAMI section of this page."
+    },
+    "examples": {
+      "pl": ["Jak się skontaktować z Patrykiem?","Jak mogę do ciebie napisać?","Gdzie znajdę profil GitHub?","Masz LinkedIn?","Podaj kontakt","Gdzie napisać w sprawie współpracy?","Jak znaleźć cię na githubie?","Gdzie można do ciebie napisać?","Jak napisać do Patryka?","Jak najlepiej się z tobą skontaktować?"],
+      "en": ["How can I contact you?","Where can I reach darkOes?","How do I get in touch?","Where is your GitHub?","Do you have LinkedIn?","Where should I write about a collaboration?","How do I contact the developer?"]
+    }
+  },
+  {
+    "id": "creators",
+    "answer": {
+      "pl": "Przy historii Davida Martineza pracował polski scenarzysta Bartosz Sztybor. Reżyserem Cyberpunk: Edgerunners był Hiroyuki Imaishi ze studia TRIGGER.",
+      "en": "Polish writer Bartosz Sztybor worked on David Martinez’s story in Cyberpunk: Edgerunners. Hiroyuki Imaishi of Studio TRIGGER directed the series."
+    },
+    "examples": {
+      "pl": ["Kto napisał historię Davida?","Kto stworzył Edgerunners?","Kto reżyserował Edgerunners?","Kto jest scenarzystą historii Davida Martineza?","Jaki jest polski akcent w Edgerunners?","Podaj ciekawostkę o Cyberpunk Edgerunners","Masz jakąś ciekawostkę o Edgerunners?","Kto odpowiada za anime Edgerunners?"],
+      "en": ["Who wrote David's story?","Who directed Edgerunners?","Tell me an Edgerunners fun fact","Who created Cyberpunk Edgerunners?","What is the Polish connection to Edgerunners?"]
+    }
+  },
+  {
+    "id": "unknown",
+    "answer": {
+      "pl": "Portfolio nie podaje tej informacji. Mogę opowiedzieć o projektach darkOes albo podpowiedzieć, gdzie się skontaktować.",
+      "en": "The portfolio doesn’t give that information. I can tell you about the projects or where to contact darkOes."
+    },
+    "examples": {
+      "pl": ["Ile lat pracował zawodowo w AI?","Jakie ma doświadczenie zawodowe?","Ile Patryk zarabia?","Gdzie mieszka Patryk?","Jaki ma numer telefonu?","Gdzie studiował?","W jakiej firmie pracuje?","Ile kosztował GHOST?","Jaki jest ulubiony kolor Patryka?","Ile zarabia TE3N?","Kto ginie w Edgerunners?","W którym roku powstał projekt?","Kiedy była premiera modelu GHOST?","Podaj datę premiery TE3N","Data premiery projektu?","Jaka jest data wydania GHOST?"],
+      "en": ["What is your salary?","Where does darkOes live?","How many years of professional experience do you have?","Where did you study?","Who is your employer?","What is your phone number?","How much did GHOST cost?","What is your favourite colour?","Where do you work?","What was the release date of GHOST?"]
+    }
+  },
+  {
+    "id": "free",
+    "examples": {
+      "pl": ["Jaka jest pogoda?","Opowiedz mi bajkę","Napisz opowiadanie","Jak się masz?","Cześć","Co to jest fotosynteza?","Co jadł na obiad?","Opowiedz mi o kosmosie"],
+      "en": ["Tell me a story","Write a poem","Hello there","How are you?","What is the weather?","What is photosynthesis?","Tell me something funny","Imagine a city on Mars","Tell me about space","Tell me about distant planets","Who is Shakespeare?","What is a ghost?","What did you eat today?"]
+    }
+  }
+]
