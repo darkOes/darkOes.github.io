@@ -309,7 +309,9 @@
     const close = () => {
       cancelAnimationFrame(raf); timers.forEach(clearTimeout); removeEventListener('resize', size); m.classList.remove('on');
       m.removeEventListener('click', close); document.removeEventListener('keydown', close, true);
-      line('<span class="m">// signal restored.</span>'); newPrompt();
+      line('<span class="m">// signal restored.</span>');
+      if (Math.random() < .5) line('<span class="m">// rumour: the same flight exists as pure text. try</span> <span class="c">moon --ascii</span>');
+      newPrompt();
     };
     setTimeout(() => { m.addEventListener('click', close); document.addEventListener('keydown', close, true); }, 1500);
   }
@@ -474,7 +476,13 @@
       scroll();
       await out(['', '<span class="m">// it learned letters, not meaning. see its attention live:</span> <span class="c">open ghost</span>'], 4);
     },
-    moon: async () => { await typeLine('<span class="c">plotting course ...</span>', 20); await sleep(500); moon(); },
+    moon: async (arg) => {
+      if (/ascii/i.test(arg || '')) {   // hidden: the same flight, drawn entirely in text
+        await out(['<span class="y">re-rendering the flight as 16,080 characters ...</span>', '<span class="m">// never fade away.</span>'], 25);
+        await sleep(900); location.href = '../moon-ascii/'; await sleep(5000); return;
+      }
+      await typeLine('<span class="c">plotting course ...</span>', 20); await sleep(500); moon();
+    },
     theme: async (arg) => {
       document.body.classList.remove('cyan', 'red');
       if (arg === 'cyan' || arg === 'red') document.body.classList.add(arg);
@@ -521,6 +529,7 @@
     },
     rm: async (arg) => { if (/-rf/.test(arg || '')) { glitch(); return out(['<span class="r">rm: refusing to delete Night City.</span>']); } await out(['rm: missing operand']); },
     david: async () => out(['<span class="y">"I\'m gonna be a legend."</span>'], 20),
+    neverfadeaway: async () => CMDS.moon('--ascii'),
     lucy: async () => out(['<span class="c">see you on the moon. 🌙</span>'], 20),
     rebecca: async () => out(['<span class="r">🔫🔫 small but loud.</span>'], 20),
     teen: async () => CMDS.cat('teen.txt'),

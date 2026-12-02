@@ -27,6 +27,11 @@
   #st{color:var(--dim)}
   p.note{color:var(--dim);font-size:13px;line-height:1.7;max-width:900px;margin:18px 0 0}
   p.note b{color:#cfd8e3;font-weight:400}
+  /* ?embed: only the picture, for use inside another page */
+  .embed header,.embed .bar,.embed p.note{display:none}
+  .embed,.embed body{background:#000;overflow:hidden}
+  .embed main{max-width:none;padding:0}
+  .embed .stage{border:0}
 </style>
 </head>
 <body>
@@ -56,6 +61,7 @@
 <script>
 (() => {
   'use strict';
+  if (new URLSearchParams(location.search).has('embed')) document.documentElement.classList.add('embed');
   const OUT_W = 1920, OUT_H = 1080, SX = 2, SY = 4;
   const RAMP = " .'`^\",:;Il!i><~+_-?][}{1)(|\\/tfjrxnuvczXYUJCLQ0OZmwqpdbkhao*#MW&8%B@$";
   const DENS = {coarse: [12, 24], normal: [8, 16], fine: [6, 12]};
@@ -251,11 +257,12 @@
   }
 
   /* ---------- clock, recording, controls ---------- */
-  let prev = 0, rec = null, cost = 0, frames = 0;
+  let prev = 0, rec = null, cost = 0, frames = 0, visible = true;
+  if ('IntersectionObserver' in window) new IntersectionObserver(e => { visible = e[e.length - 1].isIntersecting; }).observe(out);   // do no work while scrolled out of view
   function seek(T) { reset(); for (let x = 0; x < Math.min(T, FLIGHT); x += 16.67) scene(x, 16.67); t = T; render(0); }   // ?t=12000 opens a still frame
   function tick(now) {
     const dt = Math.min(50, now - (prev || now)); prev = now;
-    if (playing) {
+    if (playing && visible) {
       t += dt;
       if (t >= END) { if (rec) stopRec(); t = 0; reset(); }
       const a = performance.now(); render(dt); cost = cost * .9 + (performance.now() - a) * .1;
@@ -292,7 +299,7 @@
   density('normal'); reset();
   const still = new URLSearchParams(location.search).get('t');
   if (still !== null) { playing = false; playBtn.textContent = 'play'; seek(Math.max(0, Math.min(END - FADE, +still || 0))); }
-  else if (RM) { playBtn.textContent = 'play'; render(16.67); }
+  else if (RM) { playBtn.textContent = 'play'; if (document.documentElement.classList.contains('embed')) seek(13000); else render(16.67); }   // reduced motion: embedded, show the finished frame instead of an empty start
   requestAnimationFrame(tick);
 })();
 </script>
