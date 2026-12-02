@@ -171,6 +171,10 @@
   /* terminal cta */
   .term{border:1px solid var(--c);background:#03060a;padding:22px;font-size:14px;box-shadow:0 0 30px rgba(0,240,255,.08)}
   .term .l{white-space:pre-wrap}
+  .who{display:flex;gap:22px;align-items:stretch}
+  .who .term{flex:1;min-width:0}
+  #face{flex:0 0 304px;width:304px;height:304px;align-self:center;border:1px solid var(--line);background:#03060a}
+  @media (max-width:860px){.who{flex-direction:column}.who .term{width:100%}}
   .term .p{color:var(--y)} .term .p i{color:var(--c);font-style:normal}
   .term .o{color:var(--m)}
   #ask-ghost{font:inherit;color:var(--c);background:transparent;border:0;text-decoration:underline;cursor:pointer;padding:0}
@@ -407,13 +411,16 @@ try { if (!sessionStorage.getItem('booted') && !matchMedia('(prefers-reduced-mot
   <div class="wrap">
     <h2 class="reveal"><span>//</span> WHOAMI</h2>
     <p class="lead reveal">One handle, two channels. Pick your protocol.</p>
-    <div class="term reveal">
+    <div class="who reveal">
+    <canvas id="face" role="img" aria-label="Portrait drawn with text characters: a howling wolf merging into a person seen in profile"></canvas>
+    <div class="term">
       <div class="l"><span class="p"><i>netrunner</i>@night-city:~$</span> cat mission.txt</div>
       <div class="l o">I'm darkOes. I build neural systems and security tools, and I ship them as things you can open in a browser.</div>
       <div class="l o">Right now: AI that keeps young people safe online — turning data into possibilities, not into traps.</div>
       <div class="l"><span class="p"><i>netrunner</i>@night-city:~$</span> ping darkOes</div>
       <div class="l o">channel 1 → <a href="https://www.linkedin.com/in/patryk-mituta-701885220/" target="_blank" rel="noopener">LinkedIn</a> // work, offers, collabs</div>
       <div class="l o">channel 2 → <a href="https://github.com/darkOes">github.com/darkOes</a> // code, issues, discussions</div>
+    </div>
     </div>
     <div class="cta"><a class="btn fill" href="https://www.linkedin.com/in/patryk-mituta-701885220/" target="_blank" rel="noopener">LINKEDIN ↗</a><a class="btn" href="https://github.com/darkOes">GITHUB ↗</a></div>
   </div>
@@ -738,6 +745,30 @@ try { if (!sessionStorage.getItem('booted') && !matchMedia('(prefers-reduced-mot
     }
     card.addEventListener('mouseenter', () => go(1)); card.addEventListener('mouseleave', () => go(-1));
   });
+
+  // portrait in "whoami": one byte of brightness per character cell (76 x 38). Lighter than the backdrop
+  // is drawn in yellow and white, darker in cyan; on first view the cells decode in from noise.
+  const FACE = atob('WVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlYWVleWYduV1lZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlYWVpwd1ldfIxXWFlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlYWVlZWVhZWFlZV214fnF+lImBWFlZWVlZWVlZWVlZWVlZWVlZWVlaWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWlhYWVhVWVlYbYlmXVlmWXFosrJrV1daWVlZWVlZWVlZWVlZWVlZWFlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlaWVhaWFhZV216Y3GWmHJ7e3+0vMiXkNO0fFpaWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlYVldbZG5zk4SVwaGHe7F2nLG20LSIpp1piXNYWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlbWFhYWXR4imd3r4iihtK3zLLKsunn3cvVhW1ZVlZWWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlaWWFnY1yZkIaFZ3ySmIDX0MO7luvu7tvao2VWV1ZXWVhZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVpZVlt8XXd1XHpmb2RyhHxxs7qdxszu3NDMdHVVWVhYWFhYWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVhXYWhZXoBgaG9pamVneYuMgpHDxMS21LXZ3E1gWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVhZWFhZW3OLiVxZW2p0X11xiXxzj2lmh6BrrLPNp+ft5cd1WFhZW1laWVhXWVdXWVhZWVlZWVlZWVlZWVpZWVlZWVlZWVlZWVlZWVhYWlpnfWqFimVsWmOLiYiJzYScqcO1gGlqcrmJ2bzt8vC+dmB6Y2hZcVhzXoh/yG9bWVlZWVlZWVlZWVlYWVlZWVlZWVlZWVlaXV9xbmVhZlp7cl6LfJWQs41hq86biZaleXFxfsiHm8HSv8Gj2JZcV2OEf6B9bW2Gnp/KZ1dYWVlZWVlZWVlZWVlZWVlZWVlYWVheY1hYWmJnf4JxZFlldGFxcX1fddnUsoqwgqVxcVxojbmwv+fVpJixgVxXWF5SPz4/RV9oXVdZWFlZWVlZWVlZWVlZWVlZWVlZWVlZV2hXWVZYU1xebYJmdVRmic2Wu7eRkXunqqxrVH90d6nRrtPGwpWFhHt2VlFSTktYTW9BJi0/UlhYWVlZWVlZWVlZWVlZWVlZWVlZWVpgbHdfVWFfbFhVeIRaZLJ1YWtpX6BxqLZ3dFJjlJN/28GttMmockE4M0NNRjk8PDUlJCAdHCArSVhZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWWlpXGxcV1llXliqnLabpbeqhYxuiKt/kHRqqtHfpb+Fi2N0VH0+PDgtJCAlLjMyMSkeHh81VFhZWVlZWVlZWVlZWVlZWVlZWVlZV2hxaGltcJV8aF5WV2NlZllSYWx4holsoYGPbXqQy76Fv4+OfF9MSEBBQzs0KiEhIh8hKCIeHjFPWVlZWVlZWVlZWVlZWVlZWVlZWVpZW3BfVltnWWRZYF1eV0Zjb5Wqw8KNgZSVmZ6NoXpqXcy1hF1EPzYwMjQ4Pz84LCYlIh8dHiIjK1NaWVlZWllZWVlZWVlZWVlZWVhgcmBqalZeWFpoV2FYVm6GrcqNq6iUzri2vovEq1a/uMbRiU5GRUNIQz81MS0uNjs7MSUlHh8gICpIWVlZWVpZWVlZWVlZWVhZXmltjYBnb2VcnGFXbmpEVlZmOCsvQqKygbW8zrmUWZZAQH6em3Y2Qk1SUE5NSUdBNy0pMj0+MCsgIyAmOFZZWVlYWVlZWVlZWVhXXXSEY2BoaWNWV21wbEwsIS1cTk1vmn9ma33PqHS2i8ylSDdRTGVINi42QUpNS01ISUtMSDszO0BAKCYqLTlWWVlZWVlZWVlZWVlXXoaobXtYVmF1amWKQkJfSzkndCVKe3xQVUVQQJV/QnaBrn48MmFKPj86MC0sMjMuNDY1NTg9RT84ODkrLypFWFlZWVlZWVlZWVhZX3CMf2eQcVd4pnk4SoE5bz0pMYs+WlI+KjdUbpFFSlRsYoOWdjYtKCguMDQzNCciKSUkJSouLTNAQDcqKTFNWFdZWVlZWVlZWVlZWVhYdoN9v21dRS0iKUltbXxBTHM2WVdNjnY0I05KST1eiWU4f1o+IyIjIR8iJSQiJR8fHx8eICcnKjU7QT1TVlhZWVlZWVlZWVlZWVlYV32Lj2uQISs8HR86SUVJfZbLf1R2t05yRDdATWqCYzw6UVxaQTs8OC4uMDNJQS4vLi8zMj48PFFTPz1AVVlXWFlZWVlZWVlZWVlZWVhxa2wtQ04hISEiO1JqM1eUWVg/iuCrYpFPg7OvcX6GYURdemhdYHRid42QiHQfR45ya8XLqo1lV1hDOlNaWVlZWVlZWVlZWVlZWVlaWHaALyIzICMjJEFYZT1moJdwN1fFtsvVl6C0fXxrh4BFV32Ol4yDxMyiw2tcVj8+VkleVVhZWFlZSEJXWVlZWVlZWVlZWVlZWVlYWFc+WSchIiMlKSgpPEpJQYPUo3yXkoKE09DF12qAcnxwbENKZ259jI2KcEhRWEBHWVdYWFlZWVlZU0hOWFhZWVlZWVlZWVlZWVlZWVpPJC0kJiYmKSksMUYyQ0R/eZeOv8WtpsDe4N2zeXqIj3dZT0lLSkFMUlVXWFRVWFlZWVlZWVlZWExEV1laWVlZWVlZWVlZWVlZWVhZLyIkICgoKCkuLTU3VENijnyHd4Sso5jG09jfzm9tZHxpWFZXVlVJUlJXWFhZWVlZWVlZWVlWU0tEVllZWFlZWVlZWVlZWVlZWFlZSSAkIiQlKCgrMDI9RUNKeEpGNz1yybOxg8nU1tKwMVh0i2NZWFZYS1NTV1lZWVlZWVlZWFVSU0xPVlhZWllZWVlZWVlZWVlZWVhYVjAjJSsmJScpLDM7P0ROakU0PUEtY3l3vs6fj9vg1odMb5mXYHhjW09WVldZWVlZWVlZWVhWU1BVV1lZWVlZWVlZWVlZWVlZWVlYWEgpLiwtMC8xMTQ3PkNKYzorMkAuR01QYr3Ky62Qv7+bf3R5fXR3c1hMWVhZWllZWVlZWVlZVVJXWFlZWVlZWVlZWVlZWVlZWVlZWFk3Oz05ODo9PDw1PkNHXz0lLTk2QXw+M3OSnNDGxJtzWUCHn5xiZZRYUlVYWVlZWVlZWVlZWlNWWVlZWVlZWVlZWVlZWVpZWVlZWVhSR1BOTEpGRUQ/QUROZz0rLDEyQ3JaVEi0WmZ4c6XIrYMwUpfDgzteVFhTWVlZWVlZWVlZWVdXV1lZWVlZWVlZWVlZWVlZWVlZWVlZUlRXV1dVVEpDRkBKWy8fJSgvQmJSVkpsuXhTUUNzjp55UzpbkjY/R1dXWVZYWVlZWVlZWVlYWFlZWVlZWVlZWVlZWVlZWVlZWVlZWFVWWFlaWFNNTEhJTC0gIictUmBfTlQ1ZoBZRTo1T320aj94bmw5MytZV1hWWFlZWVlZWVlZV1dYWVlZWVlZWVlZWVlZWVk='), fc = document.getElementById('face'), fx = fc.getContext('2d'), FC = 76, FR = 38;
+  let f0 = 0, fn = 0;
+  function faceDraw(ms) {
+    if (fn++ % 3) return;
+    if (!f0) f0 = ms;
+    const s = Math.round(4 * Math.min(devicePixelRatio || 1, 2)), top = RAMP.length - 1;
+    if (fc.width !== FC * s) { fc.width = FC * s; fc.height = FR * s * 2; }
+    const T = RM ? 9 : (ms - f0) / 1000, scan = (T * 9) % (FR + 26);
+    fx.clearRect(0, 0, fc.width, fc.height); fx.font = 'bold ' + (s * 1.7).toFixed(1) + 'px ' + FAM; fx.textBaseline = 'middle'; fx.textAlign = 'center';
+    for (let r = 0; r < FR; r++) for (let c = 0; c < FC; c++) {
+      const d = FACE.charCodeAt(r * FC + c) - 89, t0 = hs(c, r) * .9 + r / FR * .6;
+      let b, col, chr;
+      if (T < t0) { if (hs(c + fn, r) < .8) continue; b = 0; col = '#00F0FF'; chr = RAMP[20 + (hs(c, r + fn) * 48 | 0)]; }
+      else if (d > 6) { b = Math.pow(Math.min(1, d / 150), .7); col = b > .6 ? '#ffffff' : '#FCEE0A'; }
+      else if (d < -8) { b = Math.min(1, -d / 62); col = '#00F0FF'; }
+      else continue;
+      fx.globalAlpha = Math.min(1, (.3 + .7 * b) * (Math.abs(r - scan) < 1.5 || T - t0 < .15 ? 1.6 : 1)); fx.fillStyle = col;
+      fx.fillText(chr || RAMP[Math.max(1, Math.round(b * top))], c * s + s / 2, r * 2 * s + s + 1);
+    }
+  }
+  if (RM) faceDraw(0); else loop(fc, faceDraw);
 
   // breach mini-preview: plays itself until you click a highlighted code, then it is yours
   const CODES = ['1C', '55', 'BD', 'E9', '7A', 'FF'], mx = document.getElementById('mx'), mxb = document.getElementById('mxb');
