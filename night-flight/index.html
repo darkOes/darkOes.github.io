@@ -58,6 +58,11 @@
   .corner.l{left:16px}.corner.r{right:16px}
   .corner a{color:var(--y);text-decoration:none}
   .corner button{color:var(--c);background:rgba(3,6,10,.7);border:1px solid #1b2732;padding:4px 9px}
+  #tp{position:absolute;right:14px;bottom:56px;display:none;grid-template-columns:repeat(2,62px);gap:10px;pointer-events:auto}
+  .touch .hud.on.roam #tp{display:grid}
+  #tp button{height:62px;border-radius:50%;border:1px solid rgba(0,240,255,.6);background:rgba(3,6,10,.78);color:var(--c);font:bold 12px inherit;font-family:inherit;letter-spacing:.06em;touch-action:none}
+  #tp button:active{background:rgba(0,240,255,.3)}
+  .hud.foot .fl,.hud:not(.foot) .ft{display:none}
   #nogl{display:none;position:fixed;inset:0;align-items:center;justify-content:center;padding:30px;text-align:center;color:var(--m)}
 </style>
 </head>
@@ -73,6 +78,7 @@
   <div id="card"><b id="cardT"></b><span id="cardB"></span></div>
   <div id="warn"></div>
   <canvas id="map" width="170" height="170"></canvas>
+  <div id="tp"><button type="button" class="fl" data-k="KeyW">GAS</button><button type="button" class="fl" data-k="KeyS">BRK</button><button type="button" class="ft" data-k="Space">JUMP</button><button type="button" data-k="ShiftLeft">BOOST</button><button type="button" id="tE">E</button></div>
 </div>
 
 <div class="panel" id="title">
@@ -85,10 +91,10 @@
     </div>
     <div class="mode">
       <button class="go alt" id="goR" type="button">[ FREE ROAM ]</button>
-      <div class="dim">Go anywhere. Deliveries, gate races, traffic, four districts. Land, step out, walk, read the terminals.<br><b>W S</b> speed · <b>A D</b> turn · <b>space / C</b> up, down · <b>shift</b> boost · <b>E</b> get out or in · <b>mouse</b> look around<br>on foot: <b>WASD</b> + <b>mouse</b>, <b>space</b> jump, <b>shift</b> run</div>
+      <div class="dim">Go anywhere. Deliveries, gate races, traffic, four districts. Hit the traffic and drones come: lose them, or land and hide. Step out, walk the crowd, read the terminals. Fixers on street corners (yellow rings on the map) pay for harder runs: walk up and press E.<br><b>W S</b> speed · <b>A D</b> turn · <b>space / C</b> up, down · <b>shift</b> boost · <b>E</b> get out or in · <b>mouse</b> look around<br>on foot: <b>WASD</b> + <b>mouse</b>, <b>space</b> jump, <b>shift</b> run</div>
     </div>
   </div>
-  <div class="dim"><b>P</b> pause · <b>M</b> sound · on a phone: drag a finger to steer</div>
+  <div class="dim"><b>V</b> ASCII view · <b>P</b> pause · <b>M</b> sound<br>gamepad: <b>left stick</b> steer · <b>RT / LT</b> gas, brake · <b>A</b> boost, jump · <b>Y</b> get out or in · <b>right stick</b> look<br>phone: <b>left thumb</b> steers, <b>right thumb</b> looks, buttons for the rest</div>
   <button class="link" id="archBtn" type="button"></button>
 </div>
 
@@ -107,7 +113,7 @@
 </div>
 
 <div class="corner l"><a href="/">darkOes.exe</a><span>one HTML file · WebGL2 · no libraries · nothing loaded</span></div>
-<div class="corner r"><button id="mute" type="button">sound: on</button></div>
+<div class="corner r"><button id="view" type="button">view: 3d</button><button id="mute" type="button">sound: on</button></div>
 <div id="nogl">This needs WebGL2, which this browser does not offer.</div>
 
 <script>
@@ -246,12 +252,14 @@ const POST_VS = `#version 300 es
 layout(location=0) in vec2 aP; out vec2 vUV; void main(){vUV=aP*.5+.5;gl_Position=vec4(aP,0.,1.);}`;
 const POST_FS = `#version 300 es
 precision highp float;
-in vec2 vUV; uniform sampler2D uTex; uniform vec4 uFx; uniform vec2 uRes; out vec4 o;
+in vec2 vUV; uniform sampler2D uTex,uGly; uniform vec4 uFx; uniform vec2 uRes; uniform vec3 uAsc; out vec4 o;
 float h11(float n){return fract(sin(n)*43758.5453);}
 void main(){
-  vec2 uv=vUV; uv.x+=uFx.z*.03*(h11(floor(uv.y*40.)+floor(uFx.x*30.))-.5);
+  // ASCII view: the whole picture is looked up once per character cell instead of once per pixel
+  bool as=uAsc.x>.5; vec2 cell=uAsc.yz, uv=as?(floor(gl_FragCoord.xy/cell)+.5)*cell/uRes:vUV;
+  uv.x+=uFx.z*.03*(h11(floor(uv.y*40.)+floor(uFx.x*30.))-.5);
   vec2 off=(uv-.5)*(.004+uFx.z*.02);
-  vec3 c=vec3(texture(uTex,uv+off).r,texture(uTex,uv).g,texture(uTex,uv-off).b);
+  vec3 c=as?textureLod(uTex,uv,2.5).rgb:vec3(texture(uTex,uv+off).r,texture(uTex,uv).g,texture(uTex,uv-off).b);
   c+=(textureLod(uTex,uv,2.5).rgb*.3+textureLod(uTex,uv,4.).rgb*.35+textureLod(uTex,uv,5.5).rgb*.35)*.55;
   float asp=uRes.x/uRes.y;
   for(int i=0;i<2;i++){
@@ -260,8 +268,13 @@ void main(){
     c+=vec3(.55,.7,.9)*step(.86,y)*(1.-smoothstep(0.,.12,abs(fract(x)-.5)))*step(.35,r)*(i==0?.10:.06);
   }
   c=1.-exp(-c*1.45);
+  if(as){   // brightness picks one of 16 glyphs from a strip drawn at startup; the cell's colour tints it
+    float l=dot(c,vec3(.299,.587,.114)),k=floor(pow(clamp(l*1.1,0.,1.),.6)*15.99); vec2 f=fract(gl_FragCoord.xy/cell);
+    float a=textureLod(uGly,vec2((k+f.x)/16.,1.-f.y),0.).r;
+    c=c/max(max(c.r,max(c.g,c.b)),.03)*(.32+.68*l)*a+c*.2;
+  }
   c*=1.-smoothstep(.45,.95,length((vUV-.5)*vec2(1.,.8)))*.7;
-  c*=.95+.05*sin(vUV.y*uRes.y*1.6);
+  if(!as)c*=.95+.05*sin(vUV.y*uRes.y*1.6);
   o=vec4(mix(c,vec3(1.,.3,.35),uFx.y),1.);
 }`;
 
@@ -304,6 +317,18 @@ const instBuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, instBuf); gl.b
 [[2, 3, 0], [3, 3, 12], [4, 2, 24], [5, 2, 32]].forEach(([loc, size, off]) => { gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, size, gl.FLOAT, false, IS * 4, off); gl.vertexAttribDivisor(loc, 1); });
 gl.bindVertexArray(null);
 
+/* ================= ASCII view: a strip of 16 glyphs, drawn once ================= */
+const gly = gl.createTexture(); let ascii = false;
+try { ascii = localStorage.getItem('nf_ascii') === '1'; } catch (e) {}
+{
+  const GW = 32, GH = 64, a = document.createElement('canvas'), x = a.getContext('2d'); a.width = GW * 16; a.height = GH;
+  x.fillStyle = '#000'; x.fillRect(0, 0, a.width, GH); x.fillStyle = '#fff'; x.font = 'bold 50px Consolas,"Cascadia Mono","Courier New",monospace'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  [..." .':-=+*cxo#%8@$"].forEach((g, i) => x.fillText(g, i * GW + GW / 2, GH / 2 + 2, GW - 3));
+  gl.bindTexture(gl.TEXTURE_2D, gly); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, a);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+}
+
 /* ================= render target ================= */
 const hdr = !!gl.getExtension('EXT_color_buffer_float');
 const fbo = gl.createFramebuffer(), tex = gl.createTexture(), depth = gl.createRenderbuffer();
@@ -337,7 +362,7 @@ const cells = new Map();
 function cell(i, j) {
   const key = i * 100003 + j; let c = cells.get(key); if (c) return c;
   if (cells.size > 60000) cells.clear();
-  c = {boxes: [], shard: null, cache: null, term: null, d: 0};
+  c = {boxes: [], shard: null, cache: null, term: null, fix: null, d: 0};
   const avenue = mod(i, 4) === 0, cross = mod(j, 5) === 0, h = k => hash(i, j, k), seed = 1 + h(9) * 99;
   if (mode === 'arcade') {
     const pal = h(10) < .4 ? 0 : h(10) < .8 ? 1 : 2;
@@ -358,7 +383,7 @@ function cell(i, j) {
         if (D === 2 && h(11) > .65) c.boxes.push({x: b.x + (h(12) - .5) * w * .5, y: ht, z: b.z + (h(13) - .5) * d * .5, w: 3.2, h: 35 + 55 * h(14), d: 3.2, seed: seed + 7, pal: 3, den: 2});   // chimney
         else if (h(15) > .88 && ht < 150) c.cache = {x: b.x, y: ht + 1.5, z: b.z, key: key + .5};                                                                              // rooftop cache: only on foot
       } else if (D === 3) for (let q = 0; q < 3; q++) c.boxes.push({x: i * C + (q - 1) * 4.2, y: 0, z: j * C + (h(20 + q) - .5) * 8, w: 2.8, h: 2.8 * (1 + Math.floor(h(23 + q) * 3)), d: 12, seed: seed + q * 3, pal: Math.floor(h(26 + q) * 4), den: 2});   // containers
-    } else if (avenue && cross) { if (h(30) > .7 || (i === 0 && j === 0)) c.term = {x: i * C + 9, z: j * C + 9, key: key + .25, idx: Math.floor(h(31) * CARDS.length)}; }
+    } else if (avenue && cross) { if (h(30) > .7 || (i === 0 && j === 0)) c.term = {x: i * C + 9, z: j * C + 9, key: key + .25, idx: Math.floor(h(31) * CARDS.length)}; if (h(32) > .8 || (i === 4 && j === 0)) c.fix = {x: i * C - 9, z: j * C + 9, key: key + .75, idx: Math.floor(h(33) * 3)}; }
     else if (avenue && !cross && D < 2 && h(3) > .74) c.boxes.push({x: i * C, y: 14 + h(4) * 62, z: j * C + (h(5) - .5) * 10, w: C + 6, h: 4 + h(6) * 3, d: 6 + h(7) * 6, seed, pal: h(10) < .5 ? 0 : 1, den: .6});
   }
   cells.set(key, c); return c;
@@ -395,6 +420,21 @@ function forCars(cx, cz, cb) {
   for (let b = b0 - 3; b <= b0 + 3; b++) for (const [y, dir] of LANES_X) {
     const v = 28 * dir, k0 = Math.floor((cx - v * time) / gap);
     for (let k = k0 - 8; k <= k0 + 8; k++) if (hash(b, k, y) > .45) cb(k * gap + v * time + hash(b, k, 1) * 30, y + hash(b, k, 2) * 4, b * CR - dir * 4.5, dir * Math.PI / 2, hash(b, k, 3));
+  }
+}
+// pedestrians walk both pavements of every street; where each one is depends only on the clock
+const CROWD = [.22, .6, .3, .16];   // how full the pavement is, per district
+function forPeds(cx, cz, R, cb) {
+  const gap = 13, n = Math.ceil(R / gap);
+  for (let a = Math.round(cx / AV) - 1; a <= Math.round(cx / AV) + 1; a++) for (const side of [-1, 1]) {
+    const x = a * AV + side * 11.5; if (Math.abs(x - cx) > R) continue;
+    const v = 1.3 * side, k0 = Math.floor((cz - v * time) / gap), u = a * 2 + (side > 0 ? 1 : 0);
+    for (let k = k0 - n; k <= k0 + n; k++) { const z = k * gap + v * time + hash(u, k, 41) * 8; if (hash(u, k, 40) < CROWD[district(Math.round(x / C), Math.round(z / C))]) cb(x + hash(u, k, 42) * 2 - 1, z, side > 0 ? 0 : Math.PI, hash(u, k, 43)); }
+  }
+  for (let b = Math.round(cz / CR) - 1; b <= Math.round(cz / CR) + 1; b++) for (const side of [-1, 1]) {
+    const z = b * CR + side * 11.5; if (Math.abs(z - cz) > R) continue;
+    const v = -1.3 * side, k0 = Math.floor((cx - v * time) / gap), u = b * 2 + (side > 0 ? 1 : 0);
+    for (let k = k0 - n; k <= k0 + n; k++) { const x = k * gap + v * time + hash(u, k, 45) * 8; if (hash(u, k, 44) < CROWD[district(Math.round(x / C), Math.round(z / C))]) cb(x, z + hash(u, k, 46) * 2 - 1, v > 0 ? Math.PI / 2 : -Math.PI / 2, hash(u, k, 47)); }
   }
 }
 
@@ -434,6 +474,20 @@ let archive = new Set(), cardT = 0;
 try { archive = new Set((JSON.parse(localStorage.getItem('nf_archive')) || []).filter(n => Number.isInteger(n) && n >= 0 && n < CARDS.length)); } catch (e) {}
 const input = {px: 0, py: 0, keys: new Set(), mouse: false, touch: false, src: 'pointer', lx: 0, ly: 0, edge: 0};
 let lookX = 0, lookY = 0;   // where the chase camera is glancing, eased toward the mouse
+let tL = null, tR = null;   // touch: the left thumb is a stick, the right thumb looks around
+// gamepad, read every frame: sticks, triggers and two held buttons; the rest act once per press
+const G = {lx: 0, ly: 0, rx: 0, ry: 0, rt: 0, lt: 0, a: 0, x: 0}; let gPrev = 0;
+function padRead() {
+  G.lx = G.ly = G.rx = G.ry = G.rt = G.lt = G.a = G.x = 0;
+  const gp = navigator.getGamepads ? [...navigator.getGamepads()].find(p => p && p.connected && p.mapping === 'standard') : null; if (!gp) return;
+  const ax = i => { const v = gp.axes[i] || 0; return Math.abs(v) < .16 ? 0 : (v - Math.sign(v) * .16) / .84; }, bt = i => gp.buttons[i] ? gp.buttons[i].value : 0;
+  G.lx = ax(0); G.ly = ax(1); G.rx = ax(2); G.ry = ax(3); G.rt = bt(7); G.lt = bt(6); G.a = bt(0) > .5 ? 1 : 0; G.x = bt(2) > .5 || bt(5) > .5 ? 1 : 0;
+  const now = (bt(0) > .5 ? 1 : 0) | (bt(3) > .5 ? 2 : 0) | (bt(9) > .5 ? 4 : 0) | (bt(8) > .5 ? 8 : 0), hit = now & ~gPrev; gPrev = now;   // A, Y, Start, Back
+  if (hit & 8) toggleAscii();
+  if (state !== 'play') { if ($('arch').classList.contains('off')) { if (hit & 2 && state === 'attract') start('roam'); else if (hit & 5) start(mode); } return; }
+  if (hit & 4) togglePause();
+  if (hit & 2 && mode === 'roam' && !paused) toggleFoot();
+}
 const $ = id => document.getElementById(id);
 const hud = $('hud'), scEl = $('sc'), cbEl = $('cb'), spEl = $('sp'), alEl = $('al'), dsEl = $('ds'), jobEl = $('job'), warn = $('warn'), toastEl = $('toast'), mctx = $('map').getContext('2d');
 const key = (...codes) => codes.some(c => input.keys.has(c)) ? 1 : 0;
@@ -452,7 +506,7 @@ function start(m) {
   audioInit();
   if (m !== mode) { mode = m; cells.clear(); }
   got.clear(); state = 'play'; paused = false; score = 0; combo = 1; comboT = 0; flash = .5; glitch = 0; shake = 0; boostK = 0;
-  input.px = input.py = 0; input.lx = input.ly = input.edge = 0; lookX = lookY = 0; input.touch = false; onFoot = false; job = null; jobN = 0; jobsDone = 0; jobWait = 1.5; hitCD = 0;
+  input.px = input.py = 0; input.lx = input.ly = input.edge = 0; lookX = lookY = 0; onFoot = false; heat = 0; D.length = 0; tL = tR = null; job = null; jobN = 0; jobsDone = 0; jobWait = 1.5; hitCD = 0;
   if (mode === 'arcade') { P.x = Math.round(P.x / AV) * AV; P.y = 52; P.vx = P.vy = 0; startZ = P.z; grace = 2; }
   else { Object.assign(S, {x: 0, y: 45, z: 0, yaw: 0, v: 35, vy: 0, tr: 0, roll: 0, hull: 100, landed: false}); camYaw = 0; }
   $('title').classList.add('off'); $('over').classList.add('off'); hud.classList.add('on'); hud.classList.toggle('roam', mode === 'roam');
@@ -478,10 +532,10 @@ function damage(n) { S.hull -= n; shake = Math.min(1, .35 + n / 40); glitch = .7
 /* ---------- arcade ---------- */
 function arcadeStep(dt) {
   grace -= dt;
-  boostK += ((key('Space', 'ShiftLeft', 'ShiftRight') || input.mouse ? 1 : 0) - boostK) * Math.min(1, dt * 4);
+  boostK += ((key('Space', 'ShiftLeft', 'ShiftRight') || input.mouse || G.a || G.rt > .5 ? 1 : 0) - boostK) * Math.min(1, dt * 4);
   speed = (55 + Math.min(65, (P.z - startZ) / 140)) * (1 + .5 * boostK);
   const kx = key('KeyD', 'ArrowRight') - key('KeyA', 'ArrowLeft'), ky = key('KeyW', 'ArrowUp') - key('KeyS', 'ArrowDown');
-  const sx = input.src === 'keys' ? kx : input.px, sy = input.src === 'keys' ? ky : input.py;
+  const pad = G.lx || G.ly, sx = pad ? G.lx : input.src === 'keys' ? kx : input.px, sy = pad ? -G.ly : input.src === 'keys' ? ky : input.py;
   P.vx += (sx * (36 + speed * .28) - P.vx) * Math.min(1, dt * 5); P.vy += (sy * 36 - P.vy) * Math.min(1, dt * 5);
   P.x += P.vx * dt; P.y += P.vy * dt; P.z += speed * dt;
   if (P.y < FLOOR) { P.y = FLOOR; P.vy = Math.max(0, P.vy); }
@@ -498,9 +552,10 @@ function arcadeStep(dt) {
 
 /* ---------- free roam: flying ---------- */
 function flyStep(dt) {
-  let turn = key('KeyD', 'ArrowRight') - key('KeyA', 'ArrowLeft'), climb = key('Space', 'ArrowUp') - key('KeyC', 'ControlLeft', 'ArrowDown'), thr = key('KeyW') - key('KeyS');
-  if (input.touch) { turn = input.px; climb = input.py; thr = S.v < 45 ? 1 : 0; }
-  boostK += (key('ShiftLeft', 'ShiftRight') - boostK) * Math.min(1, dt * 4);
+  let turn = key('KeyD', 'ArrowRight') - key('KeyA', 'ArrowLeft'), climb = key('Space', 'ArrowUp') - key('KeyC', 'ArrowDown'), thr = key('KeyW') - key('KeyS');
+  if (input.touch) { turn = input.px; climb = input.py; }   // gas and brake are buttons on a touch screen
+  turn = clamp(turn + G.lx, -1, 1); climb = clamp(climb - G.ly, -1, 1); thr = clamp(thr + G.rt - G.lt, -1, 1);
+  boostK += ((key('ShiftLeft', 'ShiftRight') || G.a || G.x ? 1 : 0) - boostK) * Math.min(1, dt * 4);
   const vmax = 95 + 55 * boostK;
   if (thr > 0) S.v += (38 + 30 * boostK) * dt; else if (thr < 0) S.v -= 60 * dt; else if (S.v < 0) S.v = Math.min(0, S.v + 25 * dt);
   if (S.v > vmax) S.v = Math.max(vmax, S.v - 50 * dt);
@@ -516,20 +571,20 @@ function flyStep(dt) {
   if (hit.bottom) S.vy = Math.min(0, S.vy);
   S.landed = hit.top && Math.abs(S.v) < 5;
   if (S.landed && !thr) S.v *= Math.max(0, 1 - dt * 3);
-  if (hitCD <= 0) forCars(S.x, S.z, (x, y, z) => { if (hitCD <= 0 && Math.abs(x - S.x) < 3.2 && Math.abs(y - S.y) < 2.2 && Math.abs(z - S.z) < 4.2) { damage(15); S.v *= .5; toast('TRAFFIC!'); } });
+  if (hitCD <= 0) forCars(S.x, S.z, (x, y, z) => { if (hitCD <= 0 && Math.abs(x - S.x) < 3.2 && Math.abs(y - S.y) < 2.2 && Math.abs(z - S.z) < 4.2) { alarm(1, 'TRAFFIC HIT: DRONES INBOUND'); damage(15); S.v *= .5; } });
   speed = Math.abs(S.v);
   let d = S.yaw - camYaw; d = Math.atan2(Math.sin(d), Math.cos(d)); camYaw += d * Math.min(1, dt * 3.5);
-  const lk = Math.min(1, dt * 5); lookX += ((input.touch ? 0 : input.lx) - lookX) * lk; lookY += ((input.touch ? 0 : input.ly) - lookY) * lk;
+  const lk = Math.min(1, dt * 5); lookX += ((G.rx || input.lx) - lookX) * lk; lookY += ((-G.ry || input.ly) - lookY) * lk;
 }
 /* ---------- free roam: on foot ---------- */
 function walkStep(dt) {
-  K.yaw += (key('ArrowRight') - key('ArrowLeft') + (document.pointerLockElement === cv ? 0 : input.edge)) * 2.2 * dt;
-  const f = key('KeyW', 'ArrowUp') - key('KeyS', 'ArrowDown'), s = key('KeyD') - key('KeyA'), sp = key('ShiftLeft', 'ShiftRight') ? 10 : 5.5, n = Math.hypot(f, s) || 1;
+  K.yaw += (key('ArrowRight') - key('ArrowLeft') + (document.pointerLockElement === cv ? 0 : input.edge) + G.rx * 1.3) * 2.2 * dt; K.pitch = clamp(K.pitch - G.ry * 2 * dt, -1.35, 1.35);
+  const f = key('KeyW', 'ArrowUp') - key('KeyS', 'ArrowDown') - G.ly + (input.touch ? input.py : 0), s = key('KeyD') - key('KeyA') + G.lx + (input.touch ? input.px : 0), sp = key('ShiftLeft', 'ShiftRight') || G.x || G.rt > .5 ? 10 : 5.5, n = Math.max(1, Math.hypot(f, s));
   const sn = Math.sin(K.yaw), cs = Math.cos(K.yaw);
   K.x += (sn * f + cs * s) / n * sp * dt; K.z += (cs * f - sn * s) / n * sp * dt;
   K.vy -= 24 * dt; K.y += K.vy * dt;
   const hit = resolve(K, .45, 0, 1.8);
-  if (hit.top) { K.vy = 0; K.ground = true; if (key('Space')) { K.vy = 8; K.ground = false; } } else K.ground = false;
+  if (hit.top) { K.vy = 0; K.ground = true; if (key('Space') || G.a) { K.vy = 8; K.ground = false; } } else K.ground = false;
   if (hit.bottom) K.vy = Math.min(0, K.vy);
   const ci = Math.round(K.x / C), cj = Math.round(K.z / C);
   for (let j = cj - 1; j <= cj + 1; j++) for (let i = ci - 1; i <= ci + 1; i++) {
@@ -544,6 +599,7 @@ function walkStep(dt) {
   speed = 0;
 }
 function toggleFoot() {
+  if (onFoot && talk()) return;
   if (!onFoot) {
     if (!S.landed) return toast('LAND FIRST: STOP ON A STREET OR A ROOF');
     onFoot = true; S.v = 0; S.vy = 0; input.edge = 0;
@@ -551,6 +607,60 @@ function toggleFoot() {
     lockMouse();
   } else if (Math.hypot(K.x - S.x, K.z - S.z) < 7 && Math.abs(K.y - S.y) < 5) { onFoot = false; camYaw = S.yaw; input.lx = input.ly = lookX = lookY = 0; document.exitPointerLock && document.exitPointerLock(); }
   else toast('TOO FAR FROM THE VEHICLE');
+}
+/* ---------- free roam: fixers ---------- */
+// name, contract, what they say. Each fixer gives one contract per run.
+const FIX = [
+  ['MAMA VOLT', 'HOT RUN', 'This crate pings every scanner in the district and I cannot switch it off. Take it to the beam before the drones box you in.'],
+  ['SISTER NULL', 'GLASS CARGO', 'Lab glass, hand blown, worth more than your ride. One scratch on your hull and the buyer walks.'],
+  ['OLD KESTREL', 'LAST CALL', 'My courier never showed and the window is closing. Be faster than he was late.'],
+];
+function nearFix() {
+  if (!onFoot || K.y > 3) return null;
+  const ci = Math.round(K.x / C), cj = Math.round(K.z / C);
+  for (let j = cj - 1; j <= cj + 1; j++) for (let i = ci - 1; i <= ci + 1; i++) { const f = cell(i, j).fix; if (f && Math.hypot(K.x - f.x, K.z - f.z) < 3.8) return f; }
+  return null;
+}
+function talk() {
+  const f = nearFix(); if (!f) return false;
+  const [name, title, line] = FIX[f.idx];
+  if (got.has(f.key)) { showCard(name, 'Nothing more for you tonight. Try another corner.'); return true; }
+  got.add(f.key);
+  const a0 = Math.round(K.x / AV), b0 = Math.round(K.z / CR), rnd = Math.random; let a, b, dist;
+  do { a = a0 + Math.round((rnd() * 2 - 1) * 9); b = b0 + Math.round((rnd() * 2 - 1) * 8); dist = Math.hypot(a * AV - K.x, b * CR - K.z); } while (dist < 500 || dist > 1400);
+  const pay = [1500, 1300, 1400][f.idx];
+  job = {race: false, fix: true, name: title, pay, wp: [{x: a * AV, z: b * CR, y: 0}], n: 0, t: f.idx === 2 ? dist / 50 + 16 : dist / 34 + 28};
+  if (f.idx === 0) alarm(2, 'HOT PACKAGE: DRONES INBOUND'); else toast('CONTRACT: ' + title);
+  if (f.idx === 1) job.hull = S.hull;
+  sfxBlip(3); showCard(name + ' // ' + title, line + ' Pays ' + pay + ', more if you are quick.');
+  return true;
+}
+/* ---------- free roam: drones ---------- */
+// Hitting traffic or speeding through Corpo Plaza raises heat (0..3). One drone per started point of heat.
+// They only keep the heat up while one of them can see you: break the line of sight, or land and walk away.
+const D = []; let heat = 0, peak = 0, seen = false, zapT = 0, sirenT = 0;
+function alarm(n, why) { if (heat <= 0) { toast(why); peak = 0; } heat = Math.min(3, heat + n); peak = Math.max(peak, Math.ceil(heat)); }
+function los(ax, ay, az, bx, by, bz) { for (let q = 1; q < 12; q++) { const k = q / 12; if (inBox(ax + (bx - ax) * k, ay + (by - ay) * k, az + (bz - az) * k)) return false; } return true; }
+function pursuitStep(dt) {
+  const p = who(), py = onFoot ? K.y + 1.2 : S.y;
+  if (!onFoot && Math.abs(S.v) > 112 && district(Math.round(S.x / C), Math.round(S.z / C)) === 0) { if (heat <= 0) alarm(.7, 'CORPO AIRSPACE: SPEED LIMIT BROKEN'); else heat = Math.min(3, heat + dt * .2); peak = Math.max(peak, Math.ceil(heat)); }
+  if (heat <= 0) return;
+  const want = Math.ceil(heat);
+  while (D.length < want) { const a = Math.random() * 6.283; D.push({x: p.x + Math.sin(a) * 240, y: Math.max(py + 30, 70), z: p.z + Math.cos(a) * 240, yaw: 0, see: 0}); }
+  if (D.length > want) D.length = want;
+  seen = false; zapT -= dt;
+  D.forEach((d, i) => {
+    const tx = p.x + Math.sin(i * 2.1 + time * .3) * 9, tz = p.z + Math.cos(i * 2.1 + time * .3) * 9, ty = py + 5 + i * 2;   // each aims at its own spot near you
+    const dx = tx - d.x, dy = ty - d.y, dz = tz - d.z, l = Math.hypot(dx, dy, dz) || 1, sp = Math.min(86, l * 2);       // a little slower than your top speed
+    const nx = d.x + dx / l * sp * dt, ny = d.y + dy / l * sp * dt, nz = d.z + dz / l * sp * dt;
+    if (inBox(nx, ny, nz)) d.y += 45 * dt; else { d.x = nx; d.y = ny; d.z = nz; }                                       // wall ahead: climb over it
+    d.yaw = Math.atan2(dx, dz);
+    const dist = Math.hypot(p.x - d.x, py - d.y, p.z - d.z);
+    d.see = dist < (onFoot ? 70 : 340) && los(d.x, d.y, d.z, p.x, py, p.z) ? 1 : 0;
+    if (d.see) { seen = true; if (!onFoot && dist < 22 && zapT <= 0 && state === 'play') { zapT = 1.5; toast('DRONE HIT'); damage(5); } }
+  });
+  if (seen) { heat = Math.max(heat, .4); if ((sirenT -= dt) <= 0) { sirenT = .8; sfxBlip(((time * 1.25 | 0) % 2) * 4 - 6); } }
+  else if ((heat -= dt * .14) <= 0) { heat = 0; D.length = 0; score += 300 * peak; toast('LOST THEM +' + 300 * peak); sfxBlip(5); }
 }
 /* ---------- free roam: jobs ---------- */
 function newJob() {
@@ -572,13 +682,14 @@ function jobStep(dt) {
   if (!job) { if ((jobWait -= dt) <= 0) newJob(); return; }
   const p = who(), w = job.wp[job.n];
   if ((job.t -= dt) <= 0) { job = null; jobWait = 2.5; toast('JOB FAILED: OUT OF TIME'); return; }
+  if (job.hull !== undefined && S.hull < job.hull - .01) { job = null; jobWait = 2.5; toast('CONTRACT FAILED: THE GLASS BROKE'); return; }
   const flat = Math.hypot(p.x - w.x, p.z - w.z);
   if (job.race ? !onFoot && Math.hypot(flat, S.y - w.y) < 10 : flat < 12 && (onFoot || S.y < 70)) {
     job.n++; sfxBlip(2 + job.n);
     if (job.race) score += 150;
     if (job.n >= job.wp.length) {
-      const pay = Math.round((job.race ? 600 : 400) + job.t * (job.race ? 25 : 15));
-      score += pay; jobsDone++; S.hull = Math.min(100, S.hull + 20); toast((job.race ? 'RACE WON +' : 'DELIVERED +') + pay); job = null; jobWait = 2.5;
+      const pay = Math.round(job.fix ? job.pay + job.t * 20 : (job.race ? 600 : 400) + job.t * (job.race ? 25 : 15));
+      score += pay; jobsDone++; S.hull = Math.min(100, S.hull + 20); toast((job.fix ? 'CONTRACT PAID +' : job.race ? 'RACE WON +' : 'DELIVERED +') + pay); job = null; jobWait = 2.5;
     }
   }
 }
@@ -590,7 +701,7 @@ function step(dt) {
   if (cardT > 0 && (cardT -= dt) <= 0) $('card').classList.remove('on');
   if (state === 'play') {
     if (mode === 'arcade') arcadeStep(dt);
-    else { hitCD -= dt; if (onFoot) walkStep(dt); else flyStep(dt); if (state === 'play') jobStep(dt); }
+    else { hitCD -= dt; if (onFoot) walkStep(dt); else flyStep(dt); if (state === 'play') jobStep(dt); if (state === 'play') pursuitStep(dt); }
   } else if (state === 'attract') { speed = 34; P.z += speed * dt; P.vx = Math.cos(time * .11) * 6; P.x += P.vx * dt; P.vy = 0; P.y = 170; }
   else { speed *= Math.max(0, 1 - dt * 5); S.v *= Math.max(0, 1 - dt * 5); }
   audioUpdate();
@@ -601,6 +712,13 @@ const VP = new Float32Array(16);
 const SHIP = [[0, 0, 0, 2.2, .7, 5, 0], [0, .6, -.2, 1.4, .6, 2.1, 0], [0, .1, -1.2, 5.4, .16, 1.5, 0], [-.8, .05, -2.6, .55, .32, .4, 1], [.8, .05, -2.6, .55, .32, .4, 1], [-2.7, .35, -1.3, .16, .8, 1.1, 2], [2.7, .35, -1.3, .16, .8, 1.1, 2], [0, -.05, 2.5, 1.2, .16, .2, 4]];
 let hudTick = 0, m = 0;
 function put(x, y, z, w, h, d, seed, kind, r0, r1) { if (m >= MAXI) return; const o = m++ * IS; inst[o] = x; inst[o + 1] = y; inst[o + 2] = z; inst[o + 3] = w; inst[o + 4] = h; inst[o + 5] = d; inst[o + 6] = seed; inst[o + 7] = kind; inst[o + 8] = r0; inst[o + 9] = r1; }
+// a figure of four boxes: two legs that swing, a body and a lit head
+function person(x, y, z, yaw, ph, col, s) {
+  const sn = Math.sin(yaw), cs = Math.cos(yaw), sw = Math.sin(ph) * .24 * s;
+  for (const q of [-1, 1]) put(x + cs * .15 * s * q + sn * sw * q, y + .42 * s, z - sn * .15 * s * q + cs * sw * q, .2 * s, .84 * s, .22 * s, 0, 2, yaw, 0);
+  put(x, y + 1.2 * s, z, .56 * s, .72 * s, .3 * s, 0, 2, yaw, 0); put(x, y + 1.74 * s, z, .3 * s, .3 * s, .3 * s, col, 2, yaw, 0);
+  put(x, y + 1.36 * s, z, .6 * s, .14 * s, .34 * s, col, 2, yaw, 0);   // a lit stripe across the chest, so the figure reads in the dark
+}
 function draw() {
   resize();
   const roam = mode === 'roam' && state !== 'attract';
@@ -640,6 +758,11 @@ function draw() {
       for (const b of c.boxes) put(b.x, b.y, b.z, b.w, b.h, b.d, b.seed, 0, b.pal, b.den);
       if (c.cache && !got.has(c.cache.key)) put(c.cache.x, c.cache.y, c.cache.z, 1.7, 1.7, 1.7, c.cache.key % 6, 1, 1, 0);
       if (c.term) { const t = c.term, id = got.has(t.key) ? 1 : 3; put(t.x, 1.1, t.z, 1, 2.2, .5, 0, 2, 0, 0); put(t.x, 1.5, t.z - .27, .76, .9, .05, id, 2, 0, 0); put(t.x, 9.2, t.z, .12, 14, .12, id, 2, 0, 0); }
+      if (c.fix) {   // fixer: stands still, turns to face you, yellow shoulders; a pink mast and a spinning marker while the contract is open
+        const f = c.fix, open = !got.has(f.key), fy = Math.atan2(cam[0] - f.x, cam[2] - f.z);
+        person(f.x, 0, f.z, fy, 0, 4, 1.15); put(f.x, 1.84, f.z, .86, .1, .4, 3, 2, fy, 0);
+        if (open) { put(f.x, 3.1 + Math.sin(time * 2) * .15, f.z, .42, .42, .42, 3, 2, time * 2, .78); put(f.x, 11, f.z, .12, 14, .12, 2, 2, 0, 0); }
+      }
     }
     const sn = Math.sin(S.yaw), cs = Math.cos(S.yaw), rc = Math.cos(S.roll), rs = Math.sin(S.roll);
     for (const [ox, oy, oz, w, h, d, id] of SHIP) { const x1 = ox * rc - oy * rs, y1 = ox * rs + oy * rc; put(S.x + x1 * cs + oz * sn, S.y + y1, S.z - x1 * sn + oz * cs, w, h, d, id, 2, S.yaw, S.roll); }
@@ -651,6 +774,18 @@ function draw() {
         put(w.x, w.y + 9, w.z, 19, .8, .8, id, 2, w.yaw, 0); put(w.x, w.y - 9, w.z, 19, .8, .8, id, 2, w.yaw, 0);
         put(w.x + 9 * c2, w.y, w.z - 9 * s2, .8, 18, .8, id, 2, w.yaw, 0); put(w.x - 9 * c2, w.y, w.z + 9 * s2, .8, 18, .8, id, 2, w.yaw, 0);
       }
+    }
+    for (const d of D) {   // drone: dark body, red eye, a spinning rotor bar, and a red mast when it has you in sight
+      put(d.x, d.y, d.z, 3.4, .6, 3.4, 0, 2, d.yaw, 0); put(d.x, d.y - .5, d.z, 1.4, .45, 1.4, 5, 2, d.yaw, 0); put(d.x, d.y + .4, d.z, 5.6, .12, .4, 2, 2, time * 14, 0);
+      if (d.see) put(d.x, d.y + 6, d.z, .12, 11, .12, 5, 2, 0, 0);
+    }
+    if (cam[1] < 80) {   // pedestrians: step aside when you walk into them, scatter when the vehicle comes down
+      const px = onFoot ? K.x : S.x, pz = onFoot ? K.z : S.z, rr = onFoot ? 2 : S.y < 9 ? 13 : 0;
+      forPeds(cam[0], cam[2], 110, (x, z, heading, r) => {
+        let run = 1; const dx = x - px, dz = z - pz, d = Math.hypot(dx, dz) || 1;
+        if (d < rr) { x += dx / d * (rr - d) * .9; z += dz / d * (rr - d) * .9; if (!onFoot) { heading = Math.atan2(dx, dz); run = 2.4; } }
+        person(x, 0, z, heading, (time * 6.5 + r * 40) * run, 1 + Math.floor(r * 4), .92 + (r * 7 % 1) * .16);
+      });
     }
     forCars(cam[0], cam[2], (x, y, z, heading, r) => { put(x, y, z, 2, .9, 4.6, 0, 2, heading, 0); put(x, y - .5, z, 2.1, .16, 4.7, r < .5 ? 1 : 2, 2, heading, 0); });
   }
@@ -668,7 +803,9 @@ function draw() {
 
   gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.disable(gl.DEPTH_TEST);
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex); gl.generateMipmap(gl.TEXTURE_2D);
-  gl.useProgram(postP.p); gl.uniform1i(postP.u('uTex'), 0); gl.uniform4f(postP.u('uFx'), time, flash * .8, glitch, clamp(roam ? -S.tr : -P.vx / 40, -1, 1)); gl.uniform2f(postP.u('uRes'), W, H);
+  gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, gly); gl.activeTexture(gl.TEXTURE0);
+  const cw = Math.max(6, Math.round(W / 190));   // about 190 characters across on a wide screen
+  gl.useProgram(postP.p); gl.uniform1i(postP.u('uTex'), 0); gl.uniform1i(postP.u('uGly'), 1); gl.uniform3f(postP.u('uAsc'), ascii ? 1 : 0, cw, cw * 2); gl.uniform4f(postP.u('uFx'), time, flash * .8, glitch, clamp(roam ? -S.tr : -P.vx / 40, -1, 1)); gl.uniform2f(postP.u('uRes'), W, H);
   gl.bindVertexArray(triVAO); gl.drawArrays(gl.TRIANGLES, 0, 3);
 
   if (state === 'play' && ++hudTick % 4 === 0) drawHud();
@@ -683,21 +820,24 @@ function drawHud() {
     return;
   }
   const p = who(); hud.classList.toggle('aim', onFoot);
-  cbEl.textContent = 'HULL ' + Math.round(S.hull) + '% · ARCHIVE ' + archive.size + '/' + CARDS.length;
+  hud.classList.toggle('foot', onFoot);
+  cbEl.textContent = 'HULL ' + Math.round(S.hull) + '% · ARCHIVE ' + archive.size + '/' + CARDS.length + (heat > 0 ? ' · WANTED ' + '★'.repeat(Math.ceil(heat)) : '');
   spEl.textContent = onFoot ? 'ON FOOT' : Math.round(Math.abs(S.v) * 3.6) + ' km/h';
   alEl.textContent = 'ALT ' + Math.round(onFoot ? K.y : S.y - .8) + ' m';
   dsEl.textContent = DNAME[district(Math.round(p.x / C), Math.round(p.z / C))];
-  if (job) { const w = job.wp[job.n], t = Math.ceil(job.t) + ' s'; jobEl.textContent = job.race ? 'RACE // GATE ' + (job.n + 1) + '/' + job.wp.length + ' // ' + t : 'DELIVERY // ' + Math.round(Math.hypot(p.x - w.x, p.z - w.z)) + ' m // ' + t; } else jobEl.textContent = '';
-  if (!paused) warn.textContent = onFoot ? (Math.hypot(K.x - S.x, K.z - S.z) < 7 && Math.abs(K.y - S.y) < 5 ? 'E — BOARD' : document.pointerLockElement === cv || input.touch ? '' : 'MOVE THE MOUSE TO LOOK · CLICK TO LOCK IT') : S.landed ? 'E — STEP OUT' : '';
+  if (job) { const w = job.wp[job.n], t = Math.ceil(job.t) + ' s'; jobEl.textContent = job.race ? 'RACE // GATE ' + (job.n + 1) + '/' + job.wp.length + ' // ' + t : (job.fix ? 'CONTRACT // ' + job.name : 'DELIVERY') + ' // ' + Math.round(Math.hypot(p.x - w.x, p.z - w.z)) + ' m // ' + t; } else jobEl.textContent = '';
+  if (!paused) warn.textContent = (onFoot ? (nearFix() ? 'E — TALK' : Math.hypot(K.x - S.x, K.z - S.z) < 7 && Math.abs(K.y - S.y) < 5 ? 'E — BOARD' : document.pointerLockElement === cv || input.touch || heat > 0 ? '' : 'MOVE THE MOUSE TO LOOK · CLICK TO LOCK IT') : S.landed ? 'E — STEP OUT' : '')
+    || (heat > 0 ? (seen ? 'DRONES HAVE YOU · BREAK THE LINE OF SIGHT' : 'OUT OF SIGHT · STAY HIDDEN') : '');
   // minimap, heading up
   const yaw = onFoot ? K.yaw : S.yaw, s = 85 / (12 * C), c = Math.cos(yaw), sn = Math.sin(yaw), ci = Math.round(p.x / C), cj = Math.round(p.z / C);
   const to = (x, z, lim) => { let mx = (x - p.x) * c - (z - p.z) * sn, my = -((x - p.x) * sn + (z - p.z) * c); mx *= s; my *= s; const l = Math.hypot(mx, my); if (lim && l > 76) { mx *= 76 / l; my *= 76 / l; } return [85 + mx, 85 + my]; };
   mctx.clearRect(0, 0, 170, 170); mctx.save(); mctx.beginPath(); mctx.arc(85, 85, 84, 0, 7); mctx.clip();
   mctx.fillStyle = 'rgba(2,3,6,.74)'; mctx.fillRect(0, 0, 170, 170);
-  for (let j = cj - 13; j <= cj + 13; j++) for (let i = ci - 13; i <= ci + 13; i++) { const cl = cell(i, j); if (cl.term && !got.has(cl.term.key)) { const q = to(cl.term.x, cl.term.z); mctx.fillStyle = '#fff'; mctx.fillRect(q[0] - 2, q[1] - 2, 4, 4); } if (!cl.boxes.length || mod(i, 4) === 0) continue; const q = to(i * C, j * C); mctx.fillStyle = DCOL[cl.d]; mctx.fillRect(q[0] - 2.5, q[1] - 2.5, 5, 5); }
+  for (let j = cj - 13; j <= cj + 13; j++) for (let i = ci - 13; i <= ci + 13; i++) { const cl = cell(i, j); if (cl.term && !got.has(cl.term.key)) { const q = to(cl.term.x, cl.term.z); mctx.fillStyle = '#fff'; mctx.fillRect(q[0] - 2, q[1] - 2, 4, 4); } if (cl.fix && !got.has(cl.fix.key)) { const q = to(cl.fix.x, cl.fix.z); mctx.strokeStyle = '#FCEE0A'; mctx.lineWidth = 1.6; mctx.beginPath(); mctx.arc(q[0], q[1], 3.6, 0, 7); mctx.stroke(); } if (!cl.boxes.length || mod(i, 4) === 0) continue; const q = to(i * C, j * C); mctx.fillStyle = DCOL[cl.d]; mctx.fillRect(q[0] - 2.5, q[1] - 2.5, 5, 5); }
   const mark = (x, z, col, r) => { const q = to(x, z, true); mctx.fillStyle = col; mctx.beginPath(); mctx.moveTo(q[0], q[1] - r); mctx.lineTo(q[0] + r, q[1]); mctx.lineTo(q[0], q[1] + r); mctx.lineTo(q[0] - r, q[1]); mctx.fill(); };
   if (job) { for (let g = job.wp.length - 1; g > job.n; g--) mark(job.wp[g].x, job.wp[g].z, '#FF2A6D', 3); mark(job.wp[job.n].x, job.wp[job.n].z, '#FCEE0A', 6); }
   if (onFoot) mark(S.x, S.z, '#00F0FF', 5);
+  for (const d of D) mark(d.x, d.z, '#ff3b3b', 4);
   mctx.fillStyle = '#fff'; mctx.beginPath(); mctx.moveTo(85, 78); mctx.lineTo(90, 91); mctx.lineTo(85, 88); mctx.lineTo(80, 91); mctx.fill();
   mctx.restore(); mctx.strokeStyle = 'rgba(0,240,255,.6)'; mctx.lineWidth = 1.5; mctx.beginPath(); mctx.arc(85, 85, 84, 0, 7); mctx.stroke();
 }
@@ -724,34 +864,66 @@ function audioUpdate() {
 function sfxBlip(k) { if (!ac) return; const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(520 * Math.pow(1.122, k), t); o.frequency.exponentialRampToValueAtTime(1040 * Math.pow(1.122, k), t + .09); g.gain.setValueAtTime(.25, t); g.gain.exponentialRampToValueAtTime(.001, t + .22); o.connect(g); g.connect(master); o.start(t); o.stop(t + .25); }
 function burst(len, from, gain) { if (!ac) return; const t = ac.currentTime, s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = noise(len); f.type = 'lowpass'; f.frequency.setValueAtTime(from, t); f.frequency.exponentialRampToValueAtTime(60, t + len * .9); g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(.001, t + len); s.connect(f); f.connect(g); g.connect(master); s.start(t); }
 const sfxCrash = () => burst(1.2, 3000, .9), sfxThud = () => burst(.35, 900, .6);
-const muteBtn = $('mute');
+const muteBtn = $('mute'), viewBtn = $('view');
+function toggleAscii() { ascii = !ascii; viewBtn.textContent = 'view: ' + (ascii ? 'ascii' : '3d'); try { localStorage.setItem('nf_ascii', ascii ? '1' : '0'); } catch (e) {} }
+viewBtn.textContent = 'view: ' + (ascii ? 'ascii' : '3d'); viewBtn.onclick = () => { toggleAscii(); viewBtn.blur(); };
+function togglePause() { paused = !paused; warn.textContent = paused ? 'PAUSED' : ''; audioUpdate(); }
 function toggleMute() { muted = !muted; muteBtn.textContent = 'sound: ' + (muted ? 'off' : 'on'); if (ac) master.gain.setTargetAtTime(muted ? 0 : .5, ac.currentTime, .05); }
 muteBtn.onclick = () => { toggleMute(); muteBtn.blur(); };
 
 /* ================= input ================= */
-const STEER = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']), HELD = new Set([...STEER, 'Space', 'ShiftLeft', 'ShiftRight', 'KeyC', 'ControlLeft']);
+const STEER = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']), HELD = new Set([...STEER, 'Space', 'ShiftLeft', 'ShiftRight', 'KeyC']);
 addEventListener('keydown', e => {
   if (e.target instanceof HTMLButtonElement && (e.code === 'Space' || e.code === 'Enter')) return;
+  if (e.code === 'KeyV' && !e.repeat) return toggleAscii();
   if (state !== 'play') { if (!e.repeat && (e.code === 'Space' || e.code === 'Enter') && $('arch').classList.contains('off')) { start(mode); e.preventDefault(); } return; }
+  // Ctrl is not a game key: with W, T or N it closes or opens browser tabs and a page cannot stop that. The shortcuts a page can stop are swallowed.
+  if (e.ctrlKey || e.metaKey) { if (e.code === 'KeyS' || e.code === 'KeyD' || e.code === 'KeyA' || e.code === 'KeyP') e.preventDefault(); return; }
   if (HELD.has(e.code)) { input.keys.add(e.code); if (STEER.has(e.code)) { input.src = 'keys'; input.touch = false; } e.preventDefault(); }
   else if (e.repeat) return;
-  else if (e.code === 'KeyP') { paused = !paused; warn.textContent = paused ? 'PAUSED' : ''; audioUpdate(); }
+  else if (e.code === 'KeyP') togglePause();
   else if (e.code === 'KeyM') toggleMute();
   else if (e.code === 'KeyE' && mode === 'roam' && !paused) toggleFoot();
 });
 addEventListener('keyup', e => input.keys.delete(e.code));
 addEventListener('blur', () => { input.keys.clear(); input.mouse = false; });
 function point(e) { input.src = 'pointer'; input.px = clamp(((e.clientX / innerWidth) * 2 - 1) * 1.5, -1, 1); input.py = clamp(-((e.clientY / innerHeight) * 2 - 1) * 1.5, -1, 1); }
-cv.addEventListener('pointermove', e => { if (state === 'play' && (mode === 'arcade' || e.pointerType !== 'mouse')) point(e); });
+cv.addEventListener('pointermove', e => {
+  if (state !== 'play') return;
+  if (mode === 'arcade') return point(e);
+  if (e.pointerType === 'mouse') return;
+  if (tL && e.pointerId === tL.id) { input.src = 'pointer'; input.px = clamp((e.clientX - tL.x) / 56, -1, 1); input.py = clamp(-(e.clientY - tL.y) / 56, -1, 1); }
+  else if (tR && e.pointerId === tR.id) {
+    if (onFoot) { K.yaw += (e.clientX - tR.x) * .006; K.pitch = clamp(K.pitch - (e.clientY - tR.y) * .005, -1.35, 1.35); }
+    else { input.lx = clamp((e.clientX - tR.ox) / 110, -1, 1); input.ly = clamp(-(e.clientY - tR.oy) / 110, -1, 1); }
+    tR.x = e.clientX; tR.y = e.clientY;
+  }
+});
 cv.addEventListener('pointerdown', e => {
   if (state !== 'play') return;
-  if (e.pointerType !== 'mouse') { input.touch = true; point(e); }
+  if (e.pointerType !== 'mouse') {
+    input.touch = true; document.body.classList.add('touch');
+    if (mode === 'arcade') point(e);
+    else { try { cv.setPointerCapture(e.pointerId); } catch (x) {} const t = {id: e.pointerId, x: e.clientX, y: e.clientY, ox: e.clientX, oy: e.clientY}; if (e.clientX < innerWidth / 2) tL = t; else tR = t; }
+  }
   else if (mode === 'arcade') { point(e); input.mouse = true; }
   else if (onFoot && document.pointerLockElement !== cv) lockMouse();
 });
-addEventListener('pointerup', e => { input.mouse = false; if (e.pointerType !== 'mouse' && mode === 'roam') input.px = input.py = 0; });
+function lift(e) {
+  input.mouse = false;
+  if (tL && e.pointerId === tL.id) { tL = null; input.px = input.py = 0; }
+  if (tR && e.pointerId === tR.id) { tR = null; input.lx = input.ly = 0; }
+}
+addEventListener('pointerup', lift); addEventListener('pointercancel', lift);
+// touch buttons hold a key down for as long as the finger stays on them
+for (const b of document.querySelectorAll('#tp [data-k]')) {
+  const k = b.dataset.k, up = () => input.keys.delete(k);
+  b.addEventListener('pointerdown', e => { e.preventDefault(); input.keys.add(k); try { b.setPointerCapture(e.pointerId); } catch (x) {} });
+  b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('contextmenu', e => e.preventDefault());
+}
+$('tE').addEventListener('pointerdown', e => { e.preventDefault(); if (state === 'play' && mode === 'roam' && !paused) toggleFoot(); });
 document.addEventListener('mousemove', e => {
-  if (state !== 'play' || mode !== 'roam' || paused) return;
+  if (state !== 'play' || mode !== 'roam' || paused || input.touch) return;
   const nx = (e.clientX / innerWidth) * 2 - 1, ny = (e.clientY / innerHeight) * 2 - 1;
   if (onFoot) {
     const locked = document.pointerLockElement === cv, k = locked ? .0023 : .004;
@@ -770,6 +942,7 @@ const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let prev = 0, slow = 0, drawn = false;
 function loop(now) {
   const dt = Math.min(.05, (now - (prev || now)) / 1000); prev = now;
+  padRead();
   if (!document.hidden && !paused && !(still && state === 'attract' && drawn)) {
     step(dt); draw(); drawn = true;
     if (dt > .024) { if (++slow > 90 && scale > .5) { scale = Math.max(.5, scale * .8); slow = 0; } } else slow = Math.max(0, slow - 1);   // drop resolution on slow machines
