@@ -128,11 +128,12 @@ const HEAD = `#version 300 es
 precision highp float;
 float h11(float n){return fract(sin(n)*43758.5453);}
 float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+uniform vec3 uTint;   // the colour of the district you are in, low on the horizon
 vec3 haze(vec3 d){
   float y=max(d.y,0.);
   vec3 c=mix(vec3(.24,.045,.19),vec3(.055,.018,.11),smoothstep(0.,.16,y));
   c=mix(c,vec3(.010,.012,.032),smoothstep(.08,.6,y));
-  c+=vec3(0.,.05,.08)*(1.-smoothstep(0.,.3,y))*(.5+.5*d.x);
+  c+=vec3(0.,.05,.08)*(1.-smoothstep(0.,.3,y))*(.5+.5*d.x)+uTint*(1.-smoothstep(0.,.4,y));
   return c;
 }
 `;
@@ -162,19 +163,46 @@ const GROUND_VS = `#version 300 es
 layout(location=0) in vec2 aP; uniform mat4 uVP; uniform vec3 uCam; out vec3 vW;
 void main(){vW=vec3(uCam.x+aP.x*3200.,0.,uCam.z+aP.y*3200.);gl_Position=uVP*vec4(vW,1.);}`;
 const GROUND_FS = HEAD + `
-in vec3 vW; uniform vec3 uCam; uniform float uFog; out vec4 o;
+in vec3 vW; uniform vec3 uCam; uniform float uFog,uTime,uRoam; out vec4 o;
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1.,0.)),f.x),mix(h21(i+vec2(0.,1.)),h21(i+vec2(1.,1.)),f.x),f.y);}
+vec3 shop(vec2 id){float h=h21(id+3.7);return h<.4?vec3(1.,.16,.43):h<.75?vec3(0.,.94,1.):vec3(1.,.75,.35);}   // the light a block spills on its pavement
 void main(){
-  const float C=28.;
-  vec2 p=vW.xz,id=floor(p/C+.5),l=p-id*C;
+  const float C=28.,K=9.4;                                   // cell size, and how far the kerb is from the middle of a street
+  vec2 p=vW.xz,id=floor(p/C+.5),l=p-id*C,al=abs(l);
   float dist=length(vW-uCam); vec3 d=(vW-uCam)/dist;
-  float lod=1.-.8*smoothstep(150.,520.,dist);
-  vec3 em=vec3(0.);
-  if(mod(id.x,4.)<.5){em+=vec3(.9,.8,.1)*.55*step(abs(l.x),.35)*step(.5,fract(p.y/9.));em+=vec3(0.,.94,1.)*.4*step(abs(abs(l.x)-C*.42),.22);}
-  if(mod(id.y,5.)<.5){em+=vec3(.9,.8,.1)*.55*step(abs(l.y),.35)*step(.5,fract(p.x/9.));em+=vec3(1.,.16,.43)*.4*step(abs(abs(l.y)-C*.42),.22);}
-  vec3 puddle=mix(vec3(1.,.16,.43),vec3(0.,.94,1.),vn(p*.06+40.))*smoothstep(.5,.9,vn(p*.035));
-  float fres=pow(1.-max(-d.y,0.),4.);
-  vec3 col=vec3(.010,.012,.020)+puddle*(.04+.3*fres)+haze(normalize(vec3(d.x,-d.y,d.z)))*fres*.45+em*lod;
+  float lod=1.-.8*smoothstep(150.,520.,dist),near=1.-smoothstep(50.,200.,dist);
+  bool av=mod(id.x,4.)<.5,cs=mod(id.y,5.)<.5,road=(av&&al.x<K)||(cs&&al.y<K);
+  float pm=smoothstep(.5,.9,vn(p*.035)),fres=pow(1.-max(-d.y,0.),4.),wet;
+  vec3 em=vec3(0.),alb;
+  if(road){
+    wet=1.; alb=vec3(.011,.012,.017)*(.75+.5*vn(p*1.9));
+    if(av&&cs){                                              // crossroads: zebra crossings on all four sides
+      float zx=step(10.6,al.y)*step(al.y,13.4)*step(al.x,8.6)*step(.5,fract(l.x/1.3)),zy=step(10.6,al.x)*step(al.x,13.4)*step(al.y,8.6)*step(.5,fract(l.y/1.3));
+      em+=vec3(.75,.78,.84)*.2*max(zx,zy);
+    } else {                                                 // a dashed centre line, two lane lines, and shop light on the wet road
+      float a=av?al.x:al.y,t=av?p.y:p.x;
+      em+=vec3(.9,.8,.1)*.5*step(a,.18)*step(.5,fract(t/9.))+vec3(.7,.76,.85)*.16*step(abs(a-4.7),.09)*step(.55,fract(t/6.));
+      em+=shop(id+(av?vec2(sign(l.x),0.):vec2(0.,sign(l.y))))*.05*fres*smoothstep(4.,K,a);
+    }
+  } else {                                                   // pavement: slabs, a lit kerb, light from the shop fronts
+    wet=.4; vec2 tg=abs(fract(p/2.)-.5);
+    alb=vec3(.03,.032,.042)*(.8+.4*vn(p*.8))*(1.-.4*step(.47,max(tg.x,tg.y))*near);
+    if(av||cs){
+      float kd=min(av?al.x-K:99.,cs?al.y-K:99.);
+      em+=(av?vec3(0.,.94,1.):vec3(1.,.16,.43))*.32*step(kd,.2); alb+=vec3(.03)*step(kd,.5);
+      if(av!=cs) em+=shop(id+(av?vec2(sign(l.x),0.):vec2(0.,sign(l.y))))*.07*smoothstep(K,14.,av?al.x:al.y);
+    } else em+=shop(id)*.03;
+  }
+  vec3 lc=vec3(1.,.72,.38); float lamp=0.,spec=0.;          // street lamps: a pool of light, and a streak toward you on the wet surface
+  if(uRoam>.5&&(av!=cs)){
+    vec2 v=l-(av?vec2(sign(l.x)*8.9,0.):vec2(0.,sign(l.y)*8.9)),dir=normalize(d.xz+1e-4);
+    float al2=dot(v,dir),ac=dot(v,vec2(-dir.y,dir.x));
+    lamp=exp(-dot(v,v)/30.); spec=exp(-ac*ac/1.4-al2*al2/(al2<0.?80.:6.));
+  }
+  float rip=0.;                                              // rain: rings that open and fade
+  if(dist<70.){vec2 rc=floor(p/.9),rf=fract(p/.9)-.5; float rr=h21(rc),ph=fract(uTime*.9+rr*7.); rip=smoothstep(.05,0.,abs(length(rf-(vec2(h21(rc+1.3),h21(rc+2.7))-.5)*.4)-ph*.42))*(1.-ph)*step(.55,rr)*(1.-smoothstep(25.,70.,dist));}
+  vec3 puddle=mix(vec3(1.,.16,.43),vec3(0.,.94,1.),vn(p*.06+40.))*pm;
+  vec3 col=alb*(.55+lc*lamp*7.)+wet*(puddle*(.04+.3*fres)+haze(normalize(vec3(d.x,-d.y,d.z)))*fres*.45+lc*spec*(.15+.6*pm+.25*fres)+vec3(.5,.6,.72)*rip*(.05+.25*fres))+em*lod;
   col=mix(col,haze(normalize(vec3(d.x,.02,d.z))),1.-exp(-dist*uFog));
   o=vec4(col,1.);
 }`;
@@ -197,7 +225,7 @@ void main(){
   vW=w;vN=n;vL=l;vSize=iSize;vMeta=iMeta;vRot=iRot;gl_Position=uVP*vec4(w,1.);
 }`;
 const BOX_FS = HEAD + `
-in vec3 vW,vN,vL; flat in vec3 vSize; flat in vec2 vMeta,vRot; uniform vec3 uCam; uniform float uTime,uFog; out vec4 o;
+in vec3 vW,vN,vL; flat in vec3 vSize; flat in vec2 vMeta,vRot; uniform vec3 uCam; uniform float uTime,uFog; uniform sampler2D uSign; out vec4 o;
 void main(){
   vec3 n=normalize(vN); float seed=vMeta.x,dist=length(vW-uCam),fogK=1.; vec3 d=(vW-uCam)/dist,col;
   if(vMeta.y>1.5){
@@ -210,7 +238,7 @@ void main(){
   else {
     float pal=vRot.x;
     vec3 neon=pal<.5?vec3(1.,.16,.43):pal<1.5?vec3(0.,.94,1.):pal<2.5?vec3(.99,.93,.04):vec3(1.,.45,.08);
-    vec3 base=vec3(.014,.019,.032),em=vec3(0.);
+    vec3 base=vec3(.014,.019,.032)*(.7+.9*h11(seed*1.9)),em=vec3(0.);   // no two walls quite the same shade
     if(abs(n.y)<.5){
       bool sideX=abs(n.x)>.5;
       float u=sideX?vL.z+vSize.z*.5:vL.x+vSize.x*.5,wdt=sideX?vSize.z:vSize.x;
@@ -225,20 +253,39 @@ void main(){
       float lod=smoothstep(220.,620.,dist);
       em+=mix(wem,vec3(1.,.8,.42)*.1*step(2.,vL.y)*step(vL.y,vSize.y-2.)*step(vRot.y,1.),lod);
       base+=vec3(.008,.013,.022)*win*(1.-lit)*(1.-lod);
+      base+=vec3(.012,.014,.02)*step(.9,f.y)*(1.-lod)+vec3(.045,.032,.018)*exp(-vL.y*.2)*(1.-lifted);   // floor slabs, and lamp light low on the wall
+      bool flip=face>1.5&&face<3.5;                        // on these two faces the wall coordinate runs right to left
       if(h11(seed*3.7+face)>.5&&vSize.y>12.){
         float sx=wdt*(.2+.6*h11(seed*9.1+face)),sw=1.+1.8*h11(seed+face*2.),y0=vSize.y*(.3+.3*h11(seed*5.+face)),sh=vSize.y*.32;
         float m=step(abs(u-sx),sw)*step(y0,vL.y)*step(vL.y,y0+sh);
         float flick=.7+.3*step(.12,h11(floor(uTime*11.)+seed));
         em=mix(em,neon*2.4*(.35+.65*step(.3,fract(vL.y/2.4)))*flick,m);
       }
+      if(h11(seed*4.3+face)>.68&&vSize.y>30.&&wdt>12.){     // an ad screen: moving blocks, a word across the middle
+        float bw=wdt*.36,by=vSize.y*(.42+.2*h11(seed*6.1+face)),bh=min(vSize.y*.24,15.);
+        vec2 q=vec2((u-wdt*.5)/bw,(vL.y-by)/bh);
+        if(abs(q.x)<1.&&q.y>0.&&q.y<1.){
+          float sc=floor(uTime*.22+seed*3.),blk=step(.55,h21(floor(vec2(q.x*7.,q.y*5.))+sc*7.3+seed)),bar=step(fract(q.y*3.-uTime*.35),.5);
+          vec3 a=mix(neon,vec3(1.,.8,.42),step(.5,h11(sc+seed)))*(.25+.5*blk)*(.6+.4*bar);
+          float wy=(q.y-.3)/.4,wx=(flip?-q.x:q.x)*.5+.5,row=floor(h11(sc*1.7+seed)*16.);
+          if(wy>0.&&wy<1.) a=mix(a,vec3(1.,.97,.9)*2.2,textureLod(uSign,vec2(wx,(row+1.-wy)/16.),clamp(log2(dist*.045),0.,6.)).r);
+          em=mix(a,vec3(.015),min(1.,step(.95,abs(q.x))+step(q.y,.05)+step(.95,q.y)));
+        }
+      }
       em+=neon*1.8*step(vSize.y-.8,vL.y)*step(.45,h11(seed*2.3));
       em+=neon*.3*exp(-vL.y*.1)*(1.-lifted)+neon*1.8*lifted*step(vL.y,.7);
       if(lifted<.5&&vL.y<3.3&&vSize.x>6.){                 // street level: shop windows under a neon strip
         float q=u/6.,sh=h21(vec2(floor(q),seed+face));
         float pane=step(.45,vL.y)*step(vL.y,2.7)*step(.07,fract(q))*step(fract(q),.93)*step(1.,u)*step(u,wdt-1.);
-        em+=mix(neon,vec3(1.,.8,.42),.45)*pane*step(.4,sh)*(.35+.55*sh)+neon*1.5*step(2.95,vL.y)*step(vL.y,3.2);
+        float door=step(abs(fract(q)-.5),.09)*step(vL.y,2.3);   // a dark door in the middle of every lit front
+        em+=mix(neon,vec3(1.,.8,.42),.45)*pane*step(.4,sh)*(.35+.55*sh)*(1.-.85*door)+neon*1.5*step(2.95,vL.y)*step(vL.y,3.2);
+      }
+      if(lifted<.5&&vL.y>3.3&&vL.y<4.2&&vSize.x>6.){        // and its name above, from a strip of sixteen words
+        float q=u/6.,sh=h21(vec2(floor(q),seed+face)),sx=(fract(q)-.1)/.8,sy=(vL.y-3.3)/.9;
+        if(sh>.4&&sx>0.&&sx<1.&&u>1.&&u<wdt-1.) em+=mix(neon,vec3(1.,.9,.7),step(.6,fract(sh*7.)))*2.2*textureLod(uSign,vec2(flip?1.-sx:sx,(floor(fract(sh*13.)*16.)+1.-sy)/16.),clamp(log2(dist*.13),0.,6.)).r;
       }
     } else if(n.y>.5){
+      base+=vec3(.006,.007,.01)*(step(.92,fract(vL.x/3.2))+step(.92,fract(vL.z/3.2)));   // seams on the roof
       em+=vec3(1.,.08,.1)*3.5*step(length(vL.xz),1.3)*step(.5,fract(uTime*.8+seed))*step(70.,vW.y);
       em+=neon*.9*step(.45,h11(seed*2.3))*step(.5,max(abs(vL.x)-vSize.x*.5+.9,abs(vL.z)-vSize.z*.5+.9)+.5);
     } else em+=neon*.5;
@@ -308,7 +355,7 @@ const cube = [];
     cube.push(p[0], p[1] + .5, p[2], n[0], n[1], n[2]);
   }
 }
-const MAXI = 9000, IS = 10, inst = new Float32Array(MAXI * IS);   // per instance: position 3, size 3, seed, kind, two angles (or palette, window density)
+const MAXI = 16000, IS = 10, inst = new Float32Array(MAXI * IS);   // per instance: position 3, size 3, seed, kind, two angles (or palette, window density)
 const boxVAO = gl.createVertexArray(); gl.bindVertexArray(boxVAO);
 gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(cube), gl.STATIC_DRAW);
 gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 24, 0);
@@ -326,6 +373,17 @@ try { ascii = localStorage.getItem('nf_ascii') === '1'; } catch (e) {}
   [..." .':-=+*cxo#%8@$"].forEach((g, i) => x.fillText(g, i * GW + GW / 2, GH / 2 + 2, GW - 3));
   gl.bindTexture(gl.TEXTURE_2D, gly); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, a);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+}
+
+/* ================= shop names: sixteen words on one texture ================= */
+const signs = gl.createTexture();
+{
+  const a = document.createElement('canvas'), x = a.getContext('2d'); a.width = 512; a.height = 1024;
+  x.fillStyle = '#000'; x.fillRect(0, 0, 512, 1024); x.fillStyle = '#fff'; x.font = 'bold 50px Consolas,"Cascadia Mono","Courier New",monospace'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  ['NOODLES', 'BAR NULL', '24H', 'PAWN', 'RAMEN', 'HOTEL', 'DATA', 'KIOSK', 'SYNTH', 'CLINIC', 'ARCADE', 'TEA', 'MOTEL', 'REPAIR', 'OPEN', 'CHROME'].forEach((w, i) => x.fillText(w, 256, i * 64 + 34, 480));
+  gl.bindTexture(gl.TEXTURE_2D, signs); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, a); gl.generateMipmap(gl.TEXTURE_2D);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
 }
 
@@ -382,6 +440,17 @@ function cell(i, j) {
         const b = {x: i * C + (h(4) - .5) * (C - w - 2) * .6, y: 0, z: j * C + (h(5) - .5) * (C - d - 2) * .6, w, h: ht, d, seed, pal, den}; c.boxes.push(b);
         if (D === 2 && h(11) > .65) c.boxes.push({x: b.x + (h(12) - .5) * w * .5, y: ht, z: b.z + (h(13) - .5) * d * .5, w: 3.2, h: 35 + 55 * h(14), d: 3.2, seed: seed + 7, pal: 3, den: 2});   // chimney
         else if (h(15) > .88 && ht < 150) c.cache = {x: b.x, y: ht + 1.5, z: b.z, key: key + .5};                                                                              // rooftop cache: only on foot
+        let tw = w, td = d;                                               // footprint of the highest tier
+        if (D === 0 && ht > 80 && h(50) > .3) {                           // corpo towers step back as they rise
+          const h1 = ht * (.4 + .25 * h(51)), t2 = {x: b.x, y: h1, z: b.z, w: tw = w * .74, h: ht - h1, d: td = d * .74, seed: seed + 1, pal, den}; b.h = h1; c.boxes.push(t2);
+          if (ht > 130 && h(52) > .45) { const h2 = h1 + (ht - h1) * .55; t2.h = h2 - h1; c.boxes.push({x: b.x, y: h2, z: b.z, w: tw = w * .5, h: ht - h2, d: td = d * .5, seed: seed + 2, pal, den}); }
+        }
+        if (D !== 2 || h(11) <= .65) {                                    // on the roof: a machine room, a water tank, a mast on the tallest
+          const sx = h(53) < .5 ? -1 : 1, sz = h(54) < .5 ? -1 : 1;
+          if (h(55) > .4) c.boxes.push({x: b.x + sx * tw * .27, y: ht, z: b.z + sz * td * .27, w: 2.6 + h(56) * 1.6, h: 1.4 + h(57) * 1.4, d: 2.2 + h(58) * 1.4, seed: seed + 11, pal: 3, den: 2, small: true});
+          if (h(59) > .7) c.boxes.push({x: b.x - sx * tw * .27, y: ht, z: b.z - sz * td * .2, w: 1.8, h: 2.6, d: 1.8, seed: seed + 12, pal, den: 2, small: true});
+          if (D === 0 && ht > 100 && !c.cache && h(60) > .45) c.boxes.push({x: b.x, y: ht, z: b.z, w: .5, h: 12 + 22 * h(61), d: .5, seed: seed + 13, pal, den: 2});
+        }
       } else if (D === 3) for (let q = 0; q < 3; q++) c.boxes.push({x: i * C + (q - 1) * 4.2, y: 0, z: j * C + (h(20 + q) - .5) * 8, w: 2.8, h: 2.8 * (1 + Math.floor(h(23 + q) * 3)), d: 12, seed: seed + q * 3, pal: Math.floor(h(26 + q) * 4), den: 2});   // containers
     } else if (avenue && cross) { if (h(30) > .7 || (i === 0 && j === 0)) c.term = {x: i * C + 9, z: j * C + 9, key: key + .25, idx: Math.floor(h(31) * CARDS.length)}; if (h(32) > .8 || (i === 4 && j === 0)) c.fix = {x: i * C - 9, z: j * C + 9, key: key + .75, idx: Math.floor(h(33) * 3)}; }
     else if (avenue && !cross && D < 2 && h(3) > .74) c.boxes.push({x: i * C, y: 14 + h(4) * 62, z: j * C + (h(5) - .5) * 10, w: C + 6, h: 4 + h(6) * 3, d: 6 + h(7) * 6, seed, pal: h(10) < .5 ? 0 : 1, den: .6});
@@ -713,6 +782,29 @@ const SHIP = [[0, 0, 0, 2.2, .7, 5, 0], [0, .6, -.2, 1.4, .6, 2.1, 0], [0, .1, -
 let hudTick = 0, m = 0;
 function put(x, y, z, w, h, d, seed, kind, r0, r1) { if (m >= MAXI) return; const o = m++ * IS; inst[o] = x; inst[o + 1] = y; inst[o + 2] = z; inst[o + 3] = w; inst[o + 4] = h; inst[o + 5] = d; inst[o + 6] = seed; inst[o + 7] = kind; inst[o + 8] = r0; inst[o + 9] = r1; }
 // a figure of four boxes: two legs that swing, a body and a lit head
+// street furniture near the camera: lamps, parked vehicles, vending machines, benches, bins, traffic lights. Drawn, never collided with.
+function props(i, j) {
+  const av = mod(i, 4) === 0, cr = mod(j, 5) === 0; if (!av && !cr) return;
+  const x0 = i * C, z0 = j * C;
+  if (av && cr) {   // crossroads: a signal on each corner, red one way while the other shows cyan
+    const ph = Math.floor(time / 7 + hash(i, j, 70) * 2) % 2;
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const x = x0 + sx * 10.2, z = z0 + sz * 10.2; put(x, 2.6, z, .14, 5.2, .14, 0, 2, 0, 0); put(x, 4.9, z, .34, .8, .34, 0, 2, 0, 0); put(x, 5.08, z, .2, .2, .38, ph ? 5 : 1, 2, 0, 0); put(x, 4.74, z, .38, .2, .2, ph ? 1 : 5, 2, 0, 0); }
+    return;
+  }
+  for (const sd of [-1, 1]) {
+    const px = av ? x0 + sd * 10.2 : x0, pz = av ? z0 : z0 + sd * 10.2, ox = av ? -sd : 0, oz = av ? 0 : -sd, u = sd > 0 ? 1 : 0;   // (ox, oz) points at the road
+    put(px, 3.4, pz, .16, 6.8, .16, 0, 2, 0, 0); put(px + ox * .65, 6.8, pz + oz * .65, av ? 1.4 : .12, .12, av ? .12 : 1.4, 0, 2, 0, 0); put(px + ox * 1.3, 6.68, pz + oz * 1.3, av ? .9 : .4, .1, av ? .4 : .9, 4, 2, 0, 0);   // lamp
+    put(px + (av ? 0 : 1.4), .45, pz + (av ? 1.4 : 0), .5, .9, .5, 0, 2, 0, 0);                                                                                                                                    // bin
+    if (hash(i, j, 62 + u) > .5) {   // a vehicle parked at the kerb
+      const off = (hash(i, j, 64 + u) - .5) * 15, x = av ? x0 + sd * 7.9 : x0 + off, z = av ? z0 + off : z0 + sd * 7.9, yaw = av ? (sd > 0 ? 0 : Math.PI) : (sd > 0 ? -Math.PI / 2 : Math.PI / 2), fx = Math.sin(yaw), fz = Math.cos(yaw);
+      put(x, .55, z, 2, .7, 4.6, 0, 2, yaw, 0); put(x - fx * .3, 1.12, z - fz * .3, 1.7, .5, 2.2, 0, 2, yaw, 0); put(x, .2, z, 2.1, .08, 4.7, 1 + Math.floor(hash(i, j, 66 + u) * 3), 2, yaw, 0); put(x - fx * 2.3, .68, z - fz * 2.3, 1.7, .12, .08, 5, 2, yaw, 0);
+    }
+    const q = hash(i, j, 68 + u), x = av ? x0 + sd * 13.3 : x0 + 7, z = av ? z0 + 7 : z0 + sd * 13.3;
+    if (q > .62) { put(x, 1, z, av ? .7 : 1, 2, av ? 1 : .7, 0, 2, 0, 0); put(x + ox * .37, 1.15, z + oz * .37, av ? .04 : .8, 1.3, av ? .8 : .04, 1 + Math.floor(q * 97 % 3), 2, 0, 0); }   // vending machine, lit front
+    else if (q > .3) { put(x, .45, z, av ? .5 : 1.8, .1, av ? 1.8 : .5, 0, 2, 0, 0); put(x - ox * .24, .8, z - oz * .24, av ? .08 : 1.8, .6, av ? 1.8 : .08, 0, 2, 0, 0); }                     // bench
+  }
+}
+const TINT = [[0, .03, .045], [.065, .005, .04], [.07, .028, 0], [.018, .028, .042]], tint = new Float32Array(3);   // fog colour per district, eased
 function person(x, y, z, yaw, ph, col, s) {
   const sn = Math.sin(yaw), cs = Math.cos(yaw), sw = Math.sin(ph) * .24 * s;
   for (const q of [-1, 1]) put(x + cs * .15 * s * q + sn * sw * q, y + .42 * s, z - sn * .15 * s * q + cs * sw * q, .2 * s, .84 * s, .22 * s, 0, 2, yaw, 0);
@@ -755,7 +847,9 @@ function draw() {
     for (let j = cj - 30; j <= cj + 30; j++) for (let i = ci - 30; i <= ci + 30; i++) {
       if ((i * C - cam[0]) * sy + (j * C - cam[2]) * cy < -75) continue;   // behind the camera
       const c = cell(i, j);
-      for (const b of c.boxes) put(b.x, b.y, b.z, b.w, b.h, b.d, b.seed, 0, b.pal, b.den);
+      const near = Math.max(Math.abs(i - ci), Math.abs(j - cj));
+      for (const b of c.boxes) if (!b.small || near < 13) put(b.x, b.y, b.z, b.w, b.h, b.d, b.seed, 0, b.pal, b.den);
+      if (near < 6 && cam[1] < 140) props(i, j);
       if (c.cache && !got.has(c.cache.key)) put(c.cache.x, c.cache.y, c.cache.z, 1.7, 1.7, 1.7, c.cache.key % 6, 1, 1, 0);
       if (c.term) { const t = c.term, id = got.has(t.key) ? 1 : 3; put(t.x, 1.1, t.z, 1, 2.2, .5, 0, 2, 0, 0); put(t.x, 1.5, t.z - .27, .76, .9, .05, id, 2, 0, 0); put(t.x, 9.2, t.z, .12, 14, .12, id, 2, 0, 0); }
       if (c.fix) {   // fixer: stands still, turns to face you, yellow shoulders; a pink mast and a spinning marker while the contract is open
@@ -790,14 +884,16 @@ function draw() {
     forCars(cam[0], cam[2], (x, y, z, heading, r) => { put(x, y, z, 2, .9, 4.6, 0, 2, heading, 0); put(x, y - .5, z, 2.1, .16, 4.7, r < .5 ? 1 : 2, 2, heading, 0); });
   }
 
+  { const t = roam ? TINT[district(ci, cj)] : [0, 0, 0]; for (let k = 0; k < 3; k++) tint[k] += (t[k] - tint[k]) * .03; }
   gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.viewport(0, 0, W, H);
   gl.disable(gl.DEPTH_TEST); gl.depthMask(false);
-  gl.useProgram(skyP.p); gl.uniform3fv(skyP.u('uR'), R); gl.uniform3fv(skyP.u('uU'), U); gl.uniform3fv(skyP.u('uF'), F); gl.uniform2f(skyP.u('uTan'), tan * asp, tan); gl.uniform1f(skyP.u('uTime'), time);
+  gl.useProgram(skyP.p); gl.uniform3fv(skyP.u('uR'), R); gl.uniform3fv(skyP.u('uU'), U); gl.uniform3fv(skyP.u('uF'), F); gl.uniform2f(skyP.u('uTan'), tan * asp, tan); gl.uniform1f(skyP.u('uTime'), time); gl.uniform3fv(skyP.u('uTint'), tint);
   gl.bindVertexArray(triVAO); gl.drawArrays(gl.TRIANGLES, 0, 3);
   gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.clear(gl.DEPTH_BUFFER_BIT);
-  gl.useProgram(groundP.p); gl.uniformMatrix4fv(groundP.u('uVP'), false, VP); gl.uniform3fv(groundP.u('uCam'), cam); gl.uniform1f(groundP.u('uFog'), fog);
+  gl.useProgram(groundP.p); gl.uniformMatrix4fv(groundP.u('uVP'), false, VP); gl.uniform3fv(groundP.u('uCam'), cam); gl.uniform1f(groundP.u('uFog'), fog); gl.uniform1f(groundP.u('uTime'), time); gl.uniform1f(groundP.u('uRoam'), roam ? 1 : 0); gl.uniform3fv(groundP.u('uTint'), tint);
   gl.bindVertexArray(quadVAO); gl.drawArrays(gl.TRIANGLES, 0, 6);
-  gl.useProgram(boxP.p); gl.uniformMatrix4fv(boxP.u('uVP'), false, VP); gl.uniform3fv(boxP.u('uCam'), cam); gl.uniform1f(boxP.u('uFog'), fog); gl.uniform1f(boxP.u('uTime'), time);
+  gl.useProgram(boxP.p); gl.uniformMatrix4fv(boxP.u('uVP'), false, VP); gl.uniform3fv(boxP.u('uCam'), cam); gl.uniform1f(boxP.u('uFog'), fog); gl.uniform1f(boxP.u('uTime'), time); gl.uniform3fv(boxP.u('uTint'), tint);
+  gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, signs); gl.activeTexture(gl.TEXTURE0); gl.uniform1i(boxP.u('uSign'), 2);
   gl.bindVertexArray(boxVAO); gl.bindBuffer(gl.ARRAY_BUFFER, instBuf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, inst.subarray(0, m * IS));
   gl.drawArraysInstanced(gl.TRIANGLES, 0, 36, m);
 
