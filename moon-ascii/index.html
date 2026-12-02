@@ -58,12 +58,13 @@
   </div>
   <p class="note">Every frame is text. The scene is drawn to a small hidden canvas, each <b>2 × 4 pixel block</b> is averaged, and its brightness picks one of 70 characters while its colour tints it. Nothing here is a video file: the whole animation is about 300 lines of JavaScript. <b>split</b> shows the hidden canvas next to the characters made from it. <b>record clip</b> captures one full loop at 1920 × 1080 and saves it to your disk.</p>
 </main>
+<script src="../js/ascii.js"></script>
 <script>
 (() => {
   'use strict';
   if (new URLSearchParams(location.search).has('embed')) document.documentElement.classList.add('embed');
   const OUT_W = 1920, OUT_H = 1080, SX = 2, SY = 4;
-  const RAMP = " .'`^\",:;Il!i><~+_-?][}{1)(|\\/tfjrxnuvczXYUJCLQ0OZmwqpdbkhao*#MW&8%B@$";
+  const RAMP = Ascii.RAMP;
   const DENS = {coarse: [12, 24], normal: [8, 16], fine: [6, 12]};
   const LAUNCH = 2600, FLIGHT = 9400, LANDED = 10600, TITLE = 11400, END = 18000, FADE = 700;
   const LOG = [[0, '> course plotted: MOON'], [900, '> passengers:     2'], [1900, '> leaving Night City ...'], [4200, '> escape velocity reached'], [FLIGHT, '> touchdown.']];
@@ -201,45 +202,16 @@
   }
 
   /* ---------- pixels to characters ---------- */
-  // White glyphs are drawn a whole row per call, then one multiply pass paints every cell its colour.
-  const tcv = document.createElement('canvas'), tctx = tcv.getContext('2d');
+  // The conversion itself lives in ../js/ascii.js, shared with the homepage.
   const g1 = document.createElement('canvas'), g1x = g1.getContext('2d');
-  const FAM = 'Consolas, "Cascadia Mono", "DejaVu Sans Mono", Menlo, "Courier New", monospace';
-  let tint, font, rowMode;
-  function fit() {
-    tcv.width = cols; tcv.height = rows; tint = tctx.createImageData(cols, rows); tint.data.fill(255);
-    octx.font = 'bold 100px ' + FAM; const px = cw / (octx.measureText('M'.repeat(50)).width / 5000);
-    font = 'bold ' + px.toFixed(3) + 'px ' + FAM; octx.font = font;
-    rowMode = px <= ch * 1.05 && Math.abs(octx.measureText('M'.repeat(cols)).width - cols * cw) < .75 && Math.abs(octx.measureText('. '.repeat(cols / 2)).width - cols * cw) < .75;
-    if (!rowMode) font = 'bold ' + Math.round(ch * .9) + 'px ' + FAM;
-  }
+  let grid;
+  function fit() { grid = Ascii.grid(octx, cols, rows, cw, ch); }
   function render(dt) {
     scene(t, dt);
     octx.setTransform(1, 0, 0, 1, 0, 0); octx.globalAlpha = 1; octx.globalCompositeOperation = 'source-over';
     octx.fillStyle = '#000'; octx.fillRect(0, 0, OUT_W, OUT_H);
     if (mode !== 'source') {
-      const d = ctx.getImageData(0, 0, w, h).data, ov = overlay(t), n = SX * SY, top = RAMP.length - 1, td = tint.data;
-      octx.fillStyle = '#fff'; octx.font = font; octx.textBaseline = 'middle'; octx.textAlign = rowMode ? 'left' : 'center';
-      for (let r = 0; r < rows; r++) {
-        let line = ''; const y = offY + r * ch + ch / 2 + 1;
-        for (let c = 0; c < cols; c++) {
-          const p = (r * cols + c) * 4, o = ov.get(r * cols + c); let chr = ' ';
-          if (o) { chr = o[0]; if (o[1]) { td[p] = o[1][0]; td[p + 1] = o[1][1]; td[p + 2] = o[1][2]; } }
-          else {
-            let R = 0, G = 0, B = 0;
-            for (let yy = 0; yy < SY; yy++) { let i = ((r * SY + yy) * w + c * SX) * 4; for (let x = 0; x < SX; x++, i += 4) { R += d[i]; G += d[i + 1]; B += d[i + 2]; } }
-            R /= n; G /= n; B /= n;
-            const v = Math.pow(Math.max(0, (.299 * R + .587 * G + .114 * B - 14) / 241), .6);   // 14: the near-black background stays empty
-            const idx = Math.round(v * top);
-            if (idx > 0) { chr = RAMP[idx]; const s = 255 * (.45 + .55 * v) / Math.max(R, G, B, 1); td[p] = R * s; td[p + 1] = G * s; td[p + 2] = B * s; }
-          }
-          if (rowMode) line += chr; else if (chr !== ' ') octx.fillText(chr, c * cw + cw / 2, y);
-        }
-        if (rowMode) octx.fillText(line, 0, y);
-      }
-      tctx.putImageData(tint, 0, 0);
-      octx.globalCompositeOperation = 'multiply'; octx.imageSmoothingEnabled = false; octx.drawImage(tcv, 0, offY, cols * cw, rows * ch);
-      octx.imageSmoothingEnabled = true;
+      Ascii.paint(grid, ctx.getImageData(0, 0, w, h).data, w, {sx: SX, sy: SY, floor: 14, lift: .45, offY, overlay: overlay(t)});   // 14: the near-black background stays empty
       if (glow) {   // bloom comes from the small scene canvas itself, softened once more
         g1.width = w >> 1; g1.height = h >> 1; g1x.drawImage(src, 0, 0, g1.width, g1.height);
         octx.globalCompositeOperation = 'lighter'; octx.globalAlpha = .5; octx.drawImage(g1, 0, offY, cols * cw, rows * ch); octx.globalAlpha = 1;
