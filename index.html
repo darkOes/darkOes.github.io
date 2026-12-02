@@ -73,6 +73,11 @@
   h2{margin:0 0 8px;font-size:clamp(24px,4vw,36px);color:var(--w);letter-spacing:2px}
   h2 span{color:var(--y)}
   .lead{color:var(--m);margin:0 0 36px;max-width:640px}
+  /* dividers between sections: a thin strip of live text */
+  .sep{height:58px;overflow:hidden;border-bottom:1px solid var(--line);opacity:.75}
+  .sep canvas{width:100%;height:100%;display:block}
+  section:has(+ .sep){border-bottom:0}
+  @media (max-width:599px){.sep{height:42px}}
 
   /* pillars */
   .pillars{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
@@ -274,6 +279,8 @@ try { if (!sessionStorage.getItem('booted') && !matchMedia('(prefers-reduced-mot
   </div>
 </section>
 
+<div class="sep" data-k="wave" aria-hidden="true"><canvas></canvas></div>
+
 <section id="projects">
   <div class="wrap">
     <h2 class="reveal"><span>//</span> PROJECTS</h2>
@@ -376,6 +383,8 @@ try { if (!sessionStorage.getItem('booted') && !matchMedia('(prefers-reduced-mot
   </div>
 </section>
 
+<div class="sep" data-k="data" aria-hidden="true"><canvas></canvas></div>
+
 <section id="jack">
   <div class="wrap">
     <h2 class="reveal"><span>//</span> JACK IN</h2>
@@ -390,6 +399,8 @@ try { if (!sessionStorage.getItem('booted') && !matchMedia('(prefers-reduced-mot
     <div class="cta"><a class="btn fill" href="terminal/">OPEN TERMINAL ▸</a><a class="btn" href="https://github.com/darkOes">GITHUB PROFILE ↗</a></div>
   </div>
 </section>
+
+<div class="sep" data-k="city" aria-hidden="true"><canvas></canvas></div>
 
 <section id="contact">
   <div class="wrap">
@@ -598,9 +609,49 @@ try { if (!sessionStorage.getItem('booted') && !matchMedia('(prefers-reduced-mot
   hero.addEventListener('mouseleave', () => { tx = 0; });
   // mobile browsers fire resize when the address bar hides; only rebuild when the width changes
   let rw = innerWidth, rh = innerHeight;
-  addEventListener('resize', () => { if (innerWidth !== rw || Math.abs(innerHeight - rh) > 120) { rw = innerWidth; rh = innerHeight; resize(); nnSize(); } });
+  addEventListener('resize', () => { if (innerWidth !== rw || Math.abs(innerHeight - rh) > 120) { rw = innerWidth; rh = innerHeight; resize(); nnSize(); sepSize(); } });
   resize();
   loop(cv, draw);
+
+  // section dividers: each is a small function of column, row and time that returns [brightness, colour, character]
+  const hs = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
+  const FIELD = {
+    wave(c, r, T, R) {   // two-colour signal whose amplitude swells and fades along the strip
+      const y = (R - 1) / 2 * (1 + Math.sin(c * .11 + T * 1.6) * Math.sin(c * .017 + T * .3)), d = Math.abs(r - y);
+      return d < 1.2 ? [1 - d / 1.2, Math.sin(c * .017 + T * .3) > 0 ? '#00F0FF' : '#FF2A6D'] : null;
+    },
+    data(c, r, T) {   // rows of hex bytes sliding in opposite directions; now and then one lights up
+      const q = Math.floor(c + T * (r % 2 ? 9 : -6)), g = ((q % 3) + 3) % 3;
+      if (g === 2) return null;
+      const hot = hs(Math.floor(q / 3), r * 7 + Math.floor(T * .7)) > .94;
+      return [hot ? 1 : .2 + .2 * hs(q, r), hot ? '#FCEE0A' : '#00F0FF', '0123456789ABCDEF'[hs(q, r + 3) * 16 | 0]];
+    },
+    city(c, r, T, R, C) {   // rooftops with flickering windows, one car passing overhead
+      const car = (T * 14) % (C + 60) - 20 - c;
+      if (r === 0 && car >= 0 && car < 9) return [1 - car / 9, car < 1 ? '#ffffff' : '#FF2A6D', car < 1 ? '>' : '='];
+      const b = Math.floor(c / 6);
+      if (c % 6 === 5 || R - 1 - r >= 1 + Math.floor(hs(b, 7) * (R - .01))) return null;
+      if (hs(c, r) > .62) return [.45 + .55 * (Math.sin(T * 1.5 + hs(c, r + 9) * 40) * .5 + .5), hs(c, r + 5) < .7 ? '#FCEE0A' : '#00F0FF', '#'];
+      return [.3, '#3d5f82', ':'];
+    },
+  };
+  const seps = [...document.querySelectorAll('.sep canvas')].map(c => ({c, x: c.getContext('2d'), f: FIELD[c.parentNode.dataset.k], n: 0}));
+  function sepDraw(s, ms) {
+    if (s.n++ % 3) return;   // about 20 frames a second is plenty for text
+    const x = s.x, T = ms / 1000, C = s.cols, R = s.rows;
+    x.clearRect(0, 0, s.c.width, s.c.height); x.font = font; x.textBaseline = 'middle'; x.textAlign = 'center';
+    for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) {
+      const v = s.f(c, r, T, R, C); if (!v) continue;
+      x.globalAlpha = v[0] * Math.min(1, c / 10, (C - 1 - c) / 10); x.fillStyle = v[1];   // fades out toward both ends
+      x.fillText(v[2] || RAMP[Math.round(v[0] * (RAMP.length - 1))], c * cw + cw / 2, r * ch + ch / 2 + 1);
+    }
+  }
+  function sepSize() {
+    const DPR = Math.min(devicePixelRatio || 1, 2);
+    for (const s of seps) { s.c.width = Math.round(s.c.clientWidth * DPR); s.c.height = Math.round(s.c.clientHeight * DPR); s.cols = Math.ceil(s.c.width / cw); s.rows = Math.max(1, Math.floor(s.c.height / ch)); s.n = 0; sepDraw(s, 4000); }
+  }
+  sepSize();
+  seps.forEach(s => loop(s.c, ms => sepDraw(s, ms)));
 
   // breach mini-preview: plays itself until you click a highlighted code, then it is yours
   const CODES = ['1C', '55', 'BD', 'E9', '7A', 'FF'], mx = document.getElementById('mx'), mxb = document.getElementById('mxb');
