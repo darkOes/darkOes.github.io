@@ -171,6 +171,10 @@
   /* terminal cta */
   .term{border:1px solid var(--c);background:#03060a;padding:22px;font-size:14px;box-shadow:0 0 30px rgba(0,240,255,.08)}
   .term .l{white-space:pre-wrap}
+  .who{display:flex;gap:22px;align-items:stretch}
+  .who .term{flex:1;min-width:0}
+  #face{flex:0 0 336px;width:336px;height:336px;max-width:100%;align-self:center;border:1px solid var(--line);background:#03060a}
+  @media (max-width:860px){.who{flex-direction:column}.who .term{width:100%}}
   .term .p{color:var(--y)} .term .p i{color:var(--c);font-style:normal}
   .term .o{color:var(--m)}
   #ask-ghost{font:inherit;color:var(--c);background:transparent;border:0;text-decoration:underline;cursor:pointer;padding:0}
@@ -407,13 +411,16 @@ try { if (!sessionStorage.getItem('booted') && !matchMedia('(prefers-reduced-mot
   <div class="wrap">
     <h2 class="reveal"><span>//</span> WHOAMI</h2>
     <p class="lead reveal">One handle, two channels. Pick your protocol.</p>
-    <div class="term reveal">
+    <div class="who reveal">
+    <canvas id="face" role="img" aria-label="Portrait drawn with text characters: a woman in profile looking up to the right, and above her a wolf in profile facing the same way, her hair flowing into its fur"></canvas>
+    <div class="term">
       <div class="l"><span class="p"><i>netrunner</i>@night-city:~$</span> cat mission.txt</div>
       <div class="l o">I'm darkOes. I build neural systems and security tools, and I ship them as things you can open in a browser.</div>
       <div class="l o">Right now: AI that keeps young people safe online — turning data into possibilities, not into traps.</div>
       <div class="l"><span class="p"><i>netrunner</i>@night-city:~$</span> ping darkOes</div>
       <div class="l o">channel 1 → <a href="https://www.linkedin.com/in/patryk-mituta-701885220/" target="_blank" rel="noopener">LinkedIn</a> // work, offers, collabs</div>
       <div class="l o">channel 2 → <a href="https://github.com/darkOes">github.com/darkOes</a> // code, issues, discussions</div>
+    </div>
     </div>
     <div class="cta"><a class="btn fill" href="https://www.linkedin.com/in/patryk-mituta-701885220/" target="_blank" rel="noopener">LINKEDIN ↗</a><a class="btn" href="https://github.com/darkOes">GITHUB ↗</a></div>
   </div>
@@ -738,6 +745,34 @@ try { if (!sessionStorage.getItem('booted') && !matchMedia('(prefers-reduced-mot
     }
     card.addEventListener('mouseenter', () => go(1)); card.addEventListener('mouseleave', () => go(-1));
   });
+
+  // portrait in "whoami": one byte of brightness per character cell (96 x 48).
+  // Brightness picks the character and the colour; on first view the cells decode in from noise.
+  const FC = 96, FR = 48, FACE = Uint8Array.from(atob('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'), ch => ch.charCodeAt(0));
+  const fc = document.getElementById('face'), fx = fc.getContext('2d');
+  const tone = b => { const k = Math.min(1, b / .7); return 'rgb(' + (255 * k | 0) + ',' + (150 + 105 * k | 0) + ',' + (175 + 80 * k | 0) + ')'; };   // deep cyan in the shadows, white in the highlights
+  const fu = document.createElement('canvas'); fu.width = FC; fu.height = FR;   // soft underlay of the same tones, so the picture reads although the characters are tiny
+  { const ux = fu.getContext('2d'), im = ux.createImageData(FC, FR); for (let i = 0; i < FACE.length; i++) { const b = Math.pow(Math.max(0, Math.min(1, (FACE[i] - 10) / 125)), .75), k = Math.min(1, b / .7); im.data.set([255 * k, 150 + 105 * k, 175 + 80 * k, 255 * b], i * 4); } ux.putImageData(im, 0, 0); }
+  let f0 = 0, fn = 0;
+  function faceDraw(ms) {
+    if (fn++ % 3) return;
+    if (!f0) f0 = ms;
+    const px = Math.round(336 * Math.min(devicePixelRatio || 1, 2)), s = px / FC, top = RAMP.length - 1;   // s: width of one cell
+    const ph = Math.round(FR * 2 * s); if (fc.width !== px || fc.height !== ph) { fc.width = px; fc.height = ph; }
+    const T = RM ? 9 : (ms - f0) / 1000, scan = (T * 9) % (FR + 26);
+    fx.globalAlpha = Math.max(0, Math.min(.5, (T - 1.3) * .5)); fx.clearRect(0, 0, fc.width, fc.height); fx.drawImage(fu, 0, 0, fc.width, fc.height);
+    fx.font = 'bold ' + (s * 1.7).toFixed(1) + 'px ' + FAM; fx.textBaseline = 'middle'; fx.textAlign = 'center';
+    for (let r = 0; r < FR; r++) for (let c = 0; c < FC; c++) {
+      const v = FACE[r * FC + c], t0 = hs(c, r) * .9 + r / FR * .6;
+      let b, col, chr;
+      if (T < t0) { if (hs(c + fn, r) < .8) continue; b = 0; col = '#00F0FF'; chr = RAMP[20 + (hs(c, r + fn) * 48 | 0)]; }
+      else if (v > 14) { b = Math.pow(Math.min(1, (v - 10) / 125), .75); col = tone(b); }
+      else continue;
+      fx.globalAlpha = Math.min(1, (.55 + .45 * b) * (Math.abs(r - scan) < 1.5 || T - t0 < .15 ? 1.6 : 1)); fx.fillStyle = col;
+      fx.fillText(chr || RAMP[Math.max(1, Math.round(b * top))], c * s + s / 2, r * 2 * s + s + 1);
+    }
+  }
+  if (RM) faceDraw(0); else loop(fc, faceDraw);
 
   // breach mini-preview: plays itself until you click a highlighted code, then it is yours
   const CODES = ['1C', '55', 'BD', 'E9', '7A', 'FF'], mx = document.getElementById('mx'), mxb = document.getElementById('mxb');
