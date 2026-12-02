@@ -107,6 +107,10 @@
   .gh{position:absolute;inset:0;padding:18px 22px 34px;font-size:12.5px;line-height:1.65;color:var(--w);overflow:hidden}
   .gh b{color:var(--y);font-weight:400}
   .gh small{position:absolute;left:22px;right:22px;bottom:10px;font-size:11px;color:var(--m);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .nf{position:absolute;inset:0;overflow:hidden;background:linear-gradient(#05040f 0%,#170a2a 55%,#4a0f3a 100%)}
+  .nf::before{content:"";position:absolute;right:16%;top:12%;width:46px;height:46px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fffbe0,#ece2ab 60%,#a99d63);box-shadow:0 0 34px rgba(255,246,194,.45)}
+  .nf i{position:absolute;bottom:0;border-top:2px solid var(--k);box-shadow:0 -6px 18px -8px var(--k);background:repeating-linear-gradient(0deg,#0a121c 0 6px,transparent 6px 11px),repeating-linear-gradient(90deg,#0a121c 0 4px,var(--k) 4px 8px);opacity:.9}
+  .nf small{position:absolute;left:14px;bottom:10px;max-width:calc(100% - 28px);padding:2px 8px;background:rgba(2,3,6,.78);font-size:11px;color:var(--w);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .pi div{min-height:1.6em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .pi .u{color:var(--y)} .pi .a{color:var(--w)} .pi .s{font-size:11px;letter-spacing:1px;color:var(--r)} .pi .s.ok{color:var(--g)}
   /* mini previews */
@@ -309,6 +313,16 @@ try { if (!sessionStorage.getItem('booted') && !matchMedia('(prefers-reduced-mot
       </article>
 
       <article class="proj wide reveal">
+        <div class="shot" aria-hidden="true"><div class="nf"><i style="left:2%;width:11%;height:58%;--k:#00F0FF"></i><i style="left:15%;width:9%;height:82%;--k:#FF2A6D"></i><i style="left:26%;width:13%;height:44%;--k:#FCEE0A"></i><i style="left:41%;width:8%;height:70%;--k:#00F0FF"></i><i style="left:51%;width:12%;height:36%;--k:#FF2A6D"></i><i style="left:65%;width:9%;height:62%;--k:#FCEE0A"></i><i style="left:76%;width:10%;height:48%;--k:#00F0FF"></i><i style="left:88%;width:11%;height:74%;--k:#FF2A6D"></i><small>// the city is computed, not stored</small></div></div>
+        <div class="body">
+          <span class="kind" style="color:var(--r)">WEBGL · GAME · PROCEDURAL</span>
+          <h3>Night Flight</h3>
+          <p>An endless neon city in one HTML file of about 60 kB: WebGL2 shaders written by hand, no libraries, no image or sound files. Race down an avenue in Arcade, or roam freely: deliveries, gate races, air traffic, four districts. Land on a roof, step out, walk, and read the terminals hidden around the city.</p>
+          <div class="acts"><a href="night-flight/">fly ▸</a><a class="ghost" href="https://github.com/darkOes/darkOes.github.io/tree/main/night-flight">source</a></div>
+        </div>
+      </article>
+
+      <article class="proj wide reveal">
         <div class="shot" aria-hidden="true"><div class="pi"><div class="u" id="piU"></div><div class="a" id="piA"></div><div class="s" id="piS"></div></div></div>
         <div class="body">
           <span class="kind" style="color:var(--c)">AI · SECURITY · GAME</span>
@@ -394,7 +408,7 @@ try { if (!sessionStorage.getItem('booted') && !matchMedia('(prefers-reduced-mot
 </section>
 
 <footer>
-  <div class="wrap">built by darkOes // hand-written HTML, CSS &amp; JS // hosted on GitHub Pages<br><span class="moon">never fade away 🌙</span></div>
+  <div class="wrap">built by darkOes // hand-written HTML, CSS &amp; JS // hosted on GitHub Pages<br><a class="moon" href="moon-ascii/" title="the flight to the moon, drawn in ASCII" style="text-decoration:none">never fade away 🌙</a></div>
 </footer>
 
 <div id="gw">

@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MOON // ASCII — darkOes.exe</title>
+<meta name="description" content="A flight to the moon drawn entirely with keyboard characters. Rendered live in the browser, no video file.">
+<style>
+  :root{--y:#FCEE0A;--c:#00F0FF;--m:#FF2A6D;--bg:#020306;--line:#1b2732;--dim:#7d8b99}
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:#cfd8e3;font-family:Consolas,"Cascadia Mono","Courier New",monospace}
+  header{display:flex;gap:12px;align-items:baseline;padding:14px 20px;border-bottom:1px solid var(--line);font-size:14px}
+  header a{color:var(--y);text-decoration:none;font-weight:700}
+  header span{color:var(--dim)}
+  main{max-width:1500px;margin:0 auto;padding:18px 20px 40px}
+  .stage{border:1px solid var(--line);background:#000;line-height:0}
+  canvas{width:100%;height:auto;display:block;aspect-ratio:16/9}
+  .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px;font-size:13px}
+  .bar .sp{flex:1}
+  button{font:inherit;color:var(--c);background:#03060a;border:1px solid var(--line);padding:7px 12px;cursor:pointer}
+  button:hover,button:focus-visible{border-color:var(--c);outline:none}
+  button[aria-pressed="true"]{color:#04060a;background:var(--c);border-color:var(--c)}
+  button.rec{color:var(--m)}
+  button.rec.on{color:#04060a;background:var(--m);border-color:var(--m)}
+  .grp{display:flex;gap:0}
+  .grp button+button{border-left:0}
+  #st{color:var(--dim)}
+  p.note{color:var(--dim);font-size:13px;line-height:1.7;max-width:900px;margin:18px 0 0}
+  p.note b{color:#cfd8e3;font-weight:400}
+</style>
+</head>
+<body>
+<header><a href="/">darkOes.exe</a><span>// moon.ascii</span></header>
+<main>
+  <div class="stage"><canvas id="out" width="1920" height="1080" role="img" aria-label="Animation drawn with text characters: a launch out of a neon city, a flight through stars toward the moon, and two figures sitting on the lunar horizon."></canvas></div>
+  <div class="bar">
+    <button id="play" type="button">pause</button>
+    <button id="again" type="button">restart</button>
+    <div class="grp" role="group" aria-label="view">
+      <button data-mode="ascii" aria-pressed="true" type="button">ascii</button>
+      <button data-mode="split" aria-pressed="false" type="button">split</button>
+      <button data-mode="source" aria-pressed="false" type="button">source</button>
+    </div>
+    <div class="grp" role="group" aria-label="density">
+      <button data-dens="coarse" aria-pressed="false" type="button">coarse</button>
+      <button data-dens="normal" aria-pressed="true" type="button">normal</button>
+      <button data-dens="fine" aria-pressed="false" type="button">fine</button>
+    </div>
+    <button id="glow" aria-pressed="true" type="button">glow</button>
+    <span class="sp"></span>
+    <span id="st"></span>
+    <button id="rec" class="rec" type="button">● record clip</button>
+  </div>
+  <p class="note">Every frame is text. The scene is drawn to a small hidden canvas, each <b>2 × 4 pixel block</b> is averaged, and its brightness picks one of 70 characters while its colour tints it. Nothing here is a video file: the whole animation is about 300 lines of JavaScript. <b>split</b> shows the hidden canvas next to the characters made from it. <b>record clip</b> captures one full loop at 1920 × 1080 and saves it to your disk.</p>
+</main>
+<script>
+(() => {
+  'use strict';
+  const OUT_W = 1920, OUT_H = 1080, SX = 2, SY = 4;
+  const RAMP = " .'`^\",:;Il!i><~+_-?][}{1)(|\\/tfjrxnuvczXYUJCLQ0OZmwqpdbkhao*#MW&8%B@$";
+  const DENS = {coarse: [12, 24], normal: [8, 16], fine: [6, 12]};
+  const LAUNCH = 2600, FLIGHT = 9400, LANDED = 10600, TITLE = 11400, END = 18000, FADE = 700;
+  const LOG = [[0, '> course plotted: MOON'], [900, '> passengers:     2'], [1900, '> leaving Night City ...'], [4200, '> escape velocity reached'], [FLIGHT, '> touchdown.']];
+  const TITLE_TEXT = 'N E V E R   F A D E   A W A Y';
+  const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const out = document.getElementById('out'), octx = out.getContext('2d');
+  const src = document.createElement('canvas'), ctx = src.getContext('2d', {willReadFrequently: true});
+  const st = document.getElementById('st');
+
+  let cols, rows, cw, ch, w, h, k, offY;
+  let mode = 'ascii', glow = true, playing = !RM, t = RM ? 14500 : 0, first = true;
+  let warp, sky, craters, ground, city, label = '';
+
+  let seed = 1;
+  const rnd = () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let x = Math.imul(seed ^ seed >>> 15, 1 | seed); x = x + Math.imul(x ^ x >>> 7, 61 | x) ^ x; return ((x ^ x >>> 14) >>> 0) / 4294967296; };
+  const ease = x => x < .5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2, clamp = x => Math.max(0, Math.min(1, x));
+
+  function reset() {
+    seed = 20261202; first = true;
+    warp = Array.from({length: 300}, () => ({x: rnd() * 2 - 1, y: rnd() * 2 - 1, z: rnd()}));
+    sky = Array.from({length: 150}, () => ({x: rnd(), y: rnd() * .74, r: 1 + rnd() * 1.4, ph: rnd() * 6.3}));
+    craters = Array.from({length: 13}, () => ({a: rnd() * 6.3, d: rnd() * .78, r: .05 + rnd() * .13}));
+    ground = Array.from({length: 16}, () => ({x: rnd(), y: rnd(), r: .012 + rnd() * .035}));
+    city = []; for (let x = -0.02; x < 1.02;) { const bw = .025 + rnd() * .05; city.push({x, w: bw, h: .12 + rnd() * .36, seed: (rnd() * 97) | 0, neon: rnd() < .3 ? (rnd() < .5 ? '#FF2A6D' : '#00F0FF') : null}); x += bw + .004; }
+  }
+  function density(name) {
+    [cw, ch] = DENS[name]; cols = Math.floor(OUT_W / cw); rows = Math.floor(OUT_H / ch); offY = (OUT_H - rows * ch) / 2;
+    w = src.width = cols * SX; h = src.height = rows * SY; k = w / 960; first = true; fit();
+    label = cols + ' × ' + rows + ' = ' + (cols * rows).toLocaleString('en-US') + ' characters per frame'; st.textContent = label;
+  }
+
+  /* ---------- the scene, drawn small ---------- */
+  function moonDisc(cx, cy, r) {
+    ctx.save();
+    ctx.shadowColor = 'rgba(255,246,194,.55)'; ctx.shadowBlur = r * .6;
+    const g = ctx.createRadialGradient(cx - r * .3, cy - r * .3, r * .1, cx, cy, r);
+    g.addColorStop(0, '#fffbe0'); g.addColorStop(.6, '#ece2ab'); g.addColorStop(1, '#a99d63');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, r, 0, 6.3); ctx.fill(); ctx.shadowBlur = 0;
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, 6.3); ctx.clip();
+    if (r > 14 * k) for (const c of craters) {
+      const x = cx + Math.cos(c.a) * c.d * r, y = cy + Math.sin(c.a) * c.d * r, cr = c.r * r;
+      ctx.fillStyle = 'rgba(120,110,70,.45)'; ctx.beginPath(); ctx.arc(x, y, cr, 0, 6.3); ctx.fill();
+      ctx.fillStyle = 'rgba(255,251,224,.25)'; ctx.beginPath(); ctx.arc(x + cr * .18, y + cr * .18, cr * .8, 0, 6.3); ctx.fill();
+    }
+    ctx.fillStyle = 'rgba(2,3,6,.55)'; ctx.beginPath(); ctx.arc(cx + r * .55, cy + r * .35, r * 1.05, 0, 6.3); ctx.fill();
+    ctx.restore();
+  }
+  function person(x, base, s, lean) {
+    ctx.beginPath(); ctx.arc(x + lean * s * .22, base - s * 1.55, s * .3, 0, 6.3); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x - s * .45, base + 2);
+    ctx.quadraticCurveTo(x - s * .5 + lean * s * .2, base - s * 1.15, x + lean * s * .18, base - s * 1.25);
+    ctx.quadraticCurveTo(x + s * .5 + lean * s * .2, base - s * 1.15, x + s * .45, base + 2); ctx.closePath(); ctx.fill(); ctx.stroke();
+  }
+  function landed(t) {
+    ctx.fillStyle = '#020306'; ctx.fillRect(0, 0, w, h);
+    for (const s of sky) { ctx.globalAlpha = .3 + .7 * (Math.sin(t / 900 + s.ph) * .5 + .5); ctx.fillStyle = '#cfe9ff'; ctx.fillRect(s.x * w, s.y * h, s.r, s.r); }
+    ctx.globalAlpha = 1;
+    const ex = w * .76 + Math.sin(t / 9000) * 4 * k, ey = h * .24, er = Math.min(w, h) * .085;
+    ctx.save(); ctx.shadowColor = 'rgba(0,160,255,.6)'; ctx.shadowBlur = er * 1.2;
+    const eg = ctx.createRadialGradient(ex - er * .3, ey - er * .3, er * .1, ex, ey, er);
+    eg.addColorStop(0, '#9fe8ff'); eg.addColorStop(.55, '#2b7fd6'); eg.addColorStop(1, '#0b2c66');
+    ctx.fillStyle = eg; ctx.beginPath(); ctx.arc(ex, ey, er, 0, 6.3); ctx.fill(); ctx.shadowBlur = 0;
+    ctx.beginPath(); ctx.arc(ex, ey, er, 0, 6.3); ctx.clip();
+    ctx.fillStyle = 'rgba(255,255,255,.3)'; ctx.beginPath(); ctx.ellipse(ex - er * .1, ey - er * .25, er * .7, er * .16, .4, 0, 6.3); ctx.fill();
+    ctx.fillStyle = 'rgba(2,3,6,.6)'; ctx.beginPath(); ctx.arc(ex + er * .6, ey + er * .3, er * 1.05, 0, 6.3); ctx.fill();
+    ctx.restore();
+    const hy = h * .78, R = Math.max(w, h) * 1.7, cy = hy + R;
+    const hz = ctx.createRadialGradient(w / 2, hy, 0, w / 2, hy, Math.max(w, h) * .2);
+    hz.addColorStop(0, 'rgba(255,246,194,.5)'); hz.addColorStop(.45, 'rgba(255,246,194,.16)'); hz.addColorStop(1, 'rgba(255,246,194,0)');
+    ctx.fillStyle = hz; ctx.fillRect(0, 0, w, hy + 4);
+    ctx.save();
+    const sg = ctx.createLinearGradient(0, hy, 0, h); sg.addColorStop(0, '#e6dfb6'); sg.addColorStop(.3, '#a8a180'); sg.addColorStop(1, '#3c3a2e');
+    ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(w / 2, cy, R, 0, 6.3); ctx.fill();
+    ctx.beginPath(); ctx.arc(w / 2, cy, R, 0, 6.3); ctx.clip();
+    for (const c of ground) {
+      const gx = c.x * w, gy = hy + 14 * k + c.y * (h - hy), rr = c.r * w * (.5 + c.y);
+      ctx.fillStyle = 'rgba(40,38,28,.45)'; ctx.beginPath(); ctx.ellipse(gx, gy, rr, rr * .28, 0, 0, 6.3); ctx.fill();
+      ctx.fillStyle = 'rgba(255,251,224,.18)'; ctx.beginPath(); ctx.ellipse(gx, gy + rr * .08, rr * .85, rr * .2, 0, 0, 6.3); ctx.fill();
+    }
+    ctx.restore();
+    const s = h * .075;
+    ctx.fillStyle = '#020306'; ctx.strokeStyle = 'rgba(2,3,6,1)'; ctx.lineWidth = 1;
+    person(w / 2 - s * .62, hy + 1, s, 1); person(w / 2 + s * .62, hy + 1, s * .94, -1);
+  }
+  function scene(t, dt) {
+    if (t >= FLIGHT) landed(t);
+    else {
+      ctx.fillStyle = first ? '#020306' : 'rgba(2,3,6,.35)'; ctx.fillRect(0, 0, w, h); first = false;
+      const q = clamp((t - LAUNCH * .6) / (FLIGHT - LAUNCH * .6)), speed = (.002 + .016 * Math.sin(Math.PI * q)) * dt / 16.67;
+      for (const s of warp) {
+        s.z -= speed; if (s.z <= .01) { s.z = 1; s.x = rnd() * 2 - 1; s.y = rnd() * 2 - 1; }
+        const r = 1 + (1 - s.z) * 1.8; ctx.fillStyle = rnd() < .02 ? '#FCEE0A' : '#cfe9ff';
+        ctx.fillRect(w / 2 + s.x / s.z * w * .25, h * .45 + s.y / s.z * h * .25, r, r);
+      }
+      moonDisc(w / 2, h * .45, 5 * k + (Math.min(w, h) * .36 - 5 * k) * Math.pow(ease(clamp(t / FLIGHT)), 1.6));
+      if (t < LAUNCH + 600) {
+        const p = ease(clamp(t / LAUNCH)), drop = p * h * .75;
+        ctx.globalAlpha = 1 - clamp((t - LAUNCH * .7) / (LAUNCH * .5));
+        for (const b of city) {
+          const bx = b.x * w, bw = b.w * w, bh = b.h * h, top = h - bh + drop;
+          ctx.fillStyle = '#122030'; ctx.fillRect(bx, top, bw, bh);
+          for (let wy = top + 8 * k, j = 0; wy < h; wy += 16 * k, j++) for (let wx = bx + 4 * k, i = 0; wx < bx + bw - 5 * k; wx += 12 * k, i++) if ((i * 7 + j * 13 + b.seed) % 5 < 2) { ctx.fillStyle = (i + j + b.seed) % 4 ? 'rgba(252,238,10,.9)' : 'rgba(0,240,255,.9)'; ctx.fillRect(wx, wy, 6 * k, 8 * k); }
+          if (b.neon) { ctx.fillStyle = b.neon; ctx.fillRect(bx + 3 * k, top + 18 * k, 4 * k, Math.min(70 * k, bh * .4)); }
+        }
+        ctx.strokeStyle = `rgba(207,233,255,${.6 * p})`; ctx.lineWidth = 1; ctx.beginPath();
+        for (let i = 0; i < 22; i++) { const sx = ((i * 137 + 31) % 100) / 100 * w, sy = ((t * (.6 + i % 5 * .2) * k + i * 97) % h); ctx.moveTo(sx, sy); ctx.lineTo(sx, sy + (30 + p * 90) * k); }
+        ctx.stroke(); ctx.globalAlpha = 1;
+      }
+    }
+    const f = t < FLIGHT ? clamp((t - (FLIGHT - 900)) / 900) : 1 - clamp((t - FLIGHT) / (LANDED - FLIGHT));
+    if (f > 0) { ctx.fillStyle = `rgba(255,251,224,${f})`; ctx.fillRect(0, 0, w, h); }
+  }
+
+  /* ---------- real text placed straight into the grid ---------- */
+  const CY = [0, 240, 255], YE = [252, 238, 10], YD = [138, 131, 32];
+  function overlay(t) {
+    const map = new Map();
+    const put = (row, col, c, color) => { if (c !== ' ' && row >= 0 && row < rows && col >= 0 && col < cols) map.set(row * cols + col, [c, color]); };
+    const flash = t > FLIGHT - 500 && t < FLIGHT + 500;
+    if (!flash) LOG.forEach(([at, text], i) => {
+      const n = Math.floor((t - at) / 26); if (n <= 0) return;
+      for (let j = 0; j < Math.min(n, text.length); j++) put(2 + i, 3 + j, text[j], CY);
+    });
+    if (t > TITLE) {
+      const row = Math.round(rows * .4), col0 = Math.floor((cols - TITLE_TEXT.length) / 2);
+      for (let r = row - 1; r <= row + 1; r++) for (let c = col0 - 3; c < col0 + TITLE_TEXT.length + 3; c++) map.set(r * cols + c, [' ', null]);   // keep the scene out from behind the words
+      for (let j = 0; j < TITLE_TEXT.length; j++) {
+        if (TITLE_TEXT[j] === ' ') continue;
+        const settle = TITLE + 500 + j * 55;
+        put(row, col0 + j, t >= settle ? TITLE_TEXT[j] : RAMP[20 + (Math.random() * 48 | 0)], t >= settle ? YE : YD);
+      }
+    }
+    return map;
+  }
+
+  /* ---------- pixels to characters ---------- */
+  // White glyphs are drawn a whole row per call, then one multiply pass paints every cell its colour.
+  const tcv = document.createElement('canvas'), tctx = tcv.getContext('2d');
+  const g1 = document.createElement('canvas'), g1x = g1.getContext('2d');
+  const FAM = 'Consolas, "Cascadia Mono", "DejaVu Sans Mono", Menlo, "Courier New", monospace';
+  let tint, font, rowMode;
+  function fit() {
+    tcv.width = cols; tcv.height = rows; tint = tctx.createImageData(cols, rows); tint.data.fill(255);
+    octx.font = 'bold 100px ' + FAM; const px = cw / (octx.measureText('M'.repeat(50)).width / 5000);
+    font = 'bold ' + px.toFixed(3) + 'px ' + FAM; octx.font = font;
+    rowMode = px <= ch * 1.05 && Math.abs(octx.measureText('M'.repeat(cols)).width - cols * cw) < .75 && Math.abs(octx.measureText('. '.repeat(cols / 2)).width - cols * cw) < .75;
+    if (!rowMode) font = 'bold ' + Math.round(ch * .9) + 'px ' + FAM;
+  }
+  function render(dt) {
+    scene(t, dt);
+    octx.setTransform(1, 0, 0, 1, 0, 0); octx.globalAlpha = 1; octx.globalCompositeOperation = 'source-over';
+    octx.fillStyle = '#000'; octx.fillRect(0, 0, OUT_W, OUT_H);
+    if (mode !== 'source') {
+      const d = ctx.getImageData(0, 0, w, h).data, ov = overlay(t), n = SX * SY, top = RAMP.length - 1, td = tint.data;
+      octx.fillStyle = '#fff'; octx.font = font; octx.textBaseline = 'middle'; octx.textAlign = rowMode ? 'left' : 'center';
+      for (let r = 0; r < rows; r++) {
+        let line = ''; const y = offY + r * ch + ch / 2 + 1;
+        for (let c = 0; c < cols; c++) {
+          const p = (r * cols + c) * 4, o = ov.get(r * cols + c); let chr = ' ';
+          if (o) { chr = o[0]; if (o[1]) { td[p] = o[1][0]; td[p + 1] = o[1][1]; td[p + 2] = o[1][2]; } }
+          else {
+            let R = 0, G = 0, B = 0;
+            for (let yy = 0; yy < SY; yy++) { let i = ((r * SY + yy) * w + c * SX) * 4; for (let x = 0; x < SX; x++, i += 4) { R += d[i]; G += d[i + 1]; B += d[i + 2]; } }
+            R /= n; G /= n; B /= n;
+            const v = Math.pow(Math.max(0, (.299 * R + .587 * G + .114 * B - 14) / 241), .6);   // 14: the near-black background stays empty
+            const idx = Math.round(v * top);
+            if (idx > 0) { chr = RAMP[idx]; const s = 255 * (.45 + .55 * v) / Math.max(R, G, B, 1); td[p] = R * s; td[p + 1] = G * s; td[p + 2] = B * s; }
+          }
+          if (rowMode) line += chr; else if (chr !== ' ') octx.fillText(chr, c * cw + cw / 2, y);
+        }
+        if (rowMode) octx.fillText(line, 0, y);
+      }
+      tctx.putImageData(tint, 0, 0);
+      octx.globalCompositeOperation = 'multiply'; octx.imageSmoothingEnabled = false; octx.drawImage(tcv, 0, offY, cols * cw, rows * ch);
+      octx.imageSmoothingEnabled = true;
+      if (glow) {   // bloom comes from the small scene canvas itself, softened once more
+        g1.width = w >> 1; g1.height = h >> 1; g1x.drawImage(src, 0, 0, g1.width, g1.height);
+        octx.globalCompositeOperation = 'lighter'; octx.globalAlpha = .5; octx.drawImage(g1, 0, offY, cols * cw, rows * ch); octx.globalAlpha = 1;
+      }
+      octx.globalCompositeOperation = 'source-over';
+    }
+    if (mode !== 'ascii') {
+      const x0 = mode === 'split' ? OUT_W / 2 : 0, f = x0 / OUT_W;
+      octx.fillStyle = '#020306'; octx.fillRect(x0, 0, OUT_W - x0, OUT_H);
+      octx.drawImage(src, w * f, 0, w * (1 - f), h, x0, offY, OUT_W - x0, rows * ch);
+      if (mode === 'split') { octx.fillStyle = '#FCEE0A'; octx.fillRect(x0 - 1, 0, 2, OUT_H); }
+    }
+    const fade = Math.max(clamp((t - (END - FADE)) / FADE), 1 - clamp(t / 400));
+    if (fade > 0) { octx.fillStyle = `rgba(2,3,6,${fade})`; octx.fillRect(0, 0, OUT_W, OUT_H); }
+  }
+
+  /* ---------- clock, recording, controls ---------- */
+  let prev = 0, rec = null, cost = 0, frames = 0;
+  function seek(T) { reset(); for (let x = 0; x < Math.min(T, FLIGHT); x += 16.67) scene(x, 16.67); t = T; render(0); }   // ?t=12000 opens a still frame
+  function tick(now) {
+    const dt = Math.min(50, now - (prev || now)); prev = now;
+    if (playing) {
+      t += dt;
+      if (t >= END) { if (rec) stopRec(); t = 0; reset(); }
+      const a = performance.now(); render(dt); cost = cost * .9 + (performance.now() - a) * .1;
+      if (++frames % 20 === 0) st.textContent = label + ' · ' + cost.toFixed(1) + ' ms to draw';
+    }
+    requestAnimationFrame(tick);
+  }
+  const recBtn = document.getElementById('rec');
+  function stopRec() { if (rec) { rec.stop(); rec = null; recBtn.classList.remove('on'); recBtn.textContent = '● record clip'; } }
+  recBtn.onclick = () => {
+    if (rec) return stopRec();
+    if (!window.MediaRecorder || !out.captureStream) { st.textContent = 'recording is not supported in this browser'; return; }
+    const type = ['video/mp4;codecs=avc1.640028', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find(x => MediaRecorder.isTypeSupported(x));
+    const chunks = [], r = new MediaRecorder(out.captureStream(60), {mimeType: type, videoBitsPerSecond: 16e6});
+    r.ondataavailable = e => e.data.size && chunks.push(e.data);
+    r.onstop = () => {
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(chunks, {type}));
+      a.download = 'moon-ascii.' + (type.includes('mp4') ? 'mp4' : 'webm'); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    };
+    t = 0; reset(); playing = true; playBtn.textContent = 'pause'; rec = r; r.start();
+    recBtn.classList.add('on'); recBtn.textContent = '■ recording …';
+  };
+  const playBtn = document.getElementById('play');
+  playBtn.onclick = () => { playing = !playing; playBtn.textContent = playing ? 'pause' : 'play'; };
+  document.getElementById('again').onclick = () => { t = 0; reset(); if (!playing) render(16.67); };
+  const group = (attr, fn) => document.querySelectorAll('[data-' + attr + ']').forEach(b => b.onclick = () => {
+    document.querySelectorAll('[data-' + attr + ']').forEach(x => x.setAttribute('aria-pressed', x === b)); fn(b.dataset[attr]); if (!playing) render(0);
+  });
+  group('mode', v => { mode = v; });
+  group('dens', v => { density(v); });
+  const glowBtn = document.getElementById('glow');
+  glowBtn.onclick = () => { glow = !glow; glowBtn.setAttribute('aria-pressed', glow); if (!playing) render(0); };
+
+  density('normal'); reset();
+  const still = new URLSearchParams(location.search).get('t');
+  if (still !== null) { playing = false; playBtn.textContent = 'play'; seek(Math.max(0, Math.min(END - FADE, +still || 0))); }
+  else if (RM) { playBtn.textContent = 'play'; render(16.67); }
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
