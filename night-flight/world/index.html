@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>A city with zero parameters — NIGHT FLIGHT</title>
+<meta name="description" content="How Night Flight builds an endless city, its crowd and its traffic from a handful of functions: nothing trained, nothing stored, nothing downloaded.">
+<style>
+  :root{--bg:#05080c;--panel:#0b1118;--line:#1d2a36;--fg:#c9d1d9;--w:#e6edf3;--y:#FCEE0A;--c:#00F0FF;--r:#FF2A6D;--o:#FF8C1E;--m:#8b9aa7}
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  html,body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.65 'JetBrains Mono','Fira Code',Consolas,'Courier New',monospace}
+  a{color:var(--c)}
+  ::selection{background:var(--y);color:#000}
+  .wrap{max-width:1100px;margin:0 auto;padding:0 20px}
+  nav{position:sticky;top:0;z-index:20;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 20px;background:rgba(5,8,12,.88);backdrop-filter:blur(6px);border-bottom:1px solid var(--line);font-size:13px}
+  nav a{color:var(--fg);text-decoration:none}
+  nav a:hover{color:var(--y)}
+  nav .logo{color:var(--y);letter-spacing:2px;font-weight:700;white-space:nowrap}
+  nav .links{display:flex;gap:18px}
+  @media (max-width:560px){nav .opt{display:none}}
+
+  header{padding:64px 0 30px}
+  .eyebrow{color:var(--c);font-size:13px;letter-spacing:.18em;margin:0 0 14px}
+  h1{margin:0;font-size:clamp(32px,6.4vw,76px);line-height:1.04;letter-spacing:.02em;color:var(--w);text-wrap:balance}
+  h1 em{font-style:normal;color:var(--y)}
+  .lede{max-width:62ch;margin:22px 0 28px;font-size:clamp(15px,1.5vw,18px);color:var(--fg)}
+  .acts{display:flex;gap:14px;flex-wrap:wrap}
+  .btn{display:inline-block;padding:12px 24px;font-weight:700;letter-spacing:.1em;text-decoration:none;color:#04060a;background:var(--y);border:1px solid var(--y);clip-path:polygon(0 0,100% 0,100% 68%,93% 100%,0 100%)}
+  .btn:hover,.btn:focus-visible{background:#fff;border-color:#fff;outline:none}
+  .btn.ghost{background:none;color:var(--c);border-color:rgba(0,240,255,.5);clip-path:none}
+  .btn.ghost:hover,.btn.ghost:focus-visible{background:rgba(0,240,255,.12);border-color:var(--c)}
+
+  .live{position:relative;aspect-ratio:16/9;background:#020306;border:1px solid var(--line);overflow:hidden}
+  .live iframe{position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none}
+  .live .tag{position:absolute;left:12px;top:10px;z-index:2;font-size:12px;letter-spacing:.14em;color:var(--w);background:rgba(2,3,6,.72);padding:3px 9px;border-left:3px solid var(--r)}
+  .live .tag i{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--r);margin-right:7px;animation:bl 1.6s infinite}
+  @keyframes bl{50%{opacity:.25}}
+  .cap{font-size:13px;color:var(--m);margin:10px 0 0}
+
+  section{padding:72px 0;border-top:1px solid var(--line)}
+  header + section{border-top:0;padding-top:20px}
+  h2{margin:0 0 14px;font-size:clamp(24px,3.4vw,40px);line-height:1.15;color:var(--w);text-wrap:balance}
+  .num{color:var(--y);font-size:13px;letter-spacing:.18em;margin:0 0 10px}
+  p{max-width:66ch;margin:0 0 16px}
+  code{color:var(--y);font:inherit}
+  .two{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:38px;align-items:start}
+  @media (max-width:860px){.two{grid-template-columns:1fr;gap:24px}}
+
+  .chain{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:30px}
+  @media (max-width:760px){.chain{grid-template-columns:1fr}}
+  .chain div{padding:18px;background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--c)}
+  .chain div:nth-child(2){border-top-color:var(--r)}
+  .chain div:nth-child(3){border-top-color:var(--y)}
+  .chain b{display:block;color:var(--w);margin-bottom:6px;letter-spacing:.06em}
+  .chain span{font-size:14px;color:var(--m)}
+
+  .toy{background:var(--panel);border:1px solid var(--line)}
+  .toy canvas{display:block;width:100%;aspect-ratio:16/10;background:#020306;touch-action:pan-y;cursor:grab}
+  .toy canvas.still{cursor:default}
+  .bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding:10px 12px;border-top:1px solid var(--line);font-size:13px}
+  .bar button{font:inherit;color:var(--c);background:none;border:1px solid rgba(0,240,255,.45);padding:6px 12px;cursor:pointer}
+  .bar button:hover,.bar button:focus-visible{background:rgba(0,240,255,.12);border-color:var(--c);outline:none}
+  .bar output{color:var(--w);margin-left:auto;font-variant-numeric:tabular-nums;text-align:right}
+  .bar input[type=range]{flex:1 1 180px;accent-color:var(--y);min-width:120px}
+  .key{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--m);margin-top:10px}
+  .key i{display:inline-block;width:10px;height:10px;margin-right:6px;vertical-align:-1px}
+
+  ol.steps{list-style:none;margin:26px 0 0;padding:0;display:grid;grid-template-columns:repeat(5,1fr);gap:0;counter-reset:s}
+  ol.steps li{position:relative;padding:16px 16px 16px 18px;background:var(--panel);border:1px solid var(--line);border-left-width:0;counter-increment:s;font-size:14px}
+  ol.steps li:first-child{border-left-width:1px}
+  ol.steps li::before{content:counter(s,decimal-leading-zero);display:block;color:var(--r);font-size:12px;letter-spacing:.16em;margin-bottom:6px}
+  ol.steps b{display:block;color:var(--w);margin-bottom:4px}
+  ol.steps span{color:var(--m)}
+  @media (max-width:900px){ol.steps{grid-template-columns:1fr}ol.steps li{border-left-width:1px;border-top-width:0}ol.steps li:first-child{border-top-width:1px}}
+
+  .pair{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:26px}
+  @media (max-width:760px){.pair{grid-template-columns:1fr}}
+
+  .facts{display:grid;grid-template-columns:repeat(4,1fr);gap:0;margin-top:8px;border:1px solid var(--line)}
+  .facts div{padding:22px 18px;border-left:1px solid var(--line)}
+  .facts div:first-child{border-left:0}
+  .facts b{display:block;font-size:clamp(28px,4vw,46px);line-height:1;color:var(--y);margin-bottom:8px;font-variant-numeric:tabular-nums}
+  .facts span{font-size:13px;color:var(--m)}
+  @media (max-width:760px){.facts{grid-template-columns:1fr 1fr}.facts div:nth-child(3){border-left:0}.facts div:nth-child(n+3){border-top:1px solid var(--line)}}
+
+  footer{padding:70px 0 90px;border-top:1px solid var(--line);text-align:center}
+  footer h2{font-size:clamp(28px,5vw,58px)}
+  footer .acts{justify-content:center;margin-top:24px}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.live .tag i{animation:none}}
+</style>
+</head>
+<body>
+<nav>
+  <a class="logo" href="/">&gt; darkOes.exe</a>
+  <div class="links"><a class="opt" href="#place">place</a><a class="opt" href="#clock">clock</a><a class="opt" href="#action">action</a><a href="../">play ▸</a></div>
+</nav>
+
+<header class="wrap">
+  <p class="eyebrow">NIGHT FLIGHT // HOW IT WORKS</p>
+  <h1>A city with <em>zero parameters</em>.</h1>
+  <p class="lede">Some worlds are learned: a large model watches video until it can guess the next frame. This one goes the other way. Every street, pedestrian and patrol in Night Flight is worked out from a few short functions, on your machine, as you move.</p>
+  <div class="acts"><a class="btn" href="../">PLAY IT</a><a class="btn ghost" href="#place">How it works</a></div>
+</header>
+
+<section class="wrap">
+  <div class="live" data-src="../?demo=street"><span class="tag"><i></i>LIVE</span></div>
+  <p class="cap">Not a video. This is the game running in your browser right now, with the camera on a rail.</p>
+  <div class="chain">
+    <div><b>Place → city</b><span>An address goes in, a block comes out. The same address always gives the same block.</span></div>
+    <div><b>Clock → crowd</b><span>Where each pedestrian and vehicle is depends only on what time it is.</span></div>
+    <div><b>Action → consequence</b><span>Only what you do is remembered: your hull, your heat, the job you took.</span></div>
+  </div>
+</section>
+
+<section class="wrap" id="place">
+  <div class="two">
+    <div>
+      <p class="num">01 // PLACE</p>
+      <h2>Every block is a function of its address.</h2>
+      <p>The city is a grid of 28-metre cells. To know what stands in a cell, the game hashes its two coordinates into a handful of numbers and reads them as decisions: is there a building, how wide, how tall, which district.</p>
+      <p>Nothing is saved, so there is no edge to reach. Drag the map, or jump a thousand kilometres out and come back: the block you left is rebuilt exactly, because it was never kept in the first place.</p>
+      <p>This map runs the same <code>hash</code> and <code>district</code> code as the game.</p>
+    </div>
+    <div>
+      <div class="toy">
+        <canvas id="map" aria-label="Top-down map of the generated city. Drag to move."></canvas>
+        <div class="bar"><button id="far" type="button">Jump 1,000 km</button><button id="home" type="button">Back to start</button><output id="where"></output></div>
+      </div>
+      <div class="key"><span><i style="background:#00F0FF"></i>Corpo Plaza</span><span><i style="background:#FF2A6D"></i>Neon Market</span><span><i style="background:#FF8C1E"></i>Foundry</span><span><i style="background:#82A5C3"></i>Docks</span><span>brighter = taller</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="wrap" id="clock">
+  <div class="two">
+    <div>
+      <p class="num">02 // CLOCK</p>
+      <h2>The crowd is a function of the clock.</h2>
+      <p>No pedestrian is an object with a position that gets updated. Each pavement is a conveyor of slots, and a slot's place is its number times the spacing, plus walking speed times the time. A hash decides which slots hold a person; busier districts fill more of them.</p>
+      <p>So the crowd costs no memory and never runs out. It also means time can run backwards. Pull the slider left and everyone retraces their steps, to the centimetre.</p>
+    </div>
+    <div>
+      <div class="toy">
+        <canvas id="ped" class="still" aria-label="Top-down view of a crossroads with pedestrians, driven by the time slider."></canvas>
+        <div class="bar"><button id="run" type="button" aria-pressed="true">Pause</button><input id="t" type="range" min="0" max="240" step="0.05" value="0" aria-label="Time in seconds"><output id="tv"></output></div>
+      </div>
+      <div class="key"><span><i style="background:#FCEE0A;border-radius:50%"></i>pedestrian</span><span><i style="background:#FF2A6D"></i>signal: stop</span><span><i style="background:#00F0FF"></i>signal: go</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="wrap" id="action">
+  <p class="num">03 // ACTION</p>
+  <h2>What you do is the only thing that is remembered.</h2>
+  <p>The city forgets itself every frame, but it does not forget you. A short list of numbers carries the consequences from one moment to the next, and each one sets up what can happen after it.</p>
+  <ol class="steps">
+    <li><b>You clip the traffic</b><span>Hull drops, heat rises by one.</span></li>
+    <li><b>Drones launch</b><span>More heat, more drones, up to three levels.</span></li>
+    <li><b>They need to see you</b><span>A ray is walked from drone to ship. A tower in between breaks it.</span></li>
+    <li><b>Seen and close</b><span>Within 22 m they shoot. Hidden, the heat drains away.</span></li>
+    <li><b>You lose them</b><span>The escape pays 300 for each level of heat you reached.</span></li>
+  </ol>
+</section>
+
+<section class="wrap">
+  <p class="num">04 // ONE WORLD, ANY VIEW</p>
+  <h2>The picture is the last step, not the world.</h2>
+  <p>Because the world is numbers until the final pass, the same frame can be drawn as glass and neon or pushed through a strip of sixteen characters. Both frames below fly the same route over the same city.</p>
+  <div class="pair">
+    <div><div class="live" data-src="../?demo=air"><span class="tag"><i></i>LIVE // 3D</span></div></div>
+    <div><div class="live" data-src="../?demo=ascii"><span class="tag"><i></i>LIVE // ASCII</span></div></div>
+  </div>
+</section>
+
+<section class="wrap">
+  <p class="num">05 // THE BILL</p>
+  <h2>What it takes to run.</h2>
+  <div class="facts">
+    <div><b>0</b><span>trained parameters</span></div>
+    <div><b>1</b><span>HTML file, about 86 KB</span></div>
+    <div><b>0</b><span>images, sounds or libraries downloaded</span></div>
+    <div><b>∞</b><span>city, in every direction</span></div>
+  </div>
+  <p class="cap">The signs, the ASCII glyphs and the sound are drawn or synthesised when the page starts. WebGL2 does the rest.</p>
+</section>
+
+<footer class="wrap">
+  <h2>The city keeps going.</h2>
+  <div class="acts"><a class="btn" href="../">PLAY NIGHT FLIGHT</a><a class="btn ghost" href="https://github.com/darkOes/darkOes.github.io/tree/main/night-flight">Read the source</a></div>
+</footer>
+
+<script>
+(() => {
+'use strict';
+const $ = id => document.getElementById(id), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---- live frames: a game only runs while its frame is on screen ---- */
+const io = new IntersectionObserver(es => { for (const e of es) {
+  const box = e.target; let f = box.querySelector('iframe');
+  if (e.isIntersecting && !f) { f = document.createElement('iframe'); f.src = box.dataset.src; f.title = 'Night Flight, live demo'; f.tabIndex = -1; f.setAttribute('aria-hidden', 'true'); box.appendChild(f); }
+  else if (!e.isIntersecting && f) f.remove();
+} }, {threshold: .15});
+document.querySelectorAll('.live').forEach(b => io.observe(b));
+
+/* ---- the same functions the game uses ---- */
+const C = 28, AV = 4 * C, CR = 5 * C;
+const mod = (a, n) => ((a % n) + n) % n;
+function hash(i, j, k) { let h = Math.imul(i, 374761393) ^ Math.imul(j, 668265263) ^ Math.imul(k + 1, 1442695041); h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; }
+function vnoise(x, y, k) { const i = Math.floor(x), j = Math.floor(y); let fx = x - i, fy = y - j; fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy); const a = hash(i, j, k), b = hash(i + 1, j, k), c = hash(i, j + 1, k), d = hash(i + 1, j + 1, k); return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy; }
+function district(i, j) { const n = vnoise(i / 26, j / 26, 70) * .7 + vnoise(i / 9, j / 9, 71) * .3; return n < .4 ? 2 : n < .5 ? 3 : n < .62 ? 1 : 0; }
+// the main building of a cell, as the game decides it (roof details left out)
+function block(i, j) {
+  if (mod(i, 4) === 0 || mod(j, 5) === 0) return null;
+  const D = district(i, j), h = k => hash(i, j, k); if (h(0) <= [.05, .08, .25, .45][D]) return null;
+  let w, d, ht;
+  if (D === 0) { w = 16 + h(1) * 8; d = 16 + h(2) * 8; ht = 45 + 190 * Math.pow(h(3), 1.6); }
+  else if (D === 1) { w = 15 + h(1) * 9; d = 15 + h(2) * 9; ht = 10 + 45 * h(3); }
+  else if (D === 2) { w = 19 + h(1) * 7; d = 19 + h(2) * 7; ht = 8 + 22 * h(3); }
+  else { w = 20 + h(1) * 6; d = 20 + h(2) * 6; ht = 6 + 12 * h(3); }
+  return {D, w, d, ht, x: i * C + (h(4) - .5) * (C - w - 2) * .6, z: j * C + (h(5) - .5) * (C - d - 2) * .6};
+}
+const DNAME = ['CORPO PLAZA', 'NEON MARKET', 'FOUNDRY', 'DOCKS'], DRGB = ['0,240,255', '255,42,109', '255,140,30', '130,165,195'];
+function fit(cv) { const r = cv.getBoundingClientRect(), k = Math.min(2, devicePixelRatio || 1), w = Math.round(r.width * k), h = Math.round(r.height * k); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } return k; }
+
+/* ---- 01: the map ---- */
+const map = $('map'), mx = map.getContext('2d'), view = {x: 0, z: 0};
+function drawMap() {
+  const k = fit(map), W = map.width, H = map.height, s = 8 * k / C;   // pixels per metre
+  mx.fillStyle = '#04070b'; mx.fillRect(0, 0, W, H);
+  const i0 = Math.floor((view.x - W / 2 / s) / C) - 1, i1 = Math.ceil((view.x + W / 2 / s) / C) + 1, j0 = Math.floor((view.z - H / 2 / s) / C) - 1, j1 = Math.ceil((view.z + H / 2 / s) / C) + 1;
+  for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+    const b = block(i, j); if (!b) continue;
+    mx.fillStyle = 'rgba(' + DRGB[b.D] + ',' + (.16 + .84 * Math.min(1, b.ht / 190)).toFixed(3) + ')';
+    mx.fillRect(W / 2 + (b.x - b.w / 2 - view.x) * s, H / 2 - (b.z + b.d / 2 - view.z) * s, b.w * s, b.d * s);
+  }
+  mx.strokeStyle = '#FCEE0A'; mx.lineWidth = 1.5 * k; mx.beginPath(); mx.moveTo(W / 2 - 7 * k, H / 2); mx.lineTo(W / 2 + 7 * k, H / 2); mx.moveTo(W / 2, H / 2 - 7 * k); mx.lineTo(W / 2, H / 2 + 7 * k); mx.stroke();
+  const i = Math.round(view.x / C), j = Math.round(view.z / C);
+  $('where').textContent = DNAME[district(i, j)] + ' // ' + (view.x / 1000).toFixed(2) + ' km, ' + (view.z / 1000).toFixed(2) + ' km';
+}
+let drag = null;
+map.addEventListener('pointerdown', e => { drag = {x: e.clientX, y: e.clientY, touch: e.pointerType === 'touch'}; if (!drag.touch) map.setPointerCapture(e.pointerId); });
+map.addEventListener('pointermove', e => { if (!drag) return; const m = C / 8; view.x -= (e.clientX - drag.x) * m; if (!drag.touch) view.z += (e.clientY - drag.y) * m; drag.x = e.clientX; drag.y = e.clientY; drawMap(); });
+for (const n of ['pointerup', 'pointercancel', 'pointerleave']) map.addEventListener(n, () => { drag = null; });
+map.addEventListener('keydown', e => { const d = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1]}[e.key]; if (!d) return; e.preventDefault(); view.x += d[0] * C * 2; view.z += d[1] * C * 2; drawMap(); });
+map.tabIndex = 0;
+$('far').onclick = () => { view.x += 1e6; view.z += 1e6; drawMap(); };
+$('home').onclick = () => { view.x = view.z = 0; drawMap(); };
+
+/* ---- 02: the crowd ---- */
+let time = 0;
+const CROWD = [.22, .6, .3, .16];
+function forPeds(cx, cz, R, cb) {   // as in the game
+  const gap = 13, n = Math.ceil(R / gap);
+  for (let a = Math.round(cx / AV) - 1; a <= Math.round(cx / AV) + 1; a++) for (const side of [-1, 1]) {
+    const x = a * AV + side * 11.5; if (Math.abs(x - cx) > R) continue;
+    const v = 1.3 * side, k0 = Math.floor((cz - v * time) / gap), u = a * 2 + (side > 0 ? 1 : 0);
+    for (let k = k0 - n; k <= k0 + n; k++) { const z = k * gap + v * time + hash(u, k, 41) * 8; if (hash(u, k, 40) < CROWD[district(Math.round(x / C), Math.round(z / C))]) cb(x + hash(u, k, 42) * 2 - 1, z, hash(u, k, 43)); }
+  }
+  for (let b = Math.round(cz / CR) - 1; b <= Math.round(cz / CR) + 1; b++) for (const side of [-1, 1]) {
+    const z = b * CR + side * 11.5; if (Math.abs(z - cz) > R) continue;
+    const v = -1.3 * side, k0 = Math.floor((cx - v * time) / gap), u = b * 2 + (side > 0 ? 1 : 0);
+    for (let k = k0 - n; k <= k0 + n; k++) { const x = k * gap + v * time + hash(u, k, 45) * 8; if (hash(u, k, 44) < CROWD[district(Math.round(x / C), Math.round(z / C))]) cb(x, z + hash(u, k, 46) * 2 - 1, hash(u, k, 47)); }
+  }
+}
+// a busy crossroads to look at: the nearest one in the Neon Market
+let ca = 0, cb = 0;
+find: for (let r = 0; r < 40; r++) for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) if (district(a * 4, b * 5) === 1 && district(a * 4 + 1, b * 5 + 1) === 1) { ca = a; cb = b; break find; }
+const pcx = ca * AV, pcz = cb * CR, ped = $('ped'), px = ped.getContext('2d'), PCOL = ['#FCEE0A', '#00F0FF', '#FF2A6D', '#ffffff'];
+function drawPed() {
+  const k = fit(ped), W = ped.width, H = ped.height, s = W / 120, X = x => W / 2 + (x - pcx) * s, Z = z => H / 2 - (z - pcz) * s, LX = d => W / 2 + d * s, LZ = d => H / 2 - d * s;   // X, Z place world points; LX, LZ place offsets from the crossroads
+  px.fillStyle = '#0d151c'; px.fillRect(0, 0, W, H);
+  px.fillStyle = '#1a252f'; px.fillRect(LX(-14), 0, 28 * s, H); px.fillRect(0, LZ(14), W, 28 * s);        // pavement
+  px.fillStyle = '#04070a'; px.fillRect(LX(-9.4), 0, 18.8 * s, H); px.fillRect(0, LZ(9.4), W, 18.8 * s);   // road
+  px.strokeStyle = 'rgba(252,238,10,.5)'; px.lineWidth = Math.max(1, .3 * s); px.setLineDash([3 * s, 4 * s]);
+  px.beginPath(); px.moveTo(LX(0), 0); px.lineTo(LX(0), LZ(11)); px.moveTo(LX(0), LZ(-11)); px.lineTo(LX(0), H); px.moveTo(0, LZ(0)); px.lineTo(LX(-11), LZ(0)); px.moveTo(LX(11), LZ(0)); px.lineTo(W, LZ(0)); px.stroke(); px.setLineDash([]);
+  const ph = Math.floor(time / 7 + hash(ca * 4, cb * 5, 70) * 2) % 2;   // the signals, as the game phases them
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) { px.fillStyle = ph ? '#FF2A6D' : '#00F0FF'; px.fillRect(LX(sx * 10.2) - 1.2 * s, LZ(sz * 10.2) - .5 * s, 2.4 * s, s); px.fillStyle = ph ? '#00F0FF' : '#FF2A6D'; px.fillRect(LX(sx * 10.2) - .5 * s, LZ(sz * 10.2) - 1.2 * s, s, 2.4 * s); }
+  forPeds(pcx, pcz, 90, (x, z, r) => { px.fillStyle = PCOL[Math.floor(r * 4)]; px.beginPath(); px.arc(X(x), Z(z), Math.max(2, .62 * s), 0, 7); px.fill(); });
+  $('tv').textContent = 't = ' + time.toFixed(1).padStart(5, ' ') + ' s';
+}
+const slider = $('t'), runBtn = $('run'); let running = !still, last = 0, seen = false;
+function setRun(v) { running = v; runBtn.textContent = v ? 'Pause' : 'Play'; runBtn.setAttribute('aria-pressed', v); }
+setRun(running);
+runBtn.onclick = () => setRun(!running);
+slider.oninput = () => { time = +slider.value; setRun(false); drawPed(); };
+new IntersectionObserver(es => { seen = es[0].isIntersecting; }).observe(ped);
+function tick(now) {
+  const dt = Math.min(.1, (now - (last || now)) / 1000); last = now;
+  if (running && seen) { time = (time + dt) % 240; slider.value = time; drawPed(); }
+  requestAnimationFrame(tick);
+}
+addEventListener('resize', () => { drawMap(); drawPed(); });
+drawMap(); drawPed(); requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

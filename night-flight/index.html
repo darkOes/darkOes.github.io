@@ -41,6 +41,8 @@
   .aim .ret{display:block}
   .panel{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;background:radial-gradient(ellipse at center,rgba(2,3,6,.6),rgba(2,3,6,.15) 75%)}
   .panel.off{display:none}
+  .demo .panel,.demo .corner,.demo .hud{display:none!important}
+  .demo #gl{cursor:default}
   h1{margin:0;font-size:clamp(34px,8vw,92px);letter-spacing:.12em;color:var(--y);text-shadow:0 0 28px rgba(252,238,10,.45),3px 0 0 rgba(255,42,109,.7),-3px 0 0 rgba(0,240,255,.7)}
   h2{margin:0;font-size:clamp(26px,6vw,60px);letter-spacing:.14em;color:var(--m);text-shadow:0 0 24px rgba(255,42,109,.6)}
   .sub{margin:10px 0 26px;color:var(--c);font-size:clamp(12px,1.6vw,16px);letter-spacing:.18em}
@@ -367,6 +369,9 @@ gl.bindVertexArray(null);
 /* ================= ASCII view: a strip of 16 glyphs, drawn once ================= */
 const gly = gl.createTexture(); let ascii = false;
 try { ascii = localStorage.getItem('nf_ascii') === '1'; } catch (e) {}
+// ?demo=street|air|ascii: no interface, the camera rides a rail through the roam city (used by the page that explains the game)
+const QS = new URLSearchParams(location.search), DEMO = QS.get('demo');
+if (DEMO) { document.body.classList.add('demo'); ascii = DEMO === 'ascii'; }
 {
   const GW = 32, GH = 64, a = document.createElement('canvas'), x = a.getContext('2d'); a.width = GW * 16; a.height = GH;
   x.fillStyle = '#000'; x.fillRect(0, 0, a.width, GH); x.fillStyle = '#fff'; x.font = 'bold 50px Consolas,"Cascadia Mono","Courier New",monospace'; x.textAlign = 'center'; x.textBaseline = 'middle';
@@ -572,6 +577,7 @@ function openArchive() {
 function toast(text) { toastEl.textContent = text; toastEl.classList.add('on'); toastT = 2.4; }
 
 function start(m) {
+  if (DEMO) return;
   audioInit();
   if (m !== mode) { mode = m; cells.clear(); }
   got.clear(); state = 'play'; paused = false; score = 0; combo = 1; comboT = 0; flash = .5; glitch = 0; shake = 0; boostK = 0;
@@ -772,6 +778,10 @@ function step(dt) {
     if (mode === 'arcade') arcadeStep(dt);
     else { hitCD -= dt; if (onFoot) walkStep(dt); else flyStep(dt); if (state === 'play') jobStep(dt); if (state === 'play') pursuitStep(dt); }
   } else if (state === 'attract') { speed = 34; P.z += speed * dt; P.vx = Math.cos(time * .11) * 6; P.x += P.vx * dt; P.vy = 0; P.y = 170; }
+  else if (state === 'demo') {
+    const air = DEMO !== 'street'; K.z += (air ? 24 : 6.5) * dt; K.x = air ? 0 : -3.2 + Math.sin(time * .13) * 1.2; K.y = air ? 118 : 2.1;
+    K.yaw = Math.sin(time * .17) * (air ? .5 : .32); K.pitch = air ? -.42 : .07 + Math.sin(time * .11) * .05;
+  }
   else { speed *= Math.max(0, 1 - dt * 5); S.v *= Math.max(0, 1 - dt * 5); }
   audioUpdate();
 }
@@ -961,7 +971,7 @@ function sfxBlip(k) { if (!ac) return; const t = ac.currentTime, o = ac.createOs
 function burst(len, from, gain) { if (!ac) return; const t = ac.currentTime, s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = noise(len); f.type = 'lowpass'; f.frequency.setValueAtTime(from, t); f.frequency.exponentialRampToValueAtTime(60, t + len * .9); g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(.001, t + len); s.connect(f); f.connect(g); g.connect(master); s.start(t); }
 const sfxCrash = () => burst(1.2, 3000, .9), sfxThud = () => burst(.35, 900, .6);
 const muteBtn = $('mute'), viewBtn = $('view');
-function toggleAscii() { ascii = !ascii; viewBtn.textContent = 'view: ' + (ascii ? 'ascii' : '3d'); try { localStorage.setItem('nf_ascii', ascii ? '1' : '0'); } catch (e) {} }
+function toggleAscii() { if (DEMO) return; ascii = !ascii; viewBtn.textContent = 'view: ' + (ascii ? 'ascii' : '3d'); try { localStorage.setItem('nf_ascii', ascii ? '1' : '0'); } catch (e) {} }
 viewBtn.textContent = 'view: ' + (ascii ? 'ascii' : '3d'); viewBtn.onclick = () => { toggleAscii(); viewBtn.blur(); };
 function togglePause() { paused = !paused; warn.textContent = paused ? 'PAUSED' : ''; audioUpdate(); }
 function toggleMute() { muted = !muted; muteBtn.textContent = 'sound: ' + (muted ? 'off' : 'on'); if (ac) master.gain.setTargetAtTime(muted ? 0 : .5, ac.currentTime, .05); }
@@ -1032,6 +1042,7 @@ cv.addEventListener('contextmenu', e => e.preventDefault());
 $('goA').onclick = () => start('arcade'); $('goR').onclick = () => start('roam'); $('again').onclick = () => start(mode); $('menu').onclick = menu;
 $('archBtn').onclick = openArchive; $('archX').onclick = () => { $('arch').classList.add('off'); $('title').classList.remove('off'); archLabel(); };
 archLabel();
+if (DEMO) { mode = 'roam'; state = 'demo'; onFoot = true; K.z = +QS.get('z') || 0; S.x = 0; S.y = 0; S.z = -1e5; S.landed = true; }
 
 /* ================= loop ================= */
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1039,7 +1050,7 @@ let prev = 0, slow = 0, drawn = false;
 function loop(now) {
   const dt = Math.min(.05, (now - (prev || now)) / 1000); prev = now;
   padRead();
-  if (!document.hidden && !paused && !(still && state === 'attract' && drawn)) {
+  if (!document.hidden && !paused && !(still && state !== 'play' && drawn)) {
     step(dt); draw(); drawn = true;
     if (dt > .024) { if (++slow > 90 && scale > .5) { scale = Math.max(.5, scale * .8); slow = 0; } } else slow = Math.max(0, slow - 1);   // drop resolution on slow machines
   }
