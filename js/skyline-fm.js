@@ -290,13 +290,13 @@
     const canvas = root.querySelector('canvas'), back = document.createElement('canvas');
     const ctx = canvas.getContext('2d');
     const levels = new Uint8Array(512);
-    let channel=0, offset=0, gain=65, audible=65, engine=null, playing=false;
+    let channel=selection, offset=0, gain=volumeSetting, audible=gain||65, engine=null, playing=false;
     let pending=false, resumeSeek=false, ticket=0, origin=0, cursor=null;
     let timer=0, raf=0, lastFrame=-100, shown=-1, disposed=false;
-    let accent='#61f8e6';
+    let accent='#61f8e6', visible=true;
 
     function paint(active) {
-      if (!ctx || !back.width || !back.height) return;
+      if (!visible || !ctx || !back.width || !back.height) return;
       ctx.drawImage(back,0,0);
       if (!active || lowMotion() || !engine || !gain) return;
       engine.analyser.getByteFrequencyData(levels);
@@ -311,13 +311,14 @@
     function cover() {
       if (disposed || !ctx) return;
       const w=canvas.clientWidth, h=canvas.clientHeight;
-      if (!w || !h) return;
+      visible=!!(w && h);
+      if (!visible) {cancelAnimationFrame(raf);return;}
       const dpr=Math.min(window.devicePixelRatio || 1,2);
       canvas.width=back.width=Math.round(w*dpr);
       canvas.height=back.height=Math.round(h*dpr);
       accent=getComputedStyle(root).getPropertyValue('--os-accent').trim() || '#61f8e6';
       panorama(back,w,h,channel);
-      paint(playing && !pending);
+      visualMode();
     }
     function animate(now) {
       if (!playing || pending || lowMotion()) return;
@@ -327,7 +328,7 @@
     function visualMode() {
       cancelAnimationFrame(raf);
       paint(playing && !pending);
-      if (playing && !pending && !lowMotion()) raf=requestAnimationFrame(animate);
+      if (visible && playing && !pending && !lowMotion()) raf=requestAnimationFrame(animate);
     }
     function label(btn,value) {
       btn.title=value;
@@ -355,6 +356,7 @@
         label(b,(current&&playing?t('Pause ','Wstrzymaj '):t('Play ','Odtwórz '))+songs[i].title);
       });
       visualMode();
+      if (!disposed) publish();
     }
     function track() {
       get('title').textContent=songs[channel].title;
@@ -374,6 +376,8 @@
       label(mute,gain?t('Mute','Wycisz'):t('Unmute','Włącz dźwięk'));
       mute.innerHTML=icon(gain?'speaker':'mute');
       engine?.setVolume(gain/100);
+      volumeSetting=gain;
+      publish();
     }
     function position() {
       return !playing || pending ? offset : Math.min(duration(channel),Math.max(0,engine.ac.currentTime-origin));
@@ -474,13 +478,22 @@
       }
     });
     on(document,'visibilitychange',()=>{if(document.hidden) stop();});
+    on(document,'dk-theme-change',()=>{
+      accent=getComputedStyle(root).getPropertyValue('--os-accent').trim() || '#61f8e6';
+    });
     on(reduce,'change',visualMode);
     const size = window.ResizeObserver ? new ResizeObserver(cover) : null;
     if (size) size.observe(canvas);
     else on(window,'resize',cover);
     track(); level(gain);
     return {
-      stop,
+      stop, toggle, level,
+      state() {return {mounted:true, playing, pending, index:channel, volume:gain};},
+      playTrack(i) {
+        if (i===channel) {resumeSeek=false;run();}
+        else change(i,true);
+      },
+      selectTrack(i) {if (i!==channel) change(i,playing);},
       unmount() {
         disposed=true;
         controller.abort();
@@ -490,10 +503,41 @@
       }
     };
   }
-  let current=null;
+  // The desktop and the mini-player share this single transport. Selecting a
+  // track or moving a volume slider alone never creates an AudioContext.
+  let current=null, selection=0, volumeSetting=65;
+  function publish() {document.dispatchEvent(new Event('dk-radio-change'));}
+  const valid=i=>Number.isInteger(i) && i>=0 && i<songs.length;
+  const playlist=Object.freeze(songs.map(({title,bpm},index)=>Object.freeze({title,bpm,index})));
   window.DKRadio={
-    mount(node) {current?.unmount();current=player(node);},
-    unmount() {current?.unmount();current=null;},
-    stop() {current?.stop();}
+    mount(node) {current?.unmount();current=player(node);publish();},
+    unmount() {current?.unmount();current=null;selection=0;publish();},
+    stop() {current?.stop();},
+    get tracks() {return playlist;},
+    get state() {
+      const state=current?.state() ?? {mounted:false,playing:false,pending:false,index:selection,volume:volumeSetting};
+      return {...playlist[state.index],...state};
+    },
+    playTrack(i) {
+      if (!valid(i)) return false;
+      if (!current) window.DKOS?.open('fm');
+      if (!current) return false;
+      current.playTrack(i); return true;
+    },
+    toggle() {
+      if (current) current.toggle();
+      else this.playTrack(selection);
+    },
+    selectTrack(i) {
+      if (!valid(i)) return;
+      if (current) current.selectTrack(i);
+      else {selection=i;publish();}
+    },
+    setVolume(value) {
+      if (!Number.isFinite(value)) return;
+      const level=Math.round(Math.max(0,Math.min(100,value)));
+      if (current) current.level(level);
+      else {volumeSetting=level;publish();}
+    }
   };
 })();

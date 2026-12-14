@@ -120,7 +120,7 @@
   new MutationObserver(face).observe(widget, {attributes:true, attributeFilter:['data-mood']});
   let stop = '', landing;
   function settle() {
-    if (buddy.hidden || document.hidden || !sections.length) return;
+    if (buddy.hidden || document.hidden || document.body?.classList?.contains('os-live') || !sections.length) return;
     const end = scrollY + innerHeight >= document.documentElement.scrollHeight - 2;
     const here = sections.filter(el => end || el.getBoundingClientRect().top <= Math.max(75, innerHeight * .35)).at(-1) || sections[0];
     if (here.id === stop) return;
@@ -140,6 +140,7 @@
   }
   addEventListener('scroll', follow, {passive:true});
   addEventListener('resize', follow);
+  document.addEventListener('dk-desktop', event => { if (event.detail?.live === false) follow(); });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) { seen = Date.now(); save(); }
     else follow();

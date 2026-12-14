@@ -35,6 +35,60 @@
   // Local time drives the skyline. Weather is procedural, never geolocated.
   const byId=id=>document.getElementById(id);
   const map=byId('sky-map'), clock=byId('sky-hour'), wx=byId('sky-wx');
+  const destinations=['terminal','security','flight','ghost','lab'];
+  const labels={flight:'NIGHT FLIGHT',ghost:'GHOST',lab:'AI LAB'};
+  // Only the two distant skyline layers drift between desktops. Addresses on
+  // the near facades keep their original coordinates, including during a switch.
+  const districts={
+    city:{tone:cyan,offset:0},
+    files:{tone:'#ffb45f',offset:-.72,stars:[[-1,-.55],[-.3,-.55],[0,-.28],[1,-.28],[.82,.64],[-.94,.64],[-1,-.55]]},
+    lab:{tone:'#86ffb7',offset:.47,stars:[[-.33,-.94],[.33,-.94],[.33,-.35],[.88,.8],[-.88,.8],[-.33,-.35],[-.33,-.94]]},
+    flight:{tone:'#88b6ff',offset:-.38,stars:[[0,-1],[.9,.78],[0,.36],[-.9,.78],[0,-1]]},
+    ghost:{tone:'#cc92ff',offset:.91,stars:[[-.78,.76],[-.78,-.29],[-.48,-.77],[0,-.92],[.48,-.77],[.78,-.29],[.78,.76],[.38,.47],[0,.76],[-.38,.47],[-.78,.76]]}
+  };
+  let live=false, space='city', drift=0, trip=null;
+  const inDesktop=()=>live && !expanded;
+  function desktopChanged({detail}){
+    if(typeof detail?.live!=='boolean')return;
+    const changed=live!==detail.live, previous=space;
+    live=detail.live;
+    space=live && Object.hasOwn(districts,detail.space)?detail.space:'city';
+    const skin=districts[space];
+    city.dataset.space=space;
+    for(const a of map.children){
+      a.classList.toggle('sky-active',live && a.dataset.skyApp===(detail.app||space));
+      const label=labels[a.dataset.skyApp];
+      if(label)a.setAttribute('aria-label',live?(DK.pl?'Otwórz ':'Open ')+label:a.dataset.classicLabel);
+    }
+    if(changed){
+      trip=null;drift=skin.offset;
+      pointer=null;pan=pitch=target=targetY=0;
+      W=0;resize();
+    }else if(previous!==space){
+      trip=!RM && inDesktop()?{start:performance.now(),from:drift,previous}:null;
+      if(!trip)drift=skin.offset;
+      draw(0);
+    }
+  }
+  function desktopSky(key,amount,t){
+    const {tone,stars:shape}=districts[key];
+    if(!shape || amount<=0)return;
+    ctx.save();
+    ctx.globalAlpha=amount*.105;ctx.fillStyle=tone;ctx.fillRect(0,0,W,horizon);
+    ctx.translate(xAt(.167),yAt(.158)+2*Math.sin(t*.58));
+    const r=Math.max(10,Math.min(39,unit*.055,horizon*.067));
+    ctx.globalAlpha=amount;glow(ctx,0,0,r*2.35,tone+'57');
+    ctx.strokeStyle=tone+'9c';ctx.lineWidth=1;ctx.beginPath();
+    for(const [x,y] of shape)ctx.lineTo(r*x,r*y);
+    ctx.stroke();ctx.textAlign='center';
+    for(let i=1;i<shape.length;i++){
+      const [x,y]=shape[i];
+      letters(ctx,i%3?'+':'*',r*x,r*y-dy*.48,i%2?tone:'#ffffff',amount*(.84+.16*Math.sin(i+t)));
+    }
+    if(key==='ghost')letters(ctx,'o o',0,-dy*.66,'#fff2ff',amount);
+    if(key==='lab')letters(ctx,'~',0,0,'#e1fff1',amount);
+    ctx.restore();
+  }
   // Coordinates use the same normalized frame as data-site. Hotspots inherit
   // --pan and --tilt, so moving a pointer never needs a DOM measurement per window.
   const point=(x,y)=>({x:xAt(x),y:yAt(y)});
@@ -60,7 +114,8 @@
     expanded=on;
     if(on){
       opener=document.activeElement;
-      for(const node of document.querySelectorAll('body > nav,body > main,body > footer,.hero > .wrap,.hero > .flight-link')){
+      if(live)city.inert=false;
+      for(const node of document.querySelectorAll('body > nav,body > main,body > footer,.hero > .wrap,.hero > .flight-link,#dk-os,.hero > .os-panorama,.hero > .os-portfolio')){
         if(!node.inert){node.inert=true;background.push(node);}
       }
       city.setAttribute('role','dialog');
@@ -74,10 +129,15 @@
     document.body.classList.toggle('city-open',on);
     expand.setAttribute('aria-expanded',String(on));
     expand.hidden=on;exitCity.hidden=!on;
+    trip=null;drift=districts[space].offset;
     pointer=null;pan=pitch=target=targetY=0;
     W=0;resize();
     if(on)exitCity.focus({preventScroll:true});
-    else if(restore)(opener?.isConnected && opener!==document.body?opener:expand).focus({preventScroll:true});
+    else if(restore){
+      const back=opener?.isConnected && opener!==document.body && opener.getClientRects().length?opener:
+        live?document.querySelector('.os-panorama'):expand;
+      back?.focus({preventScroll:true});
+    }
   }
   function setupCity(){
     city.id||='city-view';
@@ -92,14 +152,31 @@
     exitCity.innerHTML='<span aria-hidden="true">Esc</span> ×';
     expand.onclick=()=>fullCity(true);exitCity.onclick=()=>fullCity(false);
     byId('sky-settings').append(expand);city.append(exitCity);
+    for(const [i,a] of Array.from(map.children).entries()){
+      const app=destinations[i];a.dataset.skyApp=app;
+      if(labels[app]){
+        a.dataset.classicLabel=a.getAttribute('aria-label');
+        const label=document.createElement('strong');
+        label.className='sky-word';label.textContent=labels[app];label.setAttribute('aria-hidden','true');
+        a.querySelector('b').append(label);a.classList.add('sky-target');
+      }
+    }
+    document.addEventListener('dk-desktop',desktopChanged);
     // Let in-page links and the GHOST receiver move focus back outside the panorama.
     city.addEventListener('click',e=>{
+      const link=e.target.closest('#sky-map a');
+      if(live && link && window.DKOS?.open && !e.button && !e.metaKey && !e.ctrlKey && !e.altKey && !e.shiftKey){
+        e.preventDefault();e.stopPropagation();
+        if(expanded)fullCity(false,false);
+        window.DKOS.open(link.dataset.skyApp);
+        return;
+      }
       if(expanded && e.target.closest('#ad-ghost,a[href^="#"]'))fullCity(false,false);
     },true);
     document.addEventListener('dk-city',()=>fullCity(true));
     document.addEventListener('keydown',e=>{
-      if(!expanded || e.defaultPrevented || flight || document.querySelector('dialog[open]'))return;
-      if(e.key==='Escape'){e.preventDefault();fullCity(false);return;}
+      if(!expanded || e.defaultPrevented || flight || document.querySelector('dialog[open]:not(#dk-os)'))return;
+      if(e.key==='Escape'){e.preventDefault();e.stopPropagation();fullCity(false);return;}
       if(e.key!=='Tab')return;
       const buttons=[...city.querySelectorAll('button:not(:disabled),a[href],[tabindex]')]
         .filter(el=>el.tabIndex>=0 && el.getClientRects().length && !el.closest('[inert]'));
@@ -440,12 +517,17 @@
     if(!near)return;
     if(depth===2 && [46,7,8,12,19,11,66].includes(seed)){
       const span=Math.min(5,colCount-3);
-      const row=seed===66?2:seed===8?2+Math.ceil(40/dy):3+seed%3;
+      const desk=inDesktop(), short=desk && horizon<205;
+      const high=seed===66 || (seed===12 && desk && horizon<310 && (W>=640 || short && unit<450));
+      const row=high?2:seed===8?2+Math.ceil(40/dy):3+seed%3;
       // Leave space for both the window hotspot and the sign below it, even in landscape.
       const limit=seed===7?yAt(.57):seed===19?yAt(.53):horizon;
-      const roomY=seed===11?yAt(.766)-.91*dy:Math.max(y+2*dy,Math.min(y+row*dy,limit-37-.91*dy));
-      homes.push({x,y,seed,width:colCount*dx,
-        roomX:seed%2===0 && seed!==12?edge-(span+1)*dx:x+dx,roomY,span});
+      const margin=desk && seed===8?22:37;
+      const roofRows=desk && horizon<218 && (seed===7 || seed===19)?1:2;
+      const lower=desk?Math.max(yAt(.779),yAt(.53)+adHeight+29):yAt(.766);
+      const roomY=seed===11?lower-.91*dy:Math.max(y+roofRows*dy,Math.min(y+row*dy,limit-margin-.91*dy));
+      const right=(seed%2===0 && (seed!==12 || short)) || (desk && seed===19 && unit<450);
+      homes.push({x,y,seed,width:colCount*dx,roomX:right?edge-(span+1)*dx:x+dx,roomY,span});
     }
     const stripe=seed%2===0?x+dx:edge-dx*2;
     const high=Math.min(rows-4,Math.max(3,Math.round(rows*.4)));
@@ -491,7 +573,9 @@
     block(.45,.626,.08,cyan,9);
     block(.76,.344,.072,cyan,12,'GHOST');
     // Two floors on the same facade. Keep the lamp clear of the moon and the apartment below.
-    const litFloor=Math.ceil(Math.max(my+radius+26,yAt(.54))/dy)*dy;
+    const short=inDesktop() && horizon<205;
+    const moonEdge=short && xAt(.705)-mx-radius>=22?0:my+radius+(short?19:26);
+    const litFloor=Math.ceil(Math.max(moonEdge,yAt(short?.56:.54))/dy)*dy;
     block(.705,(litFloor-3*dy)/horizon,.077,rose,8);
     block(.865,.165,.058,rose,18);
     block(.87,.244,.092,rose,19,'NEURAL');
@@ -528,12 +612,18 @@
     W=canvas.clientWidth;H=canvas.clientHeight;
     if(!W || !H)return;
     canvas.width=W*D;canvas.height=H*D;
-    dx=W<640?4:W<1100?5:6;dy=2*dx;
+    dx=W<640 || inDesktop() && H<285?4:W<1100?5:6;dy=2*dx;
     const cw=Math.round(dx*D),ch=cw*2;
     DK.grid={cw,ch,font:'bold '+Math.round(ch*.88)+'px '+Ascii.FAM};
-    horizon=Math.ceil(H*(expanded && H<450?.76:.825));
+    horizon=Math.ceil(H*(expanded && H<450?.76:inDesktop() && H<243?.87:.825));
     unit=expanded?Math.min(W,Math.max(W*.74,H*2.35)):W<760?Math.min(W,720):Math.min(W*.582,H*1.8);
+    if(inDesktop() && W>=760){
+      unit=W-Math.min(W*.49,Math.max(630,(W-1800)*.5+690));
+      horizon=Math.min(horizon,Math.max(H*.69,H-(H<536?60:95)));
+    }
     left=expanded?(W-unit)*.5:W-unit; mx=xAt(.547);my=yAt(.324);
+    city.classList.toggle('sky-tight',inDesktop() && unit<715);
+    city.style.setProperty('--tower-size',Math.max(10,Math.min(14,unit*.014))+'px');
     radius=Math.min(.147*unit,horizon*.199);
     ctx.font='bold '+(dy*.94)+'px '+Ascii.FAM;
     glyph=ctx.measureText('M').width;
@@ -546,7 +636,14 @@
     map.hidden=byId('sky-settings').hidden=false;
     for(const a of map.children){
       const [x,y]=a.dataset.site.split(',').map(Number);
-      Object.assign(a.style,{left:xAt(x)+'px',top:yAt(y)+'px',height:Math.max(42,yAt(.78-y))+'px'});
+      const app=inDesktop()?a.dataset.skyApp:null;
+      let at=y;
+      if(app==='ghost')at=Math.max(.295,.15+26/horizon);
+      if(app==='flight')at=Math.max(.62,(my+radius+17)/horizon);
+      let tx=xAt(x);
+      if(app==='flight')tx=xAt(unit<450?.447:.444);
+      if(app==='ghost' && unit<450)tx=Math.round(Math.max(xAt(.754),mx+radius+23));
+      Object.assign(a.style,{left:tx+'px',top:yAt(at)+'px',height:Math.max(42,yAt(.78-at))+'px'});
     }
     for(const a of signs.children){
       const [x,y]=a.dataset.sign.split(',').map(Number);
@@ -764,7 +861,8 @@
   function buildPine(){
     trunk=xAt(.576);treeH=Math.round(Math.min(horizon*.4,unit*.29));
     treeW=Math.round(treeH*.66);topOfTree=horizon-treeH-dy*1.35;
-    Object.assign(treeLink.style,{left:trunk+'px',top:topOfTree-4+'px',width:Math.max(37,treeW*.67)+'px',height:treeH+'px'});
+    const treeTarget=inDesktop() && unit<450?Math.max(34,treeW*.61):Math.max(37,treeW*.67);
+    Object.assign(treeLink.style,{left:trunk+'px',top:topOfTree-4+'px',width:treeTarget+'px',height:treeH+'px'});
     tree.width=treeW*D;tree.height=treeH*D;
     const g=tree.getContext('2d');
     g.setTransform(D,0,0,D,treeW*.5*D,0);
@@ -848,7 +946,8 @@
     }
   }
   function draw(ms){
-    if(ms-last<32 && ms)return;
+    if(!W || !H || ms-last<32 && ms)return;
+    if(ms && !RM && inDesktop() && city.inert)return;
     const events=!!ms && !RM;
     last=ms;
     ms=RM?0:ms||performance.now();
@@ -864,7 +963,16 @@
       if(before!==phase){W=0;resize();return;}
     }
     pan+=(target-pan)*.115;pitch+=(targetY-pitch)*.1;
-    const offset=i=>Math.round(-pan*[1,4,8,15,22][i]*Math.min(1,W/820))-24;
+    const here=inDesktop(), width=here?Math.min(1,W/820):0;
+    const fraction=trip?Math.max(0,Math.min(1,(ms-trip.start)/680)):1;
+    const ease=fraction*fraction*(3-2*fraction), destination=districts[space].offset;
+    const nudge=trip?Math.sign(destination-trip.from)*Math.sin(Math.PI*ease)*width:0;
+    if(trip){
+      drift=trip.from+(destination-trip.from)*ease;
+      if(fraction===1)trip=null;
+    }
+    const offset=i=>Math.round(Math.max(-22,Math.min(22,
+      -pan*[1,4,8,15,22][i]*Math.min(1,W/820)+nudge*[1,4,7,14,20][i])))-24;
     const offsetX=offset(3)+24,offsetY=Math.round(-pitch*Math.min(9,horizon*.017));
     if(shift!==offsetX){shift=offsetX;city.style.setProperty('--pan',shift+'px');}
     if(tilt!==offsetY){tilt=offsetY;city.style.setProperty('--tilt',tilt+'px');}
@@ -873,11 +981,21 @@
     for(let i=0;i<layers.length;i++){
       const layer=layers[i], vertical=i>0 && i<4?Math.round(tilt*i/3):0;
       ctx.save();ctx.translate(0,vertical);
-      ctx.drawImage(layer,offset(i),0,layer.width/D,layer.height/D);
+      const slide=here && (i===1 || i===2)?Math.round(drift*Math.min(140,unit*.17)*i*.5):0;
+      const x0=offset(i)+24+slide;
+      if(slide){
+        // Wrap the cached strip instead of rebuilding thousands of glyphs.
+        ctx.drawImage(layer,24*D,0,W*D,layer.height,x0,0,W,layer.height/D);
+        if(x0)ctx.drawImage(layer,24*D,0,W*D,layer.height,x0-Math.sign(x0)*W,0,W,layer.height/D);
+      }else ctx.drawImage(layer,x0-24,0,layer.width/D,layer.height/D);
       if(!i){
         for(const {x,y} of stars)letters(ctx,'+',x,y,'#ddfaff',.5+.45*Math.sin(t*2+x));
         if(pointer)glow(ctx,pointer.x,pointer.y,Math.min(170,unit*.25),'#8efaff25');
         if(age<-4)nightSky(t);
+        if(here && age<-4){
+          if(trip)desktopSky(trip.previous,1-ease,t);
+          desktopSky(space,ease,t);
+        }
         if(!blackout)fireworks(age);
       }
       if(i===1 && age<-4)airTraffic(t,events && t>.45 && !blackout);
@@ -894,7 +1012,7 @@
         glow(ctx,x,y+dy/2,18,col+'90');letters(ctx,way===1?'=>>':'<<=',x-dx,y,'#f4fcff');
       }
       for(const light of lights)if(light.depth+1===i){
-        const x=light.x+offset(i)+24,y=light.y;
+        const x=slide?((light.x+x0)%W+W)%W:light.x+x0,y=light.y;
         if(Math.sin(x+4*t)>.68)glow(ctx,x,y,8,light.col+'99');
         if(pointer){
           const proximity=Math.max(0,1-Math.hypot(x-pointer.x,y+vertical-pointer.y)/108);

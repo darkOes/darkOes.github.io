@@ -626,6 +626,56 @@
   #nfNYPad button:active{background:#185963}
   #nfNYTip{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);width:max-content;max-width:90%;font-size:13px;padding:9px 14px;background:#080e20ce}
   @media(max-height:520px){#nfNYFront{padding:10px 8px}#nfNYFront h2{font-size:23px}#nfNYFront p{font-size:12px;margin:6px auto}#nfNYLayer button{padding:7px 10px;font-size:12px}}
+  .nfEmbedded .corner.l{display:none}
+  .nfEmbedded.nfSuspended *{animation-play-state:paused!important}
+  #nfOSResume{width:min(310px,90vw);border:1px solid #406074;border-top:3px solid var(--c);background:#040d1af5;color:white;padding:22px;text-align:center}
+  #nfOSResume::backdrop{background:#01050ccb}
+  #nfOSResume strong{font:900 italic 23px/1 Arial,sans-serif;letter-spacing:-.03em}
+  #nfOSResume strong span{color:var(--y)}
+  #nfOSResume button{display:block;width:100%;margin-top:16px;font-size:15px;min-height:44px}
+  @media(max-width:520px),(max-height:520px){
+    .nfEmbedded .corner.r{left:0;right:0;justify-content:center;gap:5px;background:#03060beb;border-top:1px solid #223143;padding:4px 5px}
+    .nfEmbedded .corner.r button{min-height:38px;flex:1;padding:7px 3px;font-size:12px}
+    .nfEmbedded #title{padding:10px 12px 54px}
+    .nfEmbedded #title .ident{display:none}
+    .nfEmbedded h1{font-size:clamp(28px,9vw,46px);margin:0 0 11px;line-height:1}
+    .nfEmbedded h1 span{display:inline}
+    .nfEmbedded .modes{gap:6px}
+    .nfEmbedded .mode{padding:8px 10px;gap:0 8px;min-height:48px}
+    .nfEmbedded .mode b{font-size:15px}
+    .nfEmbedded .mode small{margin-top:2px;line-height:1.2;font-size:11px}
+    .nfEmbedded #nfStory,.nfEmbedded #nfNYMenu{margin-top:6px;min-height:38px;padding:7px 9px;font-size:12px}
+    .nfEmbedded .tools{gap:4px;margin-top:6px}
+    .nfEmbedded .tools button{padding:8px 3px;font-size:11px;min-height:36px;flex:auto}
+    .nfEmbedded #pausePanel{padding:12px 10px 58px}
+    .nfEmbedded #nfTabs{margin-top:8px;gap:2px}
+    .nfEmbedded #nfTabs button{padding:11px 1px;letter-spacing:0;font-size:12px}
+    .nfEmbedded #pausePanel #nfWorldStops{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .nfEmbedded #nfLine{max-height:94dvh}
+    .nfEmbedded #nfNYFront{padding:12px 7px}
+    .nfEmbedded #nfNYFront h2{font-size:24px}
+    .nfEmbedded #nfNYButtons{gap:6px}
+    .nfEmbedded #nfNYLayer button{font-size:12px;padding:6px 9px;min-height:40px}
+    .nfEmbedded #nfNYFront p{font-size:12px;margin:6px auto 10px}
+    .nfEmbedded #nfNYStatus{font-size:11px;margin-top:6px;padding:8px}
+  }
+  @media(max-width:520px) and (max-height:560px){
+    .nfEmbedded #nfNYButtons{display:grid;grid-template-columns:1fr 1fr}
+    .nfEmbedded #nfNYBack{grid-column:1/-1}
+    .nfEmbedded #nfNYButtons:has(#nfNYWatch[hidden]) #nfNYFly{grid-column:1/-1}
+    .nfEmbedded .hud .tl{top:8px;left:8px}
+    .nfEmbedded .hud .tr{top:8px;right:8px;line-height:1.3}
+    .nfEmbedded #sc{font-size:18px}
+    .nfEmbedded #cb{font-size:10px;max-width:48vw;line-height:1.15}
+    .nfEmbedded #map{width:84px;height:84px;left:8px;bottom:54px}
+    .nfEmbedded #tp{grid-template-columns:repeat(2,44px);gap:4px;bottom:55px;right:8px}
+    .nfEmbedded #tp button{height:44px;font-size:11px}
+    .nfEmbedded .hud:not(.nfRoom) #nfCall{left:8px;right:auto;bottom:144px;width:auto;max-width:calc(100vw - 120px);padding:6px}
+    .nfEmbedded .hud:not(.nfRoom) #nfCall:not(.activeStory) #nfCallMsg{display:none}
+    .nfEmbedded .hud:not(.nfRoom) #warn{bottom:193px;font-size:11px}
+    .nfEmbedded .hud.roam #job{top:68px;font-size:11px;letter-spacing:0}
+    .nfEmbedded #nfNews{display:none}
+  }
 </style>
 </head>
 <body>
@@ -702,7 +752,7 @@
 </section>
 <div class="panel" id="title">
   <div class="deck">
-    <div class="ident">SELECT FLIGHT MODE</div>
+    <div class="ident" id="nfModeLabel">SELECT FLIGHT MODE</div>
     <h1>NIGHT <span>FLIGHT</span></h1>
     <div class="modes">
       <button class="mode" id="goN" type="button">
@@ -711,11 +761,11 @@
       </button>
       <button class="mode" id="goA" type="button">
         <svg aria-hidden="true" viewBox="0 0 36 36"><path d="m18 2 15 15-15 17L3 17Z M3 17h30M18 2l6 15-6 17-6-17Z"/></svg>
-        <b>Arcade</b><small>Collect shards. One collision ends the run.</small>
+        <b>Arcade</b><small id="nfArcadeLine">Collect shards. One collision ends the run.</small>
       </button>
       <button class="mode" id="goR" type="button">
         <svg aria-hidden="true" viewBox="0 0 36 36"><path d="M2 32h32M5 32V15h8v17m0-17V6h10v26m0-13h8v13M18 6V1m0 9v4m0 4v4"/></svg>
-        <b>Free Roam</b><small>Fly, land and walk across four districts.</small>
+        <b>Free Roam</b><small id="nfRoamLine">Fly, land and walk across four districts.</small>
       </button>
     </div>
     <button id="nfStory" type="button"><svg aria-hidden="true" class="nfPix" viewBox="0 0 20 20"><path d="M7 1h6v2h3v2h2v3h1v11h-4v-3h-3v3H8v-3H5v3H1V8h1V5h2V3h3z"/><path class="blink" fill="#051c28" d="M5 8h3v4H5zm7 0h3v4h-3z"/></svg> Silent Night <span>24.12 · GHOST ↗</span></button>
@@ -902,6 +952,10 @@
 </div>
 
 <div class="corner l"><a href="/">← darkOes.exe</a><span>WebGL2 · single HTML file · no libraries</span></div>
+<dialog id="nfOSResume" aria-labelledby="nfOSPlay">
+  <strong>NIGHT <span>FLIGHT</span></strong>
+  <button type="button" class="go" id="nfOSPlay" autofocus>Resume game</button>
+</dialog>
 <div class="corner r"><button hidden id="pause" type="button">Pause</button><button id="view" type="button">view: 3d</button><button id="mute" type="button">sound: on</button></div>
 <dialog id="nfEcho" aria-labelledby="nfEchoTitle" aria-describedby="nfEchoPrompt">
   <div id="nfEchoInfo">
@@ -1561,6 +1615,8 @@ const gly = gl.createTexture(); let ascii = false;
 try { ascii = localStorage.getItem('nf_ascii') === '1'; } catch (e) {}
 // ?demo=street|air|ascii: no interface, the camera rides a rail through the roam city (used by the page that explains the game)
 const QS = new URLSearchParams(location.search), DEMO = QS.get('demo');
+const nfOS={enabled:QS.get('embed')==='os',hidden:false,waiting:false,frame:null,sound:false};
+if(nfOS.enabled) document.body.classList.add('nfEmbedded');
 // The homepage and the flight deck share a seasonal preference.
 const calendar=new Date();
 let nfWinter=calendar.getMonth()===11 || (calendar.getMonth()===0 && calendar.getDate()<=6);
@@ -2872,6 +2928,7 @@ const who = () => onFoot ? K : S;
 function lockMouse() { try { const p = cv.requestPointerLock && cv.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }   // refused lock: the arrow keys still turn
 function showCard(title, body) { $('cardT').textContent = title; $('cardB').textContent = body; $('card').classList.add('on'); cardT = 11; }
 function archLabel() {
+  if(nfOS.enabled) {nfOSArchive();return;}
   $('archBtn').textContent = 'Archive ' + archive.size + '/' + CARDS.length;
   if (best.rush) $('rushDesc').textContent = '90s gate sprint · Best ' + best.rush.toLocaleString('en-US') + ' pts';
 }
@@ -5543,6 +5600,7 @@ function jobStep(dt) {
 }
 
 function step(dt) {
+  if(nfOS.hidden || nfOS.waiting)return;
   if(nfNY)return nfNYStep(dt);
   if (state==='play' && mode==='roam') nfAssetsStep(dt);
   time += dt; flash = Math.max(0, flash - dt * 2.2); shake = Math.max(0, shake - dt * 1.6);
@@ -6188,6 +6246,7 @@ $('nfAxes').addEventListener('pointerdown', e => {
 });
 $('nfAxes').addEventListener('lostpointercapture', e => nfPhoto.keys.delete(e.target.dataset.nf));
 function draw() {
+  if(nfOS.hidden)return;
   resize();
   const roam = mode === 'roam' && state !== 'attract';
   let cam, yaw, pitch, roll, fov, fog = .0023;
@@ -6382,7 +6441,7 @@ function draw() {
   if (!nfPhoto.on && state === 'play' && ++hudTick % 4 === 0) drawHud();
 }
 function drawHud() {
-  if(nfNY)return;
+  if(nfNY || nfOS.waiting)return;
   nfInstruments();nfStoryTick();nfNewsHud();
   const hour=nfHour();
   hud.classList.toggle('daylight',hour>5 && hour<20);
@@ -6453,6 +6512,7 @@ function drawHud() {
 let ac = null, master, eng, eng2, engF, engG, wind, windF, windG, muted = false;
 function noise(sec) { const b = ac.createBuffer(1, ac.sampleRate * sec, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return b; }
 function audioInit() {
+  if(nfOS.hidden || nfOS.waiting)return;
   if (ac) { ac.resume(); return; }
   const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
   ac = new AC(); master = ac.createGain(); master.gain.value = muted ? 0 : .5; master.connect(ac.destination);
@@ -6582,7 +6642,7 @@ const nfRadio = (() => {
     }
   }
   function tick() {
-    if (!enabled || !playable() || state !== 'play' || paused || muted || document.hidden ||
+    if (!enabled || !playable() || state !== 'play' || paused || muted || document.hidden || nfOS.hidden || nfOS.waiting ||
         !ac || ac.state !== 'running' || !level()) return stop();
     if (!bus) open();
     const now = ac.currentTime;
@@ -6637,7 +6697,7 @@ function sfxBlip(k) { if (!ac) return; const t = ac.currentTime, o = ac.createOs
 function burst(len, from, gain) { if (!ac) return; const t = ac.currentTime, s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = noise(len); f.type = 'lowpass'; f.frequency.setValueAtTime(from, t); f.frequency.exponentialRampToValueAtTime(60, t + len * .9); g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(.001, t + len); s.connect(f); f.connect(g); g.connect(master); s.start(t); }
 const sfxCrash = () => burst(1.2, 3000, .9), sfxThud = () => burst(.35, 900, .6);
 const muteBtn = $('mute'), viewBtn = $('view');
-function toggleAscii() { if (DEMO) return; ascii = !ascii; drawn = false; viewBtn.textContent = 'view: ' + (ascii ? 'ascii' : '3d'); try { localStorage.setItem('nf_ascii', ascii ? '1' : '0'); } catch (e) {} }
+function toggleAscii() { if (DEMO) return; ascii = !ascii; drawn = false; viewBtn.textContent = (nfOS.enabled && nfPolish?'widok: ':'view: ') + (ascii ? 'ascii' : '3d'); try { localStorage.setItem('nf_ascii', ascii ? '1' : '0'); } catch (e) {} }
 viewBtn.textContent = 'view: ' + (ascii ? 'ascii' : '3d'); viewBtn.onclick = () => { toggleAscii(); viewBtn.blur(); };
 const nfPanes=['flight','city','places','log'];
 function nfShowPane(id){
@@ -6656,6 +6716,7 @@ function nfShowPane(id){
 }
 for(const pane of nfPanes)$('nfTab'+pane).onclick=()=>{nfShowPane(pane);nfAssetsMenu();};
 function togglePause() {
+  if(nfOS.hidden || nfOS.waiting)return;
   if(nfNY)return nfNYToggle();
   if (arrival) landCamera();
   if (nfPhoto.on) return nfEndPhoto();
@@ -6696,13 +6757,13 @@ $('nfOpsOpen').onclick = nfOpsChoose;
 $('nfEventGo').onclick = nfEventVisit;
 for (const [type, op] of Object.entries(nfOpsTypes)) $(op.id).onclick = () => nfOpsStart(type);
 $('nfOpsCancel').onclick = () => { if (job?.nfOps) { nfOpsEnd('MISSION CANCELED'); togglePause(); } };
-function toggleMute() { muted = !muted; muteBtn.textContent = 'sound: ' + (muted ? 'off' : 'on'); if (ac) master.gain.setTargetAtTime(muted ? 0 : .5, ac.currentTime, .05); nfRadio.tick(); if (paused) nfRadio.menu(); }
+function toggleMute() { muted = !muted; muteBtn.textContent = nfOS.enabled && nfPolish ? 'dźwięk: '+(muted?'wył.':'wł.') : 'sound: ' + (muted ? 'off' : 'on'); if (ac) master.gain.setTargetAtTime(muted ? 0 : .5, ac.currentTime, .05); nfRadio.tick(); if (paused) nfRadio.menu(); }
 muteBtn.onclick = () => { toggleMute(); muteBtn.blur(); };
 
 /* ================= input ================= */
 const STEER = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']), HELD = new Set([...STEER, 'Space', 'ShiftLeft', 'ShiftRight', 'KeyC']);
 addEventListener('keydown', e => {
-  if (e.ctrlKey || e.metaKey || e.altKey || DEMO || nfLine.open) return;
+  if (e.ctrlKey || e.metaKey || e.altKey || DEMO || nfLine.open || nfOS.hidden || nfOS.waiting) return;
   if(nfNY)return nfNYKey(e);
   if (e.code==='KeyG' && !e.repeat && state==='play' && mode==='roam') return nfOpenLine();
   if (nfFleetPanel.open) return;
@@ -6742,6 +6803,7 @@ addEventListener('keydown', e => {
 });
 addEventListener('keyup', e => { nfPhoto.keys.delete(e.code); input.keys.delete(e.code); });
 function pauseOnBlur() {
+  if(nfOS.hidden || nfOS.waiting)return;
   nfPhoto.keys.clear(); nfPhoto.drag = null;
   clearInput();
   if (state === 'play' && !paused) togglePause();
@@ -6824,7 +6886,7 @@ $('manualBtn').onclick = () => { $('title').classList.add('off'); $('manual').cl
    running errands in another mode or a diversion on the Blue Line. */
 let nfPolish=false;
 try { nfPolish=localStorage.getItem('dk-lang')==='pl'; } catch {}
-if(QS.get('story')==='newyear' && ['pl','en'].includes(QS.get('lang'))) nfPolish=QS.get('lang')==='pl';
+if((nfOS.enabled || QS.get('story')==='newyear') && ['pl','en'].includes(QS.get('lang'))) nfPolish=QS.get('lang')==='pl';
 const nfText=(en,pl)=>nfPolish?pl:en;
 const nfSignal={
   stage:0, played:false, active:false, intro:false,
@@ -7396,7 +7458,7 @@ nfLine.addEventListener('keydown',e=>{if(e.code==='KeyG')nfDismissLine(false);e.
 
 function seasonLabels() {
   for (const id of ['winterMenu','winterPause']) {
-    $(id).textContent='❄ Winter '+(nfWinter?'on':'off');
+    $(id).textContent=nfOS.enabled && nfPolish?'❄ Zima '+(nfWinter?'wł.':'wył.'):'❄ Winter '+(nfWinter?'on':'off');
     $(id).setAttribute('aria-pressed',String(nfWinter));
   }
 }
@@ -7759,7 +7821,7 @@ function landCamera() {
   toast(input.touch ? 'FREE ROAM · TAP PAUSE FOR THE CITY MAP' : 'W/S THROTTLE · A/D TURN · P CITY MENU');
 }
 function approach(now,dt) {
-  arrivalTime ??= now;
+  arrivalTime ??= now-(1-arrival)*2100;
   const u = Math.min(1, (now-arrivalTime)/2100);
   arrival = 1-u;
   time += dt;
@@ -7768,6 +7830,112 @@ function approach(now,dt) {
   S.z = origin.z-(marketArrival||signatureArrival?15*arrival*arrival:58*arrival+72*arrival*arrival);
   if (!arrival) landCamera();
 }
+/* ---------- Optional same-origin desktop window ----------
+   Pause the frame scheduler itself. A covered context must not tick the two
+   arcade cabinets, drift through an approach, or run audio independently. */
+function nfOSArchive(){
+  $('archBtn').textContent=nfText('Archive ','Archiwum ')+archive.size+'/'+CARDS.length;
+  $('rushDesc').textContent=best.rush ?
+    nfText('90 s · Best ','90 s · Rekord ')+best.rush.toLocaleString(nfPolish?'pl-PL':'en-US') :
+    nfText('90 seconds. Double points in the center.','90 sekund. Środek bramki daje 2× punkty.');
+}
+function nfOSLabels(){
+  const t=nfText;
+  if(document.documentElement)document.documentElement.lang=nfPolish?'pl':'en';
+  $('nfOSPlay').textContent=t('Resume game','Wznów grę');
+  $('nfModeLabel').textContent=t('SELECT FLIGHT MODE','WYBIERZ TRYB LOTU');
+  $('nfArcadeLine').textContent=t('Collect shards. Avoid collisions.','Zbieraj odłamki. Unikaj zderzeń.');
+  $('nfRoamLine').textContent=t('Fly, drive and walk around the city.','Lataj, jeźdź i zwiedzaj miasto pieszo.');
+  $('manualBtn').textContent=t('Manual','Instrukcja');
+  $('pause').textContent=t('Pause','Pauza');
+  $('resume').textContent=t('RESUME','WZNÓW');
+  $('restart').textContent=t('RESTART','OD NOWA');
+  $('quit').textContent=t('MAIN MENU','MENU');
+  $('nfOpsOpen').textContent=t('MISSIONS','MISJE');
+  $('nfTabflight').textContent=t('Flight','Lot');
+  $('nfTabcity').textContent=t('City','Miasto');
+  $('nfTabplaces').textContent=t('Places','Miejsca');
+  $('nfTablog').textContent=t('Journal','Dziennik');
+  viewBtn.textContent=t('view: ','widok: ')+(ascii?'ascii':'3d');
+  muteBtn.textContent=t('sound: '+(muted?'off':'on'),'dźwięk: '+(muted?'wył.':'wł.'));
+  nfOSArchive();nfNYMenuLabels();seasonLabels();
+}
+function nfFrame(){
+  if(nfOS.hidden || nfOS.frame!==null)return;
+  nfOS.frame=requestAnimationFrame(loop);
+}
+function nfOSAudioResume(){
+  if(!nfOS.sound || !ac)return;
+  nfOS.sound=false;
+  master.gain.setTargetAtTime(muted?0:.5,ac.currentTime,.025);
+  ac.resume()?.catch?.(()=>{});
+}
+function nfOSLanguage(){
+  if(!nfOS.langChanged || nfOS.hidden || nfOS.waiting)return;
+  nfOS.langChanged=false;
+  if(nfNY)nfNYPanel();
+  if(nfLine.open)nfRenderLine();
+  if(nfEcho.open)nfEchoUi();
+  if(paused && $('pausePanel').dataset.pane==='city'){nfDayPanel();nfNYCard();}
+}
+function nfOSHide(){
+  if(nfOS.hidden)return;
+  nfOS.hidden=true;
+  document.body.classList.add('nfSuspended');
+  if(nfOS.frame!==null && typeof cancelAnimationFrame==='function'){
+    cancelAnimationFrame(nfOS.frame);nfOS.frame=null;
+  }
+  clearInput();nfPhoto.keys.clear();nfPhoto.drag=null;
+  if(nfNY){nfNY.drag=null;nfNY.held=nfNY.steer=0;}
+  if(arrival)arrivalTime=undefined;
+  const minigame=nfCabinet.open||nfEcho.open;
+  const active=state==='play'&&!paused&&!(nfNY&&['intro','done'].includes(nfNY.phase));
+  if(!nfOS.waiting && (active||minigame)){
+    nfOS.wasPaused=paused;
+    nfOS.waiting=true;paused=true;
+    nfOS.locked=document.pointerLockElement===cv;
+    if(nfOS.locked)document.exitPointerLock();
+  }
+  if(ac && !nfOS.sound && ac.state==='running'){
+    nfOS.sound=true;
+    master.gain.setValueAtTime(0,ac.currentTime);
+    ac.suspend?.()?.catch?.(()=>{});
+  }
+}
+function nfOSShow(){
+  if(!nfOS.hidden)return;
+  nfOS.hidden=false;prev=0;drawn=false;
+  document.body.classList.remove('nfSuspended');
+  if(nfOS.waiting){
+    const dialog=$('nfOSResume');
+    if(!dialog.open)dialog.showModal();
+  } else {nfOSLanguage();nfOSAudioResume();}
+  nfFrame();
+}
+if(nfOS.enabled){
+  nfOSLabels();
+  const cover=$('nfOSResume');
+  cover.addEventListener('cancel',e=>e.preventDefault());
+  cover.addEventListener('keydown',e=>{if(e.repeat)e.preventDefault();e.stopPropagation();});
+  $('nfOSPlay').onclick=()=>{
+    if(nfOS.hidden || !nfOS.waiting)return;
+    cover.close();clearInput();prev=0;
+    paused=nfOS.wasPaused;nfOS.waiting=false;
+    if(nfOS.locked && onFoot && !input.touch)lockMouse();
+    nfOSLanguage();nfOSAudioResume();nfFrame();
+  };
+  addEventListener('message',e=>{
+    if(!window.parent || window.parent===window || e.source!==window.parent ||
+       e.origin!==location.origin || e.data?.type!=='dk-visible' || typeof e.data.visible!=='boolean')return;
+    if(e.data.visible)nfOSShow();else nfOSHide();
+  });
+  addEventListener('storage',e=>{
+    if(e.key!=='dk-lang')return;
+    nfPolish=e.newValue==='pl';nfOS.langChanged=true;
+    nfOSLabels();nfOSLanguage();
+  });
+}
+
 if(!DEMO && QS.get('story')==='newyear')nfNYOpen(true);
 else if(!DEMO && QS.get('story')==='0203')nfProjectLaunch();
 else if(!DEMO && QS.get('story')==='silent')nfStoryLaunch(true);
@@ -7778,6 +7946,7 @@ else if (!DEMO && QS.get('entry') === 'city') {
   if (!lite) { arrival=1; hud.classList.remove('on'); }
   else landCamera();
   function takeControl(e) {
+    if(nfOS.hidden || nfOS.waiting)return;
     if (e.type==='keydown' && (e.ctrlKey || e.metaKey || e.altKey || e.key==='Tab')) return;
     if (arrival) landCamera();
     viewingSignature = false;
@@ -7787,26 +7956,32 @@ else if (!DEMO && QS.get('entry') === 'city') {
   addEventListener('keydown',takeControl,true); addEventListener('pointerdown',takeControl,true);
 }
 function loop(now) {
+  nfOS.frame=null;
+  if(nfOS.hidden)return;
+  if(nfOS.waiting){
+    if(!drawn && !document.hidden){draw();drawn=true;}
+    return;
+  }
   const elapsed = (now - (prev || now)) / 1000, dt = Math.min(.05, elapsed); prev = now;
   padRead();
-  if (nfCabinet.open) { if (!document.hidden) nfOrbitTick(dt); requestAnimationFrame(loop); return; }
-  if (nfEcho.open) { if (!document.hidden) nfEchoTick(dt); requestAnimationFrame(loop); return; }
+  if (nfCabinet.open) { if (!document.hidden) nfOrbitTick(dt); nfFrame(); return; }
+  if (nfEcho.open) { if (!document.hidden) nfEchoTick(dt); nfFrame(); return; }
   if (!document.hidden && nfPhoto.on) nfMoveLens(dt);
   else if (!document.hidden && paused && !drawn) {draw();drawn=true;}
   if (!document.hidden && !paused && !(still && state !== 'play' && drawn)) {
     if (arrival) approach(now,dt);
     // Keep Rush on the clock at low frame rates, with short steps for accurate steering.
     else if (mode === 'rush' && state === 'play') {
-      if (elapsed > 1) { togglePause(); requestAnimationFrame(loop); return; }
+      if (elapsed > 1) { togglePause(); nfFrame(); return; }
       let left = elapsed;
       while (left > 0 && state === 'play') { const part = Math.min(left, 1/60); step(part); left -= part; }
     } else step(dt);
     draw(); drawn = true;
     if (dt > .024) { if (++slow > 90 && scale > .5) { scale = Math.max(.5, scale * .8); slow = 0; } } else slow = Math.max(0, slow - 1);   // drop resolution on slow machines
   }
-  requestAnimationFrame(loop);
+  nfFrame();
 }
-requestAnimationFrame(loop);
+nfFrame();
 })();
 </script>
 </body>

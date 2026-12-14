@@ -139,6 +139,14 @@ if (new URLSearchParams(location.search).get('embed') === 'os') {
     try { return parent.location.origin === location.origin ? parent : null; }
     catch { return null; }
   }
+  // Keyboard events do not bubble out of an iframe.
+  if (embedded) addEventListener('keydown', e => {
+    if (e.defaultPrevented || e.isComposing || e.altKey || e.shiftKey || !(e.ctrlKey || e.metaKey)) return;
+    if ((e.code === 'KeyK' || e.key?.toLowerCase() === 'k') && desktop()?.DKLauncher?.open()) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  }, true);
   function navigate(url) {
     if (!embedded || window === top) { location.href = url; return; }
     // Resolve relative project URLs from /terminal/, before changing the browsing context.

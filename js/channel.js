@@ -6,7 +6,9 @@
   notice.querySelector('button').onclick = close;
   notice.querySelector('a').addEventListener('click', close);
   document.addEventListener('keydown', e => {
-    if (e.key === 'Escape' && !e.defaultPrevented && !document.querySelector?.('dialog[open]')) close();
+    if (e.key === 'Escape' && !notice.hidden && !e.defaultPrevented && !document.querySelector?.('dialog[open]:not(#dk-os),.city-open')) {
+      e.preventDefault?.();close();
+    }
   });
   function check() {
     clearTimeout(timer);

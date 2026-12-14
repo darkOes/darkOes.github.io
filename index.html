@@ -27,10 +27,15 @@
 <link rel="stylesheet" href="css/site.css?v=nc3">
 <link rel="stylesheet" href="css/ghost-demo.css?v=nc3">
 <link rel="stylesheet" href="css/guide.css?v=nc6">
-<link rel="stylesheet" href="css/city.css?v=nc6">
+<link rel="stylesheet" href="css/city.css?v=nc7">
 <link rel="stylesheet" href="css/skyline-fm.css?v=nc6">
 <link rel="stylesheet" href="css/advent.css?v=nc6">
-<link rel="stylesheet" href="css/desktop.css?v=nc6">
+<link rel="stylesheet" href="css/desktop.css?v=nc7">
+<link rel="stylesheet" href="css/system.css?v=nc7">
+<link rel="stylesheet" href="css/control-center.css?v=nc7">
+<link rel="stylesheet" href="css/system-ghost.css?v=nc7">
+<link rel="stylesheet" href="css/launcher.css?v=nc7">
+<link rel="stylesheet" href="css/lock.css?v=nc7">
 <script>
   const preference = key => {
     const value = new URLSearchParams(location.search).get(key);
@@ -81,6 +86,7 @@
     <div class="role">AI ENGINEER <b>//</b> NETRUNNER</div>
     <p class="intro" data-pl="Trenuję modele językowe od podstaw, tworzę narzędzia bezpieczeństwa i buduję światy 3D w przeglądarce.">I train language models from scratch, build security tools and create 3D worlds for the web.</p>
     <div class="cta">
+      <button id="desk-projects" class="btn fill" type="button" hidden><span data-pl="PROJEKTY">PROJECTS</span> <span aria-hidden="true">↗</span></button>
       <a class="btn fill" id="enter-city" href="night-flight/?entry=city">ENTER CITY <span aria-hidden="true">»</span></a>
       <button type="button" class="btn" id="run-ghost" aria-haspopup="dialog" hidden><span class="play" aria-hidden="true"></span><span data-pl="URUCHOM GHOST">RUN GHOST</span></button>
       <noscript><a class="btn fill" href="ghost/">GHOST ↗</a></noscript>
@@ -368,19 +374,23 @@
 </aside>
 <dialog id="dk-os" aria-label="darkOes desktop" data-label="Pulpit darkOes"></dialog>
 <script src="js/core.js?v=nc3"></script>
-<script src="js/hero.js?v=nc6"></script>
+<script src="js/hero.js?v=nc7"></script>
 <script src="js/dividers.js"></script>
 <script src="js/card-ascii.js"></script>
 <script src="js/portrait-data.js"></script>
 <script src="js/portrait.js"></script>
 <script src="js/cards.js"></script>
-<script src="js/guide-chat.js?v=nc6"></script>
-<script src="js/companion.js?v=nc6"></script>
-<script src="js/channel.js?v=nc6"></script>
+<script src="js/guide-chat.js?v=nc7"></script>
+<script src="js/companion.js?v=nc7"></script>
+<script src="js/channel.js?v=nc7"></script>
 <script src="js/ghost-demo.js?v=nc3"></script>
 <script src="js/advent.js?v=nc6"></script>
-<script src="js/skyline-fm.js?v=nc6"></script>
-<script src="js/windows.js?v=nc6"></script>
-<script src="js/desktop.js?v=nc6"></script>
+<script src="js/skyline-fm.js?v=nc7"></script>
+<script src="js/windows.js?v=nc7"></script>
+<script src="js/control-center.js?v=nc7"></script>
+<script src="js/desktop.js?v=nc7"></script>
+<script src="js/launcher.js?v=nc7"></script>
+<script src="js/lock.js?v=nc7"></script>
+<script src="js/system-ghost.js?v=nc7"></script>
 </body>
 </html>

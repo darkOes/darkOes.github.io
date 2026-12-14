@@ -94,11 +94,14 @@
     const origin=city.getBoundingClientRect();
     if(!origin.width||!origin.height)return;
     const W=origin.width,H=origin.height,rooms=view.windows();
+    const desktop=document.body.classList.contains('os-live') && !view.expanded;
     const old=document.activeElement?.dataset.skyId;
     layer.replaceChildren();catalogue.hidden=!view.expanded;
     const blocks=[];
     const metric=name=>parseFloat(city.style.getPropertyValue(name))||0;
-    for(const el of document.querySelectorAll('#sky-ads b,#sky-map b,#moon-link,#tree-link,#sky-settings,#sky-stories,#sky-close,.hero .flight-link,.hero .wrap>*')){
+    let occupied='#sky-ads b,#sky-map b,#moon-link,#tree-link,#sky-settings,#sky-stories,#sky-close,.hero .flight-link,.hero .wrap>*';
+    if(desktop)occupied+=',#dk-os .os-dock,#dk-os .os-top,.hero > .os-panorama,.hero > .os-portfolio';
+    for(const el of document.querySelectorAll(occupied)){
       if(el.closest('[inert]')||!el.getClientRects().length)continue;
       const r=el.getBoundingClientRect();
       const moves=el.matches('#sky-ads b,#sky-map b,#tree-link');
@@ -133,15 +136,18 @@
     sites.forEach(([nx,ny],index)=>{
       if(!window.DKAdvent)return;
       const ideal=view.point(nx,ny);
-      let best,score=Infinity;
-      for(let x=.06;x<.99;x+=.025)for(let y=.43;y<.98;y+=.03){
-        const p=view.point(x,y);
-        if(!free(p,18))continue;
-        const d=(p.x-ideal.x)**2+(p.y-ideal.y)**2;
-        if(d<score){best=p;score=d;}
+      let best,score=Infinity,size=36;
+      for(const radius of desktop?[18,15]:[18]){
+        for(let x=.06;x<.99;x+=.025)for(let y=.43;y<.98;y+=.03){
+          const p=view.point(x,y);
+          if(!free(p,radius))continue;
+          const d=(p.x-ideal.x)**2+(p.y-ideal.y)**2;
+          if(d<score){best=p;score=d;}
+        }
+        if(best){size=radius*2;break;}
       }
       if(!best)return;
-      const b=pin('gift'+index,best,t('Hidden gift ','Ukryty prezent ')+(index+1),'lit-gift',()=>window.DKAdvent.gift(index));
+      const b=pin('gift'+index,best,t('Hidden gift ','Ukryty prezent ')+(index+1),'lit-gift',()=>window.DKAdvent.gift(index),size);
       b.dataset.gift=index;b.style.color=giftNames[index];
       b.insertAdjacentHTML('afterbegin','<svg aria-hidden="true" viewBox="0 0 18 18"><path fill="currentColor" d="M1 6h16v4H1zM2 11h14v6H2zM4 2h3v2H4zM7 4h4v2H7zM11 2h3v2h-3z"/><path stroke="#27162c" stroke-width="2" d="M9 6v11"/></svg>');
     });

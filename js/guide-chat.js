@@ -275,11 +275,15 @@
       'O północy zgasła gwiazda na choince. Brakuje trzech nut. Poszukaj ich w metrze, porcie i Studio 808, żeby rozświetlić Winter Square.');
   }
   let at = -1, frame;
-  function locate() {
+  function locate(stop) {
     frame = null;
     const bottom = scrollY + innerHeight >= document.documentElement.scrollHeight - 2;
     let index = 0;
-    for (let i = 1; i < sections.length; i++) {
+    if(document.body?.classList?.contains('os-live')){
+      const area={files:'projects',lab:'playground-ai',flight:'projects',ghost:'top',contact:'contact',terminal:'jack',about:'about'};
+      const key=area[window.DKOS?.active]||area[window.DKOS?.space]||'top';
+      index=Number.isInteger(stop)&&stop>=0&&stop<sections.length?stop:Math.max(0,sections.findIndex(s=>s.id===key));
+    }else for (let i = 1; i < sections.length; i++) {
       if (bottom || sections[i].getBoundingClientRect().top <= Math.max(75, innerHeight * 0.26)) index = i;
     }
     if (at === index) return;
@@ -294,7 +298,7 @@
     next.textContent = at === sections.length - 1 ? t('Finish', 'Zakończ') : t('Next →', 'Dalej →');
   }
   function schedule() {
-    if (!frame) frame = requestAnimationFrame(locate);
+    if (!frame) frame = requestAnimationFrame(()=>locate());
   }
   function showTour(enabled) {
     if (enabled) stop();
@@ -307,9 +311,13 @@
     if (!enabled) log.scrollTop = log.scrollHeight;
   }
   mode.onclick = () => showTour(tour.hidden);
-  prev.onclick = () => sections[at - 1]?.scrollIntoView();
+  function goToStop(index){
+    if(document.body?.classList?.contains('os-live'))locate(index);
+    else sections[index]?.scrollIntoView();
+  }
+  prev.onclick = () => goToStop(at-1);
   next.onclick = () => {
-    if (at + 1 < sections.length) sections[at + 1].scrollIntoView();
+    if (at + 1 < sections.length) goToStop(at+1);
     else { showTour(false); mode.focus(); }
   };
 

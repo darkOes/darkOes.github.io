@@ -1,0 +1,105 @@
+/* GHOST sits outside desktop windows so the rim remains draggable. */
+#sys-ghost{
+  --sg-mint:#8cffd1;--sg-gold:#ffe98c;--sg-ink:#e7f2ff;--sg-line:#3c576a;
+  position:fixed;inset:0;pointer-events:none;z-index:145;
+  color:var(--sg-ink);font:13px/1.45 'JetBrains Mono',Consolas,monospace;
+}
+body:not(.os-live) #sys-ghost,body.city-open #sys-ghost,
+body:has(dialog[open]:not(#dk-os),#dk-lock[open],#gw.on) #sys-ghost{display:none}
+#sys-ghost button{color:inherit;border:0;padding:0;background:none;font:inherit;touch-action:manipulation}
+#sys-ghost button:focus-visible{outline:2px solid var(--sg-gold);outline-offset:1px}
+#sys-ghost #sg-agent{
+  position:absolute;display:grid;place-items:end center;width:53px;height:53px;pointer-events:auto;
+  border-radius:12px;padding-bottom:2px;isolation:isolate;
+}
+#sg-agent::before{
+  content:'';position:absolute;inset:4px 0 -3px;
+  background:radial-gradient(ellipse at 50% 58%,#06131fe8 5%,#06131fb3 48%,transparent 75%);z-index:-1
+}
+#sg-agent::after{
+  content:'';position:absolute;bottom:-2px;left:15%;width:70%;height:2px;
+  background:var(--sg-mint);box-shadow:0 0 6px var(--sg-mint);opacity:.65;
+}
+#sg-agent .sg-form{
+  position:relative;display:block;white-space:pre;text-align:left;color:var(--sg-mint);
+  font:bold 11px/.91 Consolas,'Courier New',monospace;letter-spacing:0;
+  text-shadow:0 0 3px #001017,0 1px 2px #001017,0 0 7px #65ffcc94;
+  animation:sg-float 3.2s ease-in-out infinite;
+}
+#sg-agent:is(:hover,:focus-visible,[aria-expanded=true]) .sg-form{color:white;filter:drop-shadow(0 0 5px #84ffdb)}
+#sg-eyes{display:inline-block;color:var(--sg-gold);animation:sg-blink 4.7s ease-in-out infinite}
+#sg-mouth{font-style:normal}
+#sg-dot{
+  position:absolute;right:1px;top:3px;border:1px solid #380f28;
+  background:#ff8cae;width:9px;height:9px;border-radius:50%;box-shadow:0 0 7px #ff548cb8;
+}
+#sys-ghost.sg-walk #sg-agent{animation:sg-stroll 18s linear infinite}
+#sys-ghost.sg-walk .sg-feet{display:inline-block;animation:sg-step .6s steps(2) infinite}
+#sys-ghost.sg-walk #sg-agent:is(:hover,:focus-visible,[aria-expanded=true]),
+#sys-ghost[data-mode=news] #sg-agent,#sys-ghost[data-mode=news] .sg-feet{animation-play-state:paused}
+#sys-ghost[data-mode=music] .sg-form{animation:sg-beat 1.15s ease-in-out infinite;color:#ffb6e0}
+#sys-ghost[data-mode=read] .sg-form{color:#92d8ff}
+#sys-ghost[data-mode=sleep] .sg-form{color:#cad2ff;transform-origin:bottom;animation:sg-breathe 4.4s ease-in-out infinite}
+#sys-ghost[data-mode=sleep] #sg-eyes{color:#e1e6ff;animation:none}
+#sg-agent .sg-zzz{display:none}
+#sys-ghost[data-mode=sleep] .sg-zzz{
+  display:block;position:absolute;right:-5px;top:0;color:white;font-size:10px;font-weight:bold;
+  animation:sg-doze 4.4s ease-out infinite;text-shadow:0 0 4px #0f1030;
+}
+body:has(#top.winter) .sg-form::before{
+  content:'';position:absolute;top:-.88em;left:.37em;width:3.34em;height:1.55em;transform:rotate(-8deg);
+  background:linear-gradient(to bottom,#ff5a65 0 46%,#ee3256 46% 75%,#fff5dd 75%);
+  clip-path:polygon(0 100%,0 74%,10% 74%,42% 0,72% 0,98% 43%,68% 28%,89% 74%,100% 74%,100% 100%);
+}
+body:has(#top.winter) .sg-form::after{
+  content:'';position:absolute;top:-.65em;left:3.35em;width:.6em;height:.6em;
+  background:#fff5dd;border-radius:50%;box-shadow:0 0 .45em #ffece0a6;
+}
+#sys-ghost.sg-compact #sg-agent{width:37px;height:35px}
+#sys-ghost.sg-compact #sg-agent .sg-form{font-size:7px;animation:none}
+#sys-ghost.sg-compact #sg-dot{height:6px;width:6px;right:0;top:0}
+#sys-ghost.sg-compact #sg-agent::after{bottom:0}
+@keyframes sg-stroll{
+  0%,8%,100%{transform:translateX(0)}
+  43%,61%{transform:translateX(var(--sg-distance,0px))}
+}
+@keyframes sg-step{50%{transform:translateX(1px) scaleY(.78)}}
+@keyframes sg-blink{0%,91%,98%,100%{transform:scaleY(1)}94%{transform:scaleY(.08)}}
+@keyframes sg-float{50%{transform:translateY(-2px)}}
+@keyframes sg-beat{25%{transform:rotate(-6deg) translateY(-2px)}75%{transform:rotate(6deg) translateY(-2px)}}
+@keyframes sg-breathe{0%,100%{transform:scaleY(.7)}50%{transform:scaleY(.84)}}
+@keyframes sg-doze{from{transform:translate(-3px,3px);opacity:0}25%,65%{opacity:1}to{transform:translate(5px,-6px);opacity:0}}
+#sg-menu,#sg-note{
+  position:absolute;padding:10px 12px;border:1px solid var(--sg-line);border-radius:11px;
+  background:#07111ef7;color:var(--sg-ink);box-shadow:0 14px 36px #01061388;
+}
+#sg-note{
+  max-width:min(242px,calc(100vw - 20px));font-size:12px;line-height:1.5;border-left:2px solid var(--sg-mint);
+  overflow-wrap:anywhere;animation:sg-appear .16s ease-out;
+}
+#sg-note::before{content:'GHOST  /  ';color:var(--sg-mint);font-weight:bold;white-space:pre}
+#sg-menu{
+  pointer-events:auto;width:min(264px,calc(100vw - 16px));max-height:calc(100dvh - 16px);overflow:auto;
+  overscroll-behavior:contain;border-top:2px solid var(--sg-mint);animation:sg-appear .13s ease-out;
+}
+#sg-menu .sg-title{display:flex;align-items:center;gap:9px}
+#sg-menu strong{color:var(--sg-mint);letter-spacing:1px}
+#sg-state{font-size:11px;color:#a6bfe0}
+#sg-menu #sg-close{width:32px;height:32px;margin-left:auto;border-radius:5px;font-size:21px;line-height:1}
+#sg-context{font-size:12px;margin:4px 0 12px;line-height:1.5;color:#d6e5f4}
+#sg-menu .sg-actions{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+#sg-menu .sg-actions button{
+  display:flex;align-items:center;gap:6px;min-height:36px;border-radius:6px;
+  padding:4px 7px;font-size:12px;background:#102234;text-align:left;
+}
+#sg-menu .sg-actions i{font-style:normal;color:var(--sg-mint);font-size:11px;text-align:center;min-width:16px}
+#sg-menu .sg-actions button:is([aria-pressed=true],[data-action=hide]){color:#bccde1}
+#sg-menu .sg-actions button:is(:hover,:focus-visible),#sg-menu #sg-close:hover{background:#1b3c4b;color:white}
+@keyframes sg-appear{from{transform:translateY(3px);opacity:0}to{opacity:1}}
+@media(max-width:680px),(pointer:coarse){
+  #sys-ghost #sg-agent{width:44px;height:44px}
+  #sg-agent .sg-form{font-size:9px}
+  #sg-menu .sg-actions button{min-height:42px}
+}
+html.lite #sys-ghost *{animation:none!important}
+@media(prefers-reduced-motion:reduce){#sys-ghost *{animation:none!important}}
