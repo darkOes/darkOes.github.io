@@ -129,3 +129,149 @@
   #gwO{height:clamp(72px,23dvh,128px)}
   #gwProfile{padding-block:0}
 }
+
+/* GHOST 3.0 • the visitor shares the chat sprite and the city's season. */
+#gh-links{display:flex;justify-content:space-between;gap:4px;padding:4px 11px;background:#0b1821;border-bottom:1px solid #203448}
+#gh-links button{border:0;background:none;color:#98fbe4;padding:6px 2px;font-size:12px}
+#gh-links #gh-hide{color:#bed1da}
+#gh-links button:hover,#gh-links #gh-hide:hover{color:var(--y)}
+#gwP:has(#gwMode[aria-expanded=true]) #gh-links,#gw[data-companion=hidden] #gwB .gw-sprite{display:none}
+#gw[data-companion=hidden] #gwB::before{content:'>_';font-weight:bold}
+.gw-sprite{position:relative}
+body:has(#top.winter) .gw-sprite::before{
+  content:'';position:absolute;top:-.88em;left:.37em;width:3.34em;height:1.55em;transform:rotate(-8deg);
+  background:linear-gradient(to bottom,#ff5a65 0 46%,#ee3256 46% 75%,#fff5dd 75%);
+  clip-path:polygon(0 100%,0 74%,10% 74%,42% 0,72% 0,98% 43%,68% 28%,89% 74%,100% 74%,100% 100%);
+}
+body:has(#top.winter) .gw-sprite::after{
+  content:'';position:absolute;top:-.65em;left:3.35em;width:.6em;height:.6em;background:#fff5dd;
+  border-radius:50%;box-shadow:0 0 .45em #ffece0a6;
+}
+#gh-buddy{
+  --perch:69vh;--ink:#72ffb2;display:grid;place-items:center;position:fixed;top:var(--perch);
+  right:clamp(2px,calc(50vw - 600px),32px);width:52px;height:68px;z-index:16;
+  border:0;background:none;padding:0;isolation:isolate;transition:top 1.8s cubic-bezier(.33,.04,.32,1);
+}
+#gh-buddy[data-mood=cheerful]{--ink:#fff390}
+#gh-buddy[data-mood=surprised]{--ink:#fab1ff}
+#gh-buddy[data-mood=worried]{--ink:#ff84a9}
+#gh-buddy[data-mood=focused]{--ink:#70e1ff}
+#gh-buddy[data-mood=asleep]{--ink:#adb7ff}
+#gh-buddy .gw-sprite,#gh-host .gw-sprite{
+  color:var(--ink,#87ffcd);display:inline-block;text-align:left;white-space:pre;font:bold 11px/.95 Consolas,monospace;
+  text-shadow:0 1px 3px #000,0 -1px 3px #000,0 0 9px color-mix(in srgb,currentColor 60%,transparent);
+  animation:gh-drift 6.8s ease-in-out infinite;
+}
+#gh-buddy .gw-sprite i,#gh-host .gw-sprite i{font-style:normal}
+#gh-buddy .gw-sprite b,#gh-host .gw-sprite b{display:inline-block;color:var(--y);animation:gw-blink 4.5s infinite}
+#gh-buddy::after,#gh-host::after{
+  content:'';position:absolute;bottom:2px;left:12%;width:76%;height:4px;border-radius:50%;
+  background:var(--ink,#87ffcd);opacity:.28;filter:blur(2px);
+}
+@keyframes gh-drift{0%,100%{transform:translate(0,2px)}37%{transform:translate(-3px,-6px) rotate(-4deg)}75%{transform:translate(1px,-1px) rotate(3deg)}}
+#gh-buddy .gh-line{
+  visibility:hidden;opacity:0;pointer-events:none;position:absolute;bottom:65%;right:100%;width:230px;
+  padding:10px 13px;color:#e4edf5;text-align:left;background:#06101af7;border:1px solid #354658;
+  border-right:2px solid var(--ink);font-size:12px;line-height:1.5;box-shadow:0 6px 20px #0006;transition:opacity .15s;
+}
+#gh-buddy:not(.muted):is(:hover,:focus-visible) .gh-line{visibility:visible;opacity:1}
+#gh-buddy:is(:hover,:focus-visible) .gw-sprite{animation-play-state:paused}
+body:has(#gw.on,#lost-channel:not([hidden]),dialog[open],#nav-links.open) #gh-buddy{visibility:hidden}
+@media(max-width:1239px){#gh-buddy{width:3.6vw;right:1px}#gh-buddy .gw-sprite{font-size:9px}}
+@media(max-width:1060px),(max-height:460px){#gh-buddy{display:none}}
+@media(max-width:355px){#gh-links{padding:3px 7px}#gh-links button{font-size:11px}}
+
+/* Apartment 03. All furniture remains operable as ordinary buttons. */
+html:has(#gh-flat[open]){overflow:hidden}
+#gh-flat{
+  --jade:#84ffcb;--dim:#a8beca;--rim:#293f4f;
+  margin:auto;width:min(648px,calc(100vw - 24px));max-width:none;max-height:calc(100dvh - 24px);
+  padding:0;border:1px solid #426d72;border-top:2px solid var(--jade);color:#e1edf7;
+  background:#080f17;box-shadow:0 18px 80px #000c;overscroll-behavior:contain;
+  font:14px/1.45 'JetBrains Mono','Fira Code',Consolas,'Courier New',monospace;
+}
+#gh-flat::backdrop{background:#010710d9}
+#gh-flat button{border:1px solid var(--rim);background:#0b1a24;padding:7px 12px;color:#d9ecf4;min-height:36px;font-size:13px}
+#gh-flat button:focus-visible,#gh-flat a:focus-visible{outline:2px solid var(--y);outline-offset:1px}
+#gh-flat button:hover{border-color:var(--jade);color:var(--jade)}
+#gh-flat .gh-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 13px 8px 18px}
+#gh-name{color:var(--jade);font:inherit;font-weight:bold;margin:0;letter-spacing:1.4px}
+#gh-name small{font-size:12px;color:#b1ccdf;letter-spacing:.5px}
+#gh-flat #gh-close{font-size:23px;line-height:1;width:36px;min-height:36px;padding:0;border:0;background:none}
+#gh-flat .gh-tabs{display:flex;padding-inline:16px;gap:6px;border-bottom:1px solid var(--rim)}
+#gh-flat .gh-tabs button{border:0;border-bottom:2px solid transparent;background:none;padding:6px 12px;}
+#gh-flat .gh-tabs button[aria-pressed=true]{color:var(--jade);border-color:currentColor}
+#gh-count{font-size:11px;color:#afdbe3}
+#gh-room{container-type:inline-size}
+#gh-scene{
+  position:relative;overflow:hidden;font:700 min(2.42cqw,16px)/1 Consolas,'Courier New',monospace;height:18.5em;
+  background:linear-gradient(180deg,#0b1325,#193045 75%,#081325 75%,#0a1c30);
+}
+#gh-scene .gh-wall{position:absolute;inset:0;background:
+  radial-gradient(ellipse at 48% 48%,#ffb44c56 0%,#ff9b4c23 24%,transparent 55%),
+  repeating-linear-gradient(90deg,transparent 0 12.35%,#9fb5de0a 12.35% 12.5%)}
+#gh-scene .gh-wall::after{
+  content:'';position:absolute;inset:75% -20% -20%;border-top:1px solid #4b5364;
+  background:repeating-linear-gradient(90deg,transparent 0 6em,#557da030 6em 6.1em),repeating-linear-gradient(0deg,#476a891f 0 1px,transparent 1px 1.7em);
+  transform-origin:top;transform:perspective(10em) rotateX(56deg)
+}
+#gh-scene.dim .gh-wall{background:linear-gradient(115deg,#0e25412e,#050817bb)}
+#gh-scene .gh-rug,#gh-scene .gh-desk,#gh-scene .gh-shelf{position:absolute;white-space:pre;color:#dca981}
+#gh-scene .gh-rug{bottom:2%;left:33%;color:#70a9b5b3}
+#gh-scene .gh-shelf{right:7%;top:12%;color:#a6c4df}
+#gh-prize{color:#ffe574;font-style:normal}
+#gh-scene .gh-desk{bottom:24%;left:40%;color:#e6ac81}
+#gh-scene.dim :is(.gh-desk,.gh-shelf,#gh-cat,#gh-plant){filter:brightness(.7)}
+#gh-flat .gh-thing{
+  position:absolute;border:1px solid transparent;border-radius:3px;background:none;
+  font:inherit;line-height:1;text-align:left;white-space:normal;padding:.35em;min-height:36px;min-width:36px;
+  transition:background .15s,border-color .15s
+}
+#gh-flat .gh-thing:is(:hover,:focus-visible){background:#b4edff12;border-color:currentColor;filter:none}
+#gh-flat .gh-thing b{
+  position:absolute;right:-.13em;top:-.75em;font:700 max(10px,.65em)/1.45 Consolas,monospace;
+  text-align:center;min-width:1.45em;background:#07101e;color:var(--jade);border:1px solid #45656d;
+}
+#gh-flat .gh-thing span{white-space:pre;display:block}
+#gh-window{left:3.5%;top:13%;color:#99dbff;text-shadow:0 0 .55em #439cfc;}
+#gh-window[aria-pressed=true]{color:#dbbaff}
+#gh-plant{left:29%;bottom:23%;color:#80efbb}
+#gh-plant[aria-pressed=true] span::first-line{color:#ff95c0}
+#gh-lamp{left:42%;bottom:38%;color:#e1e3ee}
+#gh-lamp[aria-pressed=true]{color:#ffe894;text-shadow:0 0 .65em #ffb13b}
+#gh-radio{left:55%;bottom:38%;color:#8ae8ff}
+#gh-radio[aria-pressed=true]{color:#ffb5ad;text-shadow:0 0 .5em #ff856e}
+#gh-cat{right:7%;bottom:23%;color:#ffc49c}
+#gh-cat[aria-pressed=true]{color:#ffe777}
+#gh-host{position:absolute;bottom:4%;left:50%;pointer-events:none;transform:translateX(-50%);transition:left .85s ease-in-out}
+#gh-host .gw-sprite{font-size:.92em;animation-name:gw-float}
+#gh-host::after{bottom:-.4em}
+#gh-flat .gh-caption,#gh-log{background:#0b1821;padding:13px 18px;border-block:1px solid var(--rim)}
+#gh-flat .gh-caption{min-height:100px}
+#gh-place,#gh-log strong{color:var(--jade)}
+#gh-flat p{margin:4px 0}
+#gh-go{display:inline-block;margin-top:3px;text-underline-offset:3px}
+#gh-log{overflow:auto;max-height:50dvh;overscroll-behavior:contain}
+#gh-log>p{color:var(--dim);font-size:12px}
+#gh-list{list-style:none;padding:0;margin:0}
+#gh-list li{padding:10px 0;border-bottom:1px solid var(--rim);overflow-wrap:anywhere}
+#gh-list time{float:right;margin-left:12px;color:var(--dim);font-size:11px}
+#gh-list li:last-child{border:0}
+#gh-flat .gh-controls{display:flex;flex-wrap:wrap;gap:7px;padding:12px 16px 3px}
+#gh-flat #gh-erase{margin-left:auto;background:none;color:#fbbcbc}
+#gh-confirm{padding:8px 16px}
+#gh-flat #gh-delete{color:#ffb6b6}
+#gh-flat #gh-storage{font-size:11px;padding:0 16px 9px;color:var(--dim)}
+@media(max-width:500px){
+  #gh-flat{font-size:13px}
+  #gh-flat .gh-controls{padding:10px 8px 4px;gap:4px}
+  #gh-flat .gh-controls button{font-size:11px;padding:6px}
+  #gh-flat .gh-caption,#gh-log{padding:10px 12px}
+  #gh-flat #gh-storage{padding-inline:10px}
+  #gh-flat #gh-lamp,#gh-flat #gh-radio{bottom:37%}
+  #gh-list time{display:block;float:none;margin:0 0 2px}
+}
+html.lite :is(#gh-host,#gh-buddy,.gw-sprite,.gw-sprite b,.gh-thing,.gh-line){transition:none!important;animation:none!important}
+@media(prefers-reduced-motion:reduce){
+  :is(#gh-host,#gh-buddy,.gw-sprite,.gw-sprite b,.gh-thing,.gh-line){transition:none!important;animation:none!important}
+}

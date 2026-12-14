@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#05080c">
+  <meta name="description" content="Follow one character through GHOST, compare two sampling settings and train a small language model in your browser.">
+  <title>AI Engineering Lab // darkOes.exe</title>
+  <link rel="canonical" href="https://darkoes.github.io/engineering/">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2305080c'/%3E%3Cpolyline points='9,8 17,16 9,24' fill='none' stroke='%23FCEE0A' stroke-width='4'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="lab.css">
+  <script>try { if (localStorage.getItem('dk-lang')==='pl') document.documentElement.lang='pl'; } catch {}</script>
+  <script defer src="core.js"></script>
+  <script defer src="lab.js"></script>
+</head>
+<body>
+  <header><div class="wrap bar">
+    <a class="brand" href="../">‹ darkOes.exe</a>
+    <a href="../playground/">AI Playground</a>
+    <a class="homeGhost" href="../ghost/">GHOST</a>
+    <button id="lang" type="button" lang="pl" aria-label="Zmień język na polski">PL</button>
+  </div></header>
+  <main>
+    <div class="wrap hero">
+      <div>
+        <div id="status" role="status" data-pl="Wczytuję model GHOST…">Loading GHOST…</div>
+        <h1><span>AI</span> Engineering Lab</h1>
+        <p data-pl="Prześledź, jak GHOST wybiera kolejny znak. Zmień tekst i zobacz, kiedy model zmienia zdanie.">Follow GHOST as it predicts the next character. Edit the text and see where the model changes its mind.</p>
+        <button id="tour" class="primary" type="button" data-pl="Przejdź przez model ↓" disabled>Walk through the model ↓</button>
+        <button id="retry" hidden type="button" data-pl="Spróbuj ponownie">Retry</button>
+      </div>
+      <figure id="heroDiagram" aria-hidden="true">
+        <svg id="circuit" viewBox="0 0 450 196"></svg>
+        <figcaption><span data-pl="Wejście">Input</span><span data-pl="4 bloki GHOST">4 GHOST blocks</span><span data-pl="Prognoza">Prediction</span></figcaption>
+      </figure>
+    </div>
+    <nav class="wrap" aria-label="Lab">
+      <a href="#tokenizer"><b>01</b><span data-pl="Tokenizacja">Tokenizer</span></a>
+      <a href="#layers"><b>02</b><span data-pl="Warstwy">Layers</span></a>
+      <a href="#predictions"><b>03</b><span data-pl="Prognozy">Predictions</span></a>
+      <a href="#training"><b>04</b><span data-pl="Trening">Training</span></a>
+    </nav>
+    <noscript>Enable JavaScript to run GHOST. Włącz JavaScript, aby uruchomić GHOST.</noscript>
+    <div class="wrap" id="workspace">
+      <section id="tokenizer">
+        <div class="title"><span>01</span><h2 data-pl="Od tekstu do liczb">From text to numbers</h2></div>
+        <div class="panel split tokenize">
+          <div class="pad">
+            <label for="prompt" data-pl="Tekst wejściowy">Prompt</label>
+            <textarea id="prompt" maxlength="80" rows="2" lang="en" spellcheck="false" autocorrect="off" autocomplete="off" aria-describedby="promptHint">The Robots are </textarea>
+            <div class="chips">
+              <button type="button" data-example="The Robots are ">The Robots are…</button>
+              <button type="button" data-example="The time traveller ">The time traveller…</button>
+              <button type="button" data-example="Żółw 🐢">Żółw 🐢</button>
+            </div>
+            <p class="hint" id="promptHint" data-pl="GHOST zna 75 znaków i uczył się na tekstach angielskich. Wpisz do 80 znaków. Obliczenia odbywają się na tym urządzeniu.">GHOST knows 75 characters and learned from English books. Enter up to 80 characters. Computation stays on this device.</p>
+          </div>
+          <div class="pad">
+            <div class="row"><h3 data-pl="Tokeny i ich identyfikatory">Tokens and IDs</h3><span class="meter" id="tokenCount"></span></div>
+            <div id="tokens" class="strip"></div>
+            <p class="hint" id="tokenHint" aria-live="polite"></p>
+            <div class="row foot">
+              <span class="hint" data-pl="␣ spacja · ↵ nowy wiersz">␣ space · ↵ newline</span>
+              <button class="link" id="whole" type="button" data-pl="Cały tekst →">Use full text →</button>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section id="layers">
+        <div class="title"><span>02</span><h2 data-pl="Przejście przez warstwy">Layer by layer</h2></div>
+        <p class="lead" data-pl="Wybierz znak powyżej. Model zobaczy tekst tylko do tego znaku. Sprawdź, jaki znak wygrałby po każdym bloku.">Pick any token above. The model reads up to that character. See which prediction would lead after each block.</p>
+        <div class="panel">
+          <div class="rail">
+            <div class="context"><span class="cap" data-pl="Kontekst">Context</span> <code id="context" lang="en"></code></div>
+            <div class="controls"><button id="step" type="button" data-pl="Następny krok">Next step</button><button type="button" id="play" class="primary" data-pl="Odtwórz ▶">Play ▶</button></div>
+          </div>
+          <div class="split">
+            <div class="pad">
+              <h3 data-pl="Najbardziej prawdopodobny znak">Top prediction</h3>
+              <div id="flow"></div>
+            </div>
+            <div class="pad emphasis">
+              <div class="row"><h3 id="focusTitle"></h3><span id="counter" class="meter"></span></div>
+              <p id="readout" aria-live="polite"></p>
+              <div id="attention" class="strip"></div>
+              <p class="hint" id="attentionHint"></p>
+            </div>
+          </div>
+          <details><summary data-pl="Co mierzy ta wizualizacja?">How are these values measured?</summary>
+            <p data-pl="Każdy blok przetwarza wektor o 128 wymiarach. Używamy tej samej końcowej normalizacji i macierzy wyjściowej GHOST po osadzeniu i kolejnych blokach. Ta metoda to logit lens. Wcześniejsze wyniki są pomocnicze. Dopiero blok 4 daje prognozę pełnego modelu.">Each block processes a 128-dimensional vector. We apply GHOST’s own final normalization and output matrix to the embedding and to each block’s output. This technique is called a logit lens. The intermediate readings are probes. Block 4 produces the full model’s prediction.</p>
+            <p data-pl="W tej sekcji temperatura wynosi 1 i bierzemy pod uwagę cały słownik. Uwaga to średnia z czterech głów dla ostatniego znaku. Sama waga uwagi nie wskazuje przyczyny wyboru modelu.">This section uses temperature 1 and the full vocabulary. Attention is averaged across four heads for the last character. Attention weights alone cannot explain why the model chose a character.</p>
+          </details>
+        </div>
+      </section>
+      <section id="predictions">
+        <div class="title"><span>03</span><h2 data-pl="Jeden tekst, dwie prognozy">One prompt, two predictions</h2></div>
+        <p class="lead" data-pl="Wyższa temperatura wyrównuje szanse znaków. Top-k ogranicza wybór do k najbardziej prawdopodobnych znaków. Kliknij literę na wykresie, by dodać ją do wybranego kontekstu.">Higher temperature spreads the probability more evenly. Top-k limits sampling to the k likeliest characters. Pick a character in the chart to append it to the selected context.</p>
+        <div class="panel">
+          <div id="parameters" class="split"></div>
+          <div class="pad chart">
+            <div class="row"><h3 data-pl="Szansa na następny znak">Next-character probability</h3><span class="legend"><i>A</i> <i>B</i></span></div>
+            <div id="distribution"></div>
+            <p class="hint" id="remainder"></p>
+          </div>
+          <div class="rail samples">
+            <div><h3 data-pl="Porównaj kontynuacje">Compare continuations</h3><p class="hint" data-pl="Obie próby używają tego samego ciągu liczb losowych.">Both runs use the same sequence of random numbers.</p></div>
+            <div class="controls">
+              <label class="seed"><span data-pl="Ziarno">Seed</span><input id="seed" inputmode="numeric" type="number" min="0" max="99999" value="203"></label>
+              <button type="button" id="generate" class="primary" data-pl="Generuj 40 znaków">Generate 40 chars</button>
+            </div>
+          </div>
+          <div id="samples" class="split" aria-live="polite" hidden></div>
+        </div>
+      </section>
+      <section id="training">
+        <div class="title"><span>04</span><h2 data-pl="Jak model się uczy">How a model learns</h2></div>
+        <p class="lead" data-pl="Porównaj zapis treningu GHOST z własnym eksperymentem. Im mniejsza strata, tym większe prawdopodobieństwo model przypisywał poprawnym znakom.">Compare GHOST’s training log with a run of your own. Lower loss means the model assigned more probability to the correct characters.</p>
+        <div class="panel">
+          <div class="rail modes">
+            <button type="button" id="sim" aria-pressed="true" data-pl="Symulacja treningu">Training simulator</button>
+            <button type="button" id="recorded" aria-pressed="false" data-pl="Zapis treningu GHOST">GHOST training log</button>
+          </div>
+          <div class="split">
+            <div class="pad">
+              <div id="simSettings">
+                <h3 data-pl="Model dwuznakowy">Bigram model</h3>
+                <p class="hint" data-pl="Ten mały model uczy się przewidywać znak na podstawie jednego poprzedniego znaku. Każda epoka to jedno przejście przez tekst treningowy. Wagi GHOST pozostają bez zmian.">This small model learns to predict a character from the previous one. An epoch is one pass through the training text. GHOST’s weights stay unchanged.</p>
+                <label for="corpus" data-pl="Tekst treningowy i walidacyjny">Training and validation text</label>
+                <textarea id="corpus" rows="4" maxlength="1200" lang="en" spellcheck="false">On the last train, the lamps flicker in the rain. The train turns at the river and crosses the sleeping city. Under the lamps, the last passengers wait for the rain to end. In the morning the train will cross the river again. A new light appears in the sleeping city. The lamps go out as the morning train arrives.</textarea>
+                <div id="splitCount" class="hint"></div>
+                <label class="slider"><span data-pl="Tempo uczenia">Learning rate</span><output id="rateVal" for="rate"></output><input id="rate" type="range" min=".05" max="3" step=".05" value=".4"></label>
+                <div class="controls">
+                  <button type="button" id="train" class="primary" data-pl="Trenuj ▶">Train ▶</button>
+                  <button type="button" id="epoch" data-pl="+1 epoka">+1 epoch</button>
+                  <button type="button" id="reset" data-pl="Od nowa">Reset</button>
+                </div>
+              </div>
+              <div id="logInfo" hidden>
+                <h3 data-pl="Pomiary z treningu GHOST">Recorded checkpoints</h3>
+                <p id="logFacts"></p>
+                <p class="hint" data-pl="Ostatnie 5% każdej z trzech książek służyło do walidacji. Rosnąca różnica między krzywymi sugeruje przeuczenie.">The last 5% of each of the three books was held back for validation. A growing gap between the curves suggests overfitting.</p>
+                <label class="slider"><span data-pl="Krok">Step</span><output id="checkpointVal" for="checkpoint"></output><input id="checkpoint" type="range" min="0" value="0" step="1"></label>
+                <a href="../ghost/" data-pl="Otwórz GHOST ↗">Open GHOST ↗</a>
+              </div>
+            </div>
+            <div class="pad loss">
+              <div class="row"><h3 data-pl="Strata · entropia krzyżowa">Cross-entropy loss</h3><span class="meter" id="progress"></span></div>
+              <svg viewBox="0 0 472 272" id="lossChart" role="img"></svg>
+              <div class="legend values"><i><span data-pl="Trening">Training</span><strong id="lossTrain"></strong></i><i><span data-pl="Walidacja">Validation</span><strong id="lossVal"></strong></i></div>
+              <p class="hint" id="takeaway"></p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+  <footer class="wrap"><a class="brand" href="../">‹ darkOes.exe</a><a href="../ghost/">GHOST ↗</a><a href="../playground/">AI Playground ↗</a></footer>
+</body>
+</html>

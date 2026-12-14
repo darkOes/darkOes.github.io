@@ -1,0 +1,140 @@
+/* December at Platform Four */
+body:has(#dkAdvent[open]) {overflow:hidden}
+#dkAdvent {
+  --da-paper:#ebf6ff;
+  --da-gold:#ffcf80;
+  --da-cyan:#77e6e9;
+  --da-muted:#9cbbcc;
+  --da-line:#284052;
+  color-scheme:dark;
+  width:min(940px,calc(100% - 32px));
+  max-width:none;
+  max-height:calc(100dvh - 32px);
+  margin:auto;
+  padding:0;
+  color:var(--da-paper);
+  background:#06121e;
+  border:1px solid #416079;
+  box-shadow:0 40px 130px #000b,0 0 0 4px #08233766;
+  font:inherit;
+  text-align:left;
+  overflow:auto;
+  overscroll-behavior:contain;
+  scrollbar-color:#44627a #081726;
+}
+#dkAdvent::backdrop {background:#010810de;backdrop-filter:blur(7px)}
+#dkAdvent button {
+  background:#0b1e2d;
+  border:1px solid var(--da-line);
+  min-height:44px;
+  padding:0 13px;
+  font:inherit;
+  color:inherit;
+  line-height:1.35;
+  cursor:pointer;
+  touch-action:manipulation;
+}
+#dkAdvent button:disabled {cursor:default}
+#dkAdvent button:enabled:is(:hover,:focus-visible) {background:#1b3c4b;border-color:var(--da-cyan);color:#fff}
+#dkAdvent button:focus-visible {outline:2px solid var(--da-cyan);outline-offset:2px}
+#dkAdvent .da-wrap {
+  padding:clamp(18px,3vw,32px);
+  background:radial-gradient(ellipse at 87% -24%,#1d3d524d,transparent 58%),linear-gradient(125deg,#0b1b2b,#06101a 76%);
+}
+#dkAdvent .da-head,#dkAdvent .da-row {display:flex;align-items:center;justify-content:space-between;gap:8px}
+#dkAdvent .da-head {margin:0 0 24px;padding-bottom:17px;border-bottom:1px solid var(--da-line)}
+#dkAdvent .da-head h2 {margin:4px 0 0;color:var(--da-paper);font-size:clamp(24px,3vw,35px);line-height:1.2;letter-spacing:-.04em}
+#dkAdvent .da-kicker {display:flex;align-items:center;color:var(--da-gold);font-size:12px;line-height:1.5;letter-spacing:.13em}
+#dkAdvent .da-kicker:before {content:'✦';font-size:19px;line-height:1;margin-right:8px}
+#dkAdvent .da-close {width:44px;min-width:44px;padding:0;background:#081926;font-size:24px;color:var(--da-muted)}
+#dkAdvent .da-layout {display:grid;grid-template-columns:1.03fr 1fr;gap:clamp(20px,3vw,36px);align-items:start}
+#dkAdvent .da-month,#dkAdvent .da-card {min-width:0}
+#dkAdvent .da-row {font-size:13px;color:var(--da-muted);line-height:1.6;flex-wrap:wrap}
+#dkAdvent .da-row strong {color:var(--da-paper);font-weight:600}
+#dkAdvent #daDate {color:var(--da-gold)}
+#dkAdvent .da-grid {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px;margin:12px 0 23px}
+#dkAdvent .da-door {
+  position:relative;
+  display:grid;
+  place-items:center;
+  height:clamp(55px,6.7vw,68px);
+  padding:0 0 2px;
+  color:#ffe0a4;
+  font-size:clamp(16px,1.9vw,20px);
+  font-weight:bold;
+  font-variant-numeric:tabular-nums;
+  background:linear-gradient(140deg,#203449,#0f2335);
+  border-color:#476077;
+}
+#dkAdvent .da-door svg {position:absolute;right:4px;top:4px;width:10px;height:10px;color:var(--da-gold)}
+#dkAdvent .da-door:disabled,#dkAdvent .da-gifts button:disabled {
+  color:#8399a9;
+  border-color:#213446;
+  background:repeating-linear-gradient(130deg,#081626,#081626 4px,#0b1a2b 4px,#0b1a2b 5px);
+}
+#dkAdvent .da-door:disabled svg {color:#8399a9}
+#dkAdvent .da-door.da-found {color:var(--da-cyan);border-color:#295257;background:#0d2b33}
+#dkAdvent .da-door.da-found svg {color:var(--da-cyan)}
+#dkAdvent .da-door[aria-current] {color:var(--da-gold);border-color:var(--da-gold);box-shadow:inset 0 0 0 2px #091827,inset 0 0 0 3px #c59652;background:#332818}
+#dkAdvent .da-door[aria-pressed=true],#dkAdvent .da-gifts [aria-pressed=true],#dkAdvent .da-primary {color:#111b25;background:var(--da-gold);border-color:var(--da-gold)}
+#dkAdvent .da-door[aria-pressed=true] svg {color:inherit}
+#dkAdvent .da-door[aria-pressed=true]:hover svg {color:white}
+#dkAdvent .da-gifts {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+#dkAdvent .da-gifts button {display:flex;align-items:center;gap:10px;justify-content:center;color:var(--da-cyan);font-size:14px}
+#dkAdvent .da-gifts svg {width:19px;height:19px}
+#dkAdvent .da-hint,#dkAdvent .da-unsaved {margin:10px 0 0;color:var(--da-muted);font-size:12px;line-height:1.6}
+#dkAdvent .da-unsaved {color:var(--da-gold)}
+#dkAdvent .da-back {display:none;font-size:14px}
+#dkAdvent .da-image {position:relative;overflow:hidden;border:1px solid #345168;box-shadow:0 16px 40px #01060e76;isolation:isolate}
+#dkAdvent .da-image svg {display:block;width:100%;height:auto}
+#dkAdvent .da-image:after {
+  content:"";
+  pointer-events:none;position:absolute;inset:0 0 26%;
+  background:radial-gradient(circle,#fff 0 .85px,transparent 1.4px) 2px 6px / 47px 57px,
+     radial-gradient(circle,#fff 0 .75px,transparent 1.25px) 10px 4px / 63px 114px;
+  opacity:.75;
+  animation:da-snow 10s linear infinite;
+}
+#dkAdvent.da-playing .da-image:before {
+  content:"";position:absolute;inset:0;
+  background:radial-gradient(ellipse at 80% 34%,#ffb04a66,transparent 52%);
+  animation:da-beat 2.48s ease-in-out infinite;
+}
+@keyframes da-snow {to{background-position:49px 120px,10px 118px}}
+@keyframes da-beat {0%,100%{opacity:.12}40%{opacity:.92}}
+#dkAdvent .da-info {position:relative;padding:17px 0 0;color:#d4e4ee;font-size:14px;line-height:1.66}
+#dkAdvent .da-info h3 {margin:0 0 6px;font-size:19px;line-height:1.3;color:#f0f7ff;letter-spacing:0}
+#dkAdvent .da-info h3:focus {outline:none}
+#dkAdvent .da-info p {margin:0;color:inherit;font:inherit}
+#dkAdvent .da-verse {font-size:13px}
+#dkAdvent .da-verse p {border-left:2px solid #324c5e;padding-left:9px;margin:6px 0}
+#dkAdvent :is(.da-verse[data-line="0"] p:first-child,.da-verse[data-line="1"] p:nth-child(2),.da-verse[data-line="2"] p:nth-child(3),.da-verse[data-line="3"] p:last-child) {color:var(--da-gold);border-color:currentColor}
+#dkAdvent .da-actions {display:flex;gap:8px;flex-wrap:wrap;margin-top:17px;font-size:13px;font-weight:bold}
+#dkAdvent .da-actions .da-primary:is(:hover,:focus-visible) {color:#031421;background:var(--da-cyan)}
+@media(max-width:759px) {
+  #dkAdvent {width:min(490px,calc(100% - 16px));max-height:calc(100dvh - 16px)}
+  #dkAdvent .da-wrap {padding:16px}
+  #dkAdvent .da-head {margin-bottom:14px;padding-bottom:14px}
+  #dkAdvent .da-layout {display:block}
+  #dkAdvent .da-kicker {font-size:11px;letter-spacing:.08em}
+  #dkAdvent .da-card {margin-top:16px}
+  #dkAdvent .da-grid {gap:5px;margin:10px 0 18px}
+  #dkAdvent .da-door {height:clamp(47px,13vw,60px);font-size:16px}
+  #dkAdvent .da-door svg {width:9px;height:9px;right:2px;top:2px}
+  #dkAdvent:not([data-view="intro"]) .da-month {display:none}
+  #dkAdvent:not([data-view="intro"]) .da-back {display:inline-flex;align-items:center;margin-bottom:12px}
+  #dkAdvent[data-view="intro"] .da-image {display:none}
+  #dkAdvent[data-view="intro"] .da-info {padding-top:12px;border-top:1px solid var(--da-line)}
+  #dkAdvent .da-info {font-size:13px}
+  #dkAdvent .da-actions {margin-top:14px}
+}
+@media(max-width:360px) {
+  #dkAdvent .da-wrap {padding:12px}
+  #dkAdvent .da-grid {gap:4px}
+  #dkAdvent .da-row {font-size:12px}
+  #dkAdvent .da-door {font-size:14px}
+}
+html.lite #dkAdvent .da-image:after,html.lite #dkAdvent .da-image:before {animation:none}
+@media(prefers-reduced-motion:reduce) {
+  #dkAdvent .da-image:after,#dkAdvent .da-image:before {animation:none}
+}

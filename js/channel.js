@@ -5,7 +5,9 @@
   const close = () => { notice.hidden = true; };
   notice.querySelector('button').onclick = close;
   notice.querySelector('a').addEventListener('click', close);
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && !e.defaultPrevented && !document.querySelector?.('dialog[open]')) close();
+  });
   function check() {
     clearTimeout(timer);
     if (document.hidden) return;

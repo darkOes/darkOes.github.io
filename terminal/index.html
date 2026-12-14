@@ -6,6 +6,15 @@
 <title>darkOes.exe // Night City Terminal</title>
 <meta name="description" content="darkOes // AI & ML Netrunner. Jack in.">
 <meta name="theme-color" content="#05080c">
+<script>
+if (new URLSearchParams(location.search).get('embed') === 'os') {
+  document.documentElement.classList.add('dk-os');
+  // Links without a desktop handler must leave the window, including keyboard activations.
+  const base = document.createElement('base');
+  base.target = '_top';
+  document.head.appendChild(base);
+}
+</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2305080c'/%3E%3Cpolyline points='9,8 17,16 9,24' fill='none' stroke='%23FCEE0A' stroke-width='4'/%3E%3C/svg%3E">
 <style>
   :root{
@@ -86,6 +95,24 @@
   @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
   .line.motto-print{font:700 clamp(12px,2.2vw,21px)/1.08 Consolas,"Courier New",monospace;white-space:pre;margin:12px 0;color:var(--y);text-shadow:-1px 0 #37bdc0,0 0 12px #fefc6588}
   @media(max-width:380px){.line.motto-print{font-size:11px}}
+  .app-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:6px;max-width:740px;margin:9px 0 15px}
+  .app-list a{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:8px 9px;min-height:44px;font-size:14px;text-decoration:none;background:#091319;border:1px solid #335463}
+  .app-list a::after{content:"↗";color:var(--mut)}
+  .app-list a:is(:hover,:focus-visible){color:var(--y);border-color:currentColor}
+  .dk-os :is(.frame,.bar,.crt,.vignette){display:none}
+  .dk-os body{font-size:14px}
+  .dk-os #term{inset:0;padding:14px;overscroll-behavior:contain}
+  .dk-os .shortcuts{gap:6px;margin:12px 0}
+  .dk-os .prompt-row{min-height:34px}
+  .dk-os .prompt-row .w{min-width:0}
+  .dk-os #cmd{padding:5px 0}
+  .dk-os #moon .log{left:10px;top:10px;max-width:calc(100% - 20px);white-space:pre-wrap}
+  @media(max-width:380px){
+    .dk-os #term{padding:10px}
+    .dk-os body{font-size:13px}
+    .dk-os .shortcuts button{font-size:13px;padding:7px 9px}
+    .app-list a{font-size:13px;padding-inline:7px}
+  }
 </style>
 </head>
 <body>
@@ -106,6 +133,20 @@
 <script>
 (() => {
   const term = document.getElementById('term');
+  const embedded = document.documentElement.classList.contains('dk-os');
+  function desktop() {
+    if (!embedded || parent === window || location.origin === 'null') return null;
+    try { return parent.location.origin === location.origin ? parent : null; }
+    catch { return null; }
+  }
+  function navigate(url) {
+    if (!embedded || window === top) { location.href = url; return; }
+    // Resolve relative project URLs from /terminal/, before changing the browsing context.
+    const link = document.createElement('a');
+    link.href = url;
+    link.target = '_top';
+    link.click();
+  }
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   function syncMotion() {
     let lite = motion.matches;
@@ -115,6 +156,7 @@
   syncMotion();
   motion.addEventListener?.('change', syncMotion);
   addEventListener('pageshow', syncMotion);
+  if (embedded) addEventListener('storage', e => { if (e.key === 'dk-lite' || e.key === null) syncMotion(); });
   const reducedMotion = () => document.documentElement.classList.contains('lite');
   const USER = 'netrunner', HOST = 'night-city';
   const history = []; let hIdx = 0;
@@ -131,7 +173,7 @@
   }
   const scroll = () => { term.scrollTop = term.scrollHeight; };
   async function typeLine(html, speed = 12) {
-    if (!speed || reducedMotion()) return line(html);
+    if (!speed || embedded || reducedMotion()) return line(html);
     // types plain text content char by char, keeping markup
     const d = line('');
     const tmp = document.createElement('div'); tmp.innerHTML = html;
@@ -222,8 +264,10 @@
       e.preventDefault(); if (hIdx < history.length) { hIdx++; input.value = history[hIdx] || ''; }
     } else if (e.key === 'Tab' && !e.shiftKey) {
       const v = input.value.toLowerCase();
-      if (!v || v === input.dataset.suggested || Object.hasOwn(CMDS, v)) return;
-      const m = Object.keys(CMDS).filter(k => k.startsWith(v) && !HIDDEN.includes(k));
+      if (!v || v === input.dataset.suggested) return;
+      const candidates = v.startsWith('open ') ? [...appNames.keys()].map(k => 'open ' + k) : Object.keys(CMDS);
+      if (candidates.includes(v)) return;
+      const m = candidates.filter(k => k.startsWith(v) && !HIDDEN.includes(k));
       if (!m.length) return;
       e.preventDefault();
       if (m.length === 1) input.value = m[0];
@@ -387,6 +431,48 @@
   let radioPL = false;
   try { radioPL = localStorage.getItem('dk-lang') === 'pl'; } catch {}
   const radioText = (en, pl) => radioPL ? pl : en;
+  // BOOT OS exposes a fixed set of destinations. Only the canonical ID crosses the frame.
+  const appNames = new Map(), appLinks = new Map(), appList = [];
+  for (const [id, command = id, path = '../?boot=' + id] of [
+    ['files'], ['terminal'], ['fm'], ['mail', 'inbox'], ['settings'], ['journal'],
+    ['home', 'ghost-home'], ['city'], ['lab', 'lab', '../engineering/'], ['advent', 'calendar'],
+    ['flight', 'flight', '../night-flight/'], ['0203', '0203', '../night-flight/?story=0203']
+  ]) {
+    const app = {id, command, path};
+    appList.push(app);
+    appNames.set(id, app);
+    appNames.set(command, app);
+    appLinks.set(new URL(path, location.href).href, app);
+  }
+  function sendApp(app) {
+    const os = desktop();
+    if (!os) return false;
+    os.postMessage({type:'dk-open', app:app.id}, location.origin);
+    return true;
+  }
+  function launch(app) {
+    if (sendApp(app)) line('<span class="m">↗ BOOT OS / </span><span class="c">' + app.command + '</span>');
+    else navigate(app.path);
+  }
+  function listApps() {
+    line('<span class="y b">/apps</span>  <span class="m">' +
+      radioText('Select an app or type', 'Wybierz aplikację lub wpisz') + '</span> <span class="c">open city</span>');
+    const links = line('', 'app-list');
+    links.setAttribute('role', 'navigation');
+    links.setAttribute('aria-label', radioText('BOOT OS apps', 'Aplikacje BOOT OS'));
+    for (const app of appList) {
+      const link = document.createElement('a');
+      link.textContent = app.command;
+      link.href = app.path;
+      links.appendChild(link);
+    }
+  }
+  if (embedded) term.addEventListener('click', e => {
+    if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || e.button !== 0) return;
+    const link = e.target.closest('a[href]');
+    const app = link && appLinks.get(link.href);
+    if (app && sendApp(app)) e.preventDefault();
+  });
   function radioStage() {
     try {
       const saved = JSON.parse(localStorage.getItem('nf_silent_v1'))?.stage;
@@ -401,15 +487,22 @@
   const HIDDEN = ['0+2=1', 'sudo', 'david', 'lucy', 'rebecca', 'smasher', 'rm', 'sudo kill adam_smasher', 'jack', 'neofetch', 'matrix', 'decode'];
   HIDDEN.push('tune', 'silent', 'aurora', '0203');
   const CMDS = {
+    apps: listApps,
     help: async () => out([
       '<span class="y b">AVAILABLE COMMANDS</span>',
       '  <span class="c">whoami</span>        who is behind the deck',
       '  <span class="c">ask</span>           portfolio questions (EN/PL), e.g. ask Who is darkOes?',
       '  <span class="c">about</span>         mission statement',
       '  <span class="c">skills</span>        technologies and working demos',
-      '  <span class="c">ls</span> / <span class="c">cat</span>      browse data shards',
+      '  <span class="c">ls</span> / <span class="c">cat</span>      list apps and shards / read a shard',
+      '  <span class="c">apps</span>          browse BOOT OS apps',
+      '  <span class="c">calendar</span>      advent calendar',
+      '  <span class="c">city</span>          ASCII skyline',
+      '  <span class="c">ghost-home</span>    GHOST home',
+      '  <span class="c">lab</span>           engineering lab',
+      '  <span class="c">inbox</span> / <span class="c">fm</span>    mail / radio',
       '  <span class="c">projects</span>      live builds (AI · cyber · web)',
-      '  <span class="c">open</span> &lt;name&gt;   launch a project, e.g. open flight',
+      '  <span class="c">open</span> &lt;name&gt;   launch an app or project, e.g. open flight',
       '  <span class="c">portfolio</span>     back to the main site',
       '  <span class="c">contact</span>       open a channel',
       '  <span class="c">rewrite_fate</span>  run the impossible script',
@@ -493,6 +586,9 @@
       '<span class="m">// type</span> <span class="c">open breach</span> <span class="m">(or teen / ice / phish / neural / arena / ghost)</span>',
     ], 2),
     open: async (arg) => {
+      if (!arg) listApps();
+      const app = appNames.get(arg?.toLowerCase());
+      if (app) return launch(app);
       if ((arg || '').toLowerCase().startsWith('te')) {
         await out(['<span class="c">routing to te3n.life ...</span>'], 15);
         glitch(); await sleep(500);
@@ -504,9 +600,9 @@
       if (!key) return out(['usage: open teen | breach | ice | phish | neural | arena | ghost']);
       await out([`<span class="c">launching ${map[key]} ...</span>`], 15);
       glitch(); await sleep(500);
-      location.href = '/' + map[key] + '/';
+      navigate('/' + map[key] + '/');
     },
-    portfolio: async () => { await out(['<span class="c">routing to main site ...</span>'], 15); await sleep(300); location.href = '/'; },
+    portfolio: async () => { await out(['<span class="c">routing to main site ...</span>'], 15); await sleep(300); navigate('/'); },
     contact: async () => out([
       'channel open:',
       '  work    → <a href="https://www.linkedin.com/in/patryk-mituta-701885220/" target="_blank" rel="noopener">LinkedIn</a>',
@@ -568,7 +664,7 @@
     moon: async (arg) => {
       if (/ascii/i.test(arg || '')) {   // hidden: the same flight, drawn entirely in text
         await out(['<span class="y">re-rendering the flight as 16,080 characters ...</span>', '<span class="m">// never fade away.</span>'], 25);
-        await sleep(900); location.href = '../moon-ascii/'; await sleep(5000); return;
+        await sleep(900); navigate('../moon-ascii/'); await sleep(5000); return;
       }
       await typeLine('<span class="c">plotting course ...</span>', 20); await sleep(500); moon();
     },
@@ -589,7 +685,7 @@
     exit: async () => {
       await typeLine('<span class="y">signal closed.</span> <span class="c">→ portfolio</span>', 10);
       await sleep(160);
-      location.href = '/';
+      navigate('/');
     },
     // ---- hidden ----
     tune: async arg => {
@@ -694,15 +790,24 @@
     jack: async (arg) => out([arg === 'in' ? '<span class="g">you are already in.</span>' : 'did you mean: jack in?']),
   };
 
+  for (const [name, app] of appNames) {
+    // The bare 0203 command plays the original transmission. "open 0203" launches its mission.
+    if (!Object.hasOwn(CMDS, name)) CMDS[name] = () => launch(app);
+  }
+
   async function run(raw) {
     if (!raw) return;
     const [name, ...rest] = raw.split(/\s+/);
     const key = name.toLowerCase();
     const arg = rest.join(' ');
+    if (key === 'ls' && (!arg || /^\/?apps\/?$/i.test(arg))) {
+      if (!arg) await CMDS.ls();
+      return listApps();
+    }
     if (key === 'sudo') return CMDS.sudo(arg);
     if (raw.replace(/\s+/g, '') === '0+2=1') return CMDS['0+2=1']();
     if (/^(?:project\s+)?02:?03$/i.test(raw)) return CMDS['0203']();
-    const secretReply = PortfolioGuide.secret(raw);
+    const secretReply = window.PortfolioGuide?.secret(raw);
     if (secretReply) return out([esc(secretReply)]);
     const fn = Object.hasOwn(CMDS, key) && CMDS[key];
     if (fn) return fn(arg);
@@ -718,7 +823,7 @@
     '| (_| | (_| | |  |   <| |_| |  __/\\__ \\   ',
     ' \\__,_|\\__,_|_|  |_|\\_\\\\___/ \\___||___/.exe',
   ];
-  async function boot(fast) {
+  async function intro(fast) {
     const seq = [
       ['<span class="m">[BIOS] Militech Paraline cyberdeck ............. </span><span class="g">OK</span>', 2],
       ['<span class="m">[BOOT] mounting /dev/neural0 ................... </span><span class="g">OK</span>', 2],
@@ -736,9 +841,16 @@
     line('');
     await typeLine('<span class="y b">[ NEURAL LINK ESTABLISHED // WELCOME TO NIGHT CITY ]</span>', fast ? 0 : 8);
     line('<span class="m">Type a command or pick one below. Tab completes a prefix. ↑↓ history.</span>');
+  }
+  async function boot(fast) {
+    if (embedded) {
+      line('<span class="g">●</span> <span class="w b">neural_link.sh</span> <span class="m">/</span> <span class="y">~/apps</span>');
+      line('<span class="m">' + radioText('Try', 'Wpisz') + '</span> <span class="c">open city</span>' +
+        '<span class="m"> · Tab ' + radioText('completes · ↑↓ history', 'uzupełnia · ↑↓ historia') + '</span>');
+    } else await intro(fast);
     if (radioEntry) line('<span class="c">((( 24.12 )))</span> GHOST  //  <span class="y">WINTER SQUARE</span>');
     const shortcuts = line('', 'shortcuts');
-    const actions = ['help', 'skills', 'projects', 'open flight', 'contact'];
+    const actions = embedded ? ['apps', 'ls', 'help', 'fm', 'inbox', 'open city'] : ['help', 'skills', 'projects', 'open flight', 'contact'];
     if (radioEntry) actions.unshift('tune 24.12');
     for (const action of actions) {
       const button = document.createElement('button');
@@ -757,7 +869,7 @@
       try { await CMDS['0+2=1'](); }
       finally { controls.forEach(button=>button.disabled=false); }
     }
-    newPrompt('',!mottoEntry);
+    newPrompt('',!mottoEntry && (!embedded || !matchMedia('(pointer:coarse)').matches));
   });
 })();
 </script>

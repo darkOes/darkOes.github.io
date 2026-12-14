@@ -2,9 +2,9 @@
 #run-ghost{background:#07141eee;color:var(--c);border-color:var(--c)}
 #run-ghost:hover{background:var(--c);color:#07141e}
 #enter-city span{margin-left:6px;font-size:20px;vertical-align:-1px;line-height:0}
-.city{--pan:0px}
+.city{--pan:0px;--tilt:0px}
 #sky-map{position:absolute;inset:0;pointer-events:none;z-index:3}
-#sky-map a{position:absolute;pointer-events:auto;text-decoration:none;transform:translate(calc(-50% + var(--pan)),-20px);display:flex;justify-content:center;align-items:flex-start;width:clamp(39px,4vw,82px);padding-top:6px;outline:none}
+#sky-map a{position:absolute;pointer-events:auto;text-decoration:none;transform:translate(calc(-50% + var(--pan)),calc(-20px + var(--tilt)));display:flex;justify-content:center;align-items:flex-start;width:clamp(39px,4vw,82px);padding-top:6px;outline:none}
 #sky-map a:nth-child(3){color:var(--y)}
 #sky-map a:nth-child(5){color:#ff88ac}
 #sky-map b{display:grid;place-items:center;position:absolute;top:6px;line-height:1;font-size:13px;width:29px;height:29px;letter-spacing:-1px;border:1px solid currentColor;box-shadow:0 0 0 3px #0108119c,0 0 20px #00f0ff28;background:#040d1ff0;clip-path:polygon(0 0,78% 0,100% 22%,100% 100%,22% 100%,0 78%)}
@@ -14,7 +14,7 @@
 #sky-map a:is(:hover,:focus-visible){z-index:2}
 #sky-map a:is(:hover,:focus-visible) span{display:block}
 #sky-map a:is(:hover,:focus-visible) b{color:#071623;background:var(--y);border-color:var(--y);transform:scale(1.14)}
-#sky-settings{position:absolute;bottom:24px;left:min(54%,50% + 70px);z-index:2;display:flex;gap:2px}
+#sky-settings{position:absolute;bottom:24px;left:min(51%,50% + 48px);z-index:6;display:flex;gap:2px}
 #sky-settings button{border:0;color:#e5f4ff;background:#050910cf;padding:6px 11px;font-size:12px;min-height:37px;letter-spacing:.08em}
 #sky-settings button:hover{color:var(--y)}
 #sky-settings button:before{content:"↻ ";color:var(--c)}
@@ -97,7 +97,7 @@
 @media(max-width:480px){#sky-settings button:before{content:none}#sky-settings{left:10px}.hero .flight-link{right:10px}}
 @media(max-width:385px){.hero .flight-link .locator{display:none}.hero .flight-link{gap:4px;letter-spacing:0;font-size:10px}.hero #sky-settings button{font-size:10px;padding-inline:5px}.hero #sky-settings #sky-winter{font-size:16px;min-width:31px}}
 
-#tree-link{display:block;position:absolute;z-index:3;transform:translateX(calc(-50% + var(--pan)));text-decoration:none}
+#tree-link{display:block;position:absolute;z-index:3;transform:translate(calc(-50% + var(--pan)),var(--tilt));text-decoration:none}
 #tree-link span{display:none;position:absolute;bottom:100%;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:12px;background:#06111df5;padding:6px 10px;color:#ffef95;border-left:2px solid #ffef95}
 #tree-link:is(:hover,:focus-visible) span{display:block}
 #tree-link:is(:hover,:focus-visible){box-shadow:0 0 42px #fff3ac36}
@@ -116,9 +116,10 @@
 #silent-radio i{width:3px;height:14px;background:currentColor;box-shadow:-5px 0 0 -1px,5px 0 0 -1px;transform:scaleX(1.25)}
 #silent-radio:is(:hover,:focus-visible),.receiving #silent-radio{color:#fcee0a}
 #sky-ads{position:absolute;inset:0;pointer-events:none;z-index:3}
-#sky-ads [data-sign]{display:grid;place-items:center;position:absolute;transform:translate(calc(-50% + var(--pan)),-50%);
-  min-height:36px;width:clamp(48px,5vw,82px);padding:0;pointer-events:auto;font:bold clamp(10px,1vw,14px)/1.35 'JetBrains Mono',monospace;
+#sky-ads [data-sign]{display:grid;place-items:center;position:absolute;transform:translate(calc(-50% + var(--pan)),calc(-50% + var(--tilt)));
+  min-height:36px;width:var(--ad-width,64px);padding:0;pointer-events:auto;font:bold clamp(10px,calc(var(--ad-width,64px) / 6),16px)/1.35 'JetBrains Mono',monospace;
   background:none;color:#94fbff;border:0;text-decoration:none}
+#sky-ads [data-sign]::after{content:"";position:absolute;inset:calc(50% + 8px) 8% auto;height:var(--ad-height)}
 #sky-ads #ad-silent{color:#ff98b7}
 #sky-ads b{display:block;width:100%;text-align:center;letter-spacing:.04em;padding:3px 0;
   background:#060b1e;border:1px solid currentColor;box-shadow:0 0 0 2px #030816,0 0 11px #43bcff63;text-shadow:0 0 6px currentColor}
@@ -144,3 +145,31 @@
 #signature:is(:hover,:focus-visible){color:#fff;text-decoration-color:var(--c);text-shadow:2px 0 #f42a73,-2px 0 #008aa1}
 @media(max-width:405px){.hero .tag{font-size:10px;letter-spacing:.06em;gap:7px}#signature{font-size:12px}}
 @media(max-width:334px){.hero .tag{gap:5px;letter-spacing:.015em}}
+
+/* The same canvas, controls and active links fill the viewport in panorama mode. */
+#sky-settings #sky-expand,#sky-close{display:flex;align-items:center;justify-content:center;min-width:37px;padding:2px;color:#b1faff;background:#06131feb}
+#sky-settings #sky-expand::before{content:none}
+#sky-expand svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2}
+#sky-settings #sky-expand:is(:hover,:focus-visible),#sky-close:is(:hover,:focus-visible){color:#061221;background:#8efcff}
+#sky-close{position:absolute;top:max(14px,env(safe-area-inset-top));right:max(15px,env(safe-area-inset-right));z-index:7;
+  min-width:44px;min-height:44px;padding-inline:12px;gap:12px;font-size:26px;line-height:1;border:1px solid #6be6f5}
+#sky-close span{font-size:12px;text-transform:uppercase;letter-spacing:.08em}
+body.city-open{overflow:hidden}
+body.city-open .hero{overflow:visible}
+body.city-open .hero .city{position:fixed;inset:0;height:auto;width:auto;z-index:90;overflow:hidden;background:#050914}
+body.city-open #sky-settings{left:50%;bottom:max(15px,env(safe-area-inset-bottom));transform:translateX(-50%);white-space:nowrap;box-shadow:0 0 0 1px #446c8e}
+body.city-open #sky-settings button{min-height:42px}
+body.city-open #sky-map a:is(:hover,:focus-visible) span{max-width:min(250px,52vw);white-space:normal}
+@media(min-width:1061px) and (max-width:1220px){#sky-settings{left:47%}}
+@media(min-width:836px) and (max-width:1060px){#sky-settings{left:42%}}
+@media(min-width:760px) and (max-width:835px){#sky-settings{left:36%}}
+@media(max-width:520px),(max-width:900px) and (max-height:500px){
+  #sky-close span{display:none}
+  #sky-close{padding:0;top:max(8px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right))}
+}
+@media(max-width:415px){.hero #sky-settings #sky-expand{min-width:31px}}
+@media(max-width:359px){
+  #sky-settings{left:6px;gap:1px}
+  .hero #sky-settings button{padding-inline:2px}
+  .hero #sky-settings :is(#sky-expand,#sky-winter,#sky-fireworks){min-width:28px}
+}

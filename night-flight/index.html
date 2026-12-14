@@ -604,6 +604,28 @@
   #cityTools #nfSnack{color:#ffd681;border-color:#aa7437;background:#27180e}
   #cityTools #nfSnack:enabled:is(:hover,:focus-visible){background:#ffc969;color:#06121e}
   #cityTools #nfSnack:disabled{opacity:.52}
+  #nfNYMenu:not([hidden]){display:block;width:100%;margin-top:8px;padding:12px 15px;color:#ffe9ac;background:#281631;border:1px solid #af7996;text-align:left;font-weight:bold}
+  #nfNYCard:not([hidden]){display:flex;align-items:center;gap:12px;flex-wrap:wrap;width:min(610px,100%);margin-top:12px;padding:12px 14px;text-align:left;background:linear-gradient(115deg,#231637,#0f162b);border:1px solid #72567b;border-left:3px solid #ffda80}
+  #pausePanel:not([data-pane="city"]) #nfNYCard,#pausePanel:has(#nfOpsBoard:not([hidden])) #nfNYCard{display:none!important}
+  #nfNYCard div{flex:1 1 200px;color:#ffd98e}
+  #nfNYDetail{display:block;margin-top:5px;font-size:13px;line-height:1.45;color:#d4cbde}
+  #nfNYLayer{position:fixed;inset:0 0 calc(52px + env(safe-area-inset-bottom));pointer-events:none;color:#f5f8ff;text-align:center;text-shadow:0 2px 6px #000;z-index:3}
+  #nfNYLayer [hidden]{display:none!important}
+  #nfNYFront{position:absolute;inset:auto 0 0;padding:16px 14px clamp(12px,4vh,40px);background:linear-gradient(transparent,#050714dd 25%,#050714f7 100%);pointer-events:auto;overflow:auto;max-height:100%}
+  #nfNYFront h2{color:#fff;font:900 clamp(27px,min(7vw,7.8vh),64px)/1 Arial,sans-serif;letter-spacing:-.04em;text-shadow:0 0 28px #ff8eaf77}
+  #nfNYFront p{font-size:clamp(13px,1.8vw,16px);line-height:1.45;margin:10px auto 16px;max-width:48em;color:#dcdaf0}
+  #nfNYButtons{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+  #nfNYLayer button,#nfNYCard button{background:#12162d;color:#eef6ff;font-size:14px;font-weight:bold;border:1px solid #696083;min-height:44px;padding:10px 15px;pointer-events:auto;touch-action:manipulation}
+  #nfNYLayer #nfNYFly,#nfNYCard button{background:#ffe099;color:#181323;border-color:#ffe099}
+  #nfNYCard button:disabled{opacity:.55;cursor:default}
+  #nfNYLayer button:is(:hover,:focus-visible),#nfNYCard button:enabled:is(:hover,:focus-visible),#nfNYMenu:is(:hover,:focus-visible){outline:2px solid #fff;outline-offset:2px}
+  #nfNYStatus{display:inline-block;margin-top:max(12px,env(safe-area-inset-top));padding:10px 15px;background:#050914bd;color:#ffe8b7;font-weight:bold;max-width:95vw;font-size:clamp(12px,1.65vw,17px);letter-spacing:.04em}
+  #nfNYPad{position:absolute;inset:auto 0 12px;display:flex;justify-content:space-between;padding:0 5vw;align-items:center;gap:8px}
+  #nfNYPad span{color:white;background:#060c1dd9;padding:8px 12px;line-height:1.4;font-size:13px}
+  #nfNYPad button{width:clamp(60px,12vw,100px);height:clamp(60px,11vh,88px);border:1px solid #7afbeb;background:#0b283cbf;color:#89ffed;font-size:24px;touch-action:none}
+  #nfNYPad button:active{background:#185963}
+  #nfNYTip{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);width:max-content;max-width:90%;font-size:13px;padding:9px 14px;background:#080e20ce}
+  @media(max-height:520px){#nfNYFront{padding:10px 8px}#nfNYFront h2{font-size:23px}#nfNYFront p{font-size:12px;margin:6px auto}#nfNYLayer button{padding:7px 10px;font-size:12px}}
 </style>
 </head>
 <body>
@@ -662,6 +684,22 @@
   <div id="tp"><button type="button" class="fl" data-k="KeyW">GAS</button><button type="button" class="fl" data-k="KeyS">BRK</button><button type="button" class="ft" data-k="Space">JUMP</button><button type="button" data-k="ShiftLeft">BOOST</button><button type="button" id="tJ" class="fl">JAM</button><button type="button" id="tE">E</button></div>
 </div>
 
+<section id="nfNYLayer" aria-label="Midnight Circuit" hidden>
+  <div id="nfNYStatus" role="status"></div>
+  <div id="nfNYPad" hidden>
+    <button id="nfNYLeft" type="button" aria-label="Left">◀</button><span id="nfNYHint"></span><button id="nfNYRight" type="button" aria-label="Right">▶</button>
+  </div>
+  <span id="nfNYTip" hidden></span>
+  <div id="nfNYFront">
+    <h2 id="nfNYTitle"></h2>
+    <p id="nfNYDesc"></p>
+    <div id="nfNYButtons">
+      <button id="nfNYFly" type="button"></button>
+      <button id="nfNYWatch" type="button"></button>
+      <button id="nfNYBack" type="button"></button>
+    </div>
+  </div>
+</section>
 <div class="panel" id="title">
   <div class="deck">
     <div class="ident">SELECT FLIGHT MODE</div>
@@ -681,6 +719,7 @@
       </button>
     </div>
     <button id="nfStory" type="button"><svg aria-hidden="true" class="nfPix" viewBox="0 0 20 20"><path d="M7 1h6v2h3v2h2v3h1v11h-4v-3h-3v3H8v-3H5v3H1V8h1V5h2V3h3z"/><path class="blink" fill="#051c28" d="M5 8h3v4H5zm7 0h3v4h-3z"/></svg> Silent Night <span>24.12 · GHOST ↗</span></button>
+    <button id="nfNYMenu" type="button" hidden></button>
     <div class="tools"><button class="link" id="manualBtn" type="button">Flight manual</button><button class="link" id="archBtn" type="button"></button><button class="link" id="winterMenu" type="button"></button></div>
   </div>
 </div>
@@ -734,6 +773,10 @@
     <button id="nfTabplaces" type="button">Places</button>
     <button id="nfTablog" type="button">Journal</button>
   </div>
+  <section id="nfNYCard" hidden>
+    <div><b id="nfNYName"></b><small id="nfNYDetail"></small></div>
+    <button id="nfNYOpen" type="button" aria-describedby="nfNYDetail"></button>
+  </section>
   <section id="nfDayCard" hidden aria-labelledby="nfDayHeading">
     <header><b id="nfDayHeading">CITY CLOCK</b><output for="nfDayTime" id="nfDayReadout">23:00</output></header>
     <input type="range" min="0" max="95" step="1" value="92" id="nfDayTime" aria-labelledby="nfDayHeading">
@@ -2797,6 +2840,13 @@ function padRead() {
     }
     return;
   }
+  if(nfNY){
+    if(hit&4)nfNYToggle();
+    else if(hit&16)nfNYLeave();
+    else if(hit&1){if(!paused && nfNY.phase==='show')nfNYStar();else nfNYPlay(true);}
+    else if(hit&32)nfNYPlay(false);
+    return;
+  }
   if (hit & 8) toggleAscii();
   if (state !== 'play') {
     if (state === 'attract' && !$('title').classList.contains('off')) {
@@ -3504,6 +3554,7 @@ function pursuitStep(dt) {
 /* ---------- free roam: credits and the garage ---------- */
 // What you earn in Free Roam is also kept as credits between runs, with what they bought.
 const UP = {cash: 0, hull: 0, boost: 0, jam: 0, neon: 0, locator: 0, deeds: 0, relics: 0, badges: 0};
+UP.newYear=0;
 // Keep purchases and their debit in the same localStorage write.
 Object.assign(UP,{aurora:0,rook:0,engine0:0,engine1:0,engine2:0,engine3:0,engine4:0});
 try { const u = JSON.parse(localStorage.getItem('nf_up')); if (u) for (const k in UP) if (Number.isFinite(u[k]) && u[k] >= 0) UP[k] = Math.floor(u[k]); } catch (e) {}
@@ -3961,6 +4012,7 @@ function nfTimeLocked(){
   return typeof nfNightOverride==='function' ? nfNightOverride() : nfSilentActive();
 }
 function nfHour(){
+  if(nfNY)return 0;
   return DEMO || mode!=='roam' || nfTimeLocked() ? 23 : nfDay.hour;
 }
 function nfDayStep(dt){
@@ -5491,6 +5543,7 @@ function jobStep(dt) {
 }
 
 function step(dt) {
+  if(nfNY)return nfNYStep(dt);
   if (state==='play' && mode==='roam') nfAssetsStep(dt);
   time += dt; flash = Math.max(0, flash - dt * 2.2); shake = Math.max(0, shake - dt * 1.6);
   glitch = Math.max(state === 'dead' && mode !== 'rush' ? .15 : 0, glitch - dt * (state === 'dead' ? .8 : 3));
@@ -5996,6 +6049,7 @@ function drawCourier(cam, right, up, forward, aspect, tan) {
 let nfPilot = false;
 const nfPhoto = {on: false, eye: null, keys: new Set(), drag: null, dirty: false};
 function nfCockpitActive() {
+  if(nfNY)return false;
   return nfPilot && !arrival && !nfPhoto.on && !onFoot && mode === 'roam' && state === 'play' && !DEMO;
 }
 function nfOpticsMenu() {
@@ -6137,7 +6191,9 @@ function draw() {
   resize();
   const roam = mode === 'roam' && state !== 'attract';
   let cam, yaw, pitch, roll, fov, fog = .0023;
-  if (nfPhoto.on) {
+  if(nfNY) {
+    ({cam,yaw,pitch}=nfNYCamera());roll=0;fov=nfNYFov();fog=.0025;
+  } else if (nfPhoto.on) {
     cam = nfPhoto.eye; yaw = nfPhoto.yaw; pitch = nfPhoto.pitch; roll = 0; fov = nfPhoto.fov; fog = .0027;
   } else if (nfCockpitActive()) {
     cam = [S.x + .55 * Math.sin(S.yaw), S.y + .57, S.z + .55 * Math.cos(S.yaw)];
@@ -6201,8 +6257,8 @@ function draw() {
     if (mode === 'rush') drawGates();
   } else {
     const RN = inside ? -1 : 30; if (inside) drawBar();   // in a bar the city is not drawn at all
-    nfStoryDraw(cam);
-    nfSideDraw(cam);
+    if(nfNY)nfNYDraw();
+    else {nfStoryDraw(cam);nfSideDraw(cam);}
     if (nfRoom) nfDrawRoom();
     if (nfRiding) nfTrainInterior();
     for (let j = cj - RN; j <= cj + RN; j++) for (let i = ci - RN; i <= ci + RN; i++) {
@@ -6243,7 +6299,7 @@ function draw() {
         put(t.x, t.y, t.z, 1.6, 1.6, 1.6, 7, 2, time * 1.5, .78);
       }
     }
-    if (!DEMO && !inside && !(typeof nfRoom !== 'undefined' && nfRoom) && !(typeof nfCockpitActive === 'function' && nfCockpitActive())) nfFleetDraw();
+    if ((!nfNY || nfNY.phase==='ride') && !DEMO && !inside && !nfRoom && !nfCockpitActive()) nfFleetDraw();
     if(nfRoadMode) nfRoadModel(nfRoadMode,K.x,K.y,K.z,K.yaw,nfRoad);
     else if(nfRoad.parked && !inside && !nfRoom) {
       const p=nfRoad.parked;
@@ -6309,7 +6365,8 @@ function draw() {
   gl.bindVertexArray(boxVAO); gl.bindBuffer(gl.ARRAY_BUFFER, instBuf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, inst.subarray(0, m * IS));
   gl.drawArraysInstanced(gl.TRIANGLES, 0, 36, m);
   const nfUnderCover = inside || nfRoom || (roam && nfWorldCovered(...cam));
-  if (nfWinter && !nfUnderCover) nfDrawSnow(cam, tan);
+  if (nfNY) nfNYFire(cam,tan,asp);
+  else if (nfWinter && !nfUnderCover) nfDrawSnow(cam, tan);
 
   gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.disable(gl.DEPTH_TEST);
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex); gl.generateMipmap(gl.TEXTURE_2D);
@@ -6317,7 +6374,7 @@ function draw() {
   const cw = Math.max(6, Math.round(W / 190));   // about 190 characters across on a wide screen
   gl.useProgram(postP.p); gl.uniform1i(postP.u('uTex'), 0); gl.uniform1i(postP.u('uGly'), 1); gl.uniform3f(postP.u('uAsc'), ascii ? 1 : Math.min(1,arrival*1.35), cw, cw * 2); gl.uniform4f(postP.u('uFx'), time, flash * .8, glitch, clamp(roam ? -S.tr : -P.vx / 40, -1, 1)); gl.uniform2f(postP.u('uRes'), W, H); gl.uniform1f(postP.u('uRain'), inside ? 0 : rainK);
   gl.uniform4f(postP.u('uNfSky'), R[1], U[1], F[1], tan);
-  if (nfWinter || nfUnderCover) gl.uniform1f(postP.u('uRain'), 0);
+  if (nfNY || nfWinter || nfUnderCover) gl.uniform1f(postP.u('uRain'), 0);
   gl.uniform1f(postP.u('uNfPane'), nfCockpitActive() ? 1 : 0);
   if (nfPhoto.on) gl.uniform4f(postP.u('uFx'), time, 0, 0, 0);
   gl.bindVertexArray(triVAO); gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -6325,6 +6382,7 @@ function draw() {
   if (!nfPhoto.on && state === 'play' && ++hudTick % 4 === 0) drawHud();
 }
 function drawHud() {
+  if(nfNY)return;
   nfInstruments();nfStoryTick();nfNewsHud();
   const hour=nfHour();
   hud.classList.toggle('daylight',hour>5 && hour<20);
@@ -6572,7 +6630,7 @@ function audioUpdate() {
   if (!ac) return; const t = ac.currentTime, on = state === 'play' && !paused ? 1 : 0, fly = on && (!onFoot || nfRoadMode) ? 1 : 0;
   const pitch=nfRoadMode ? (nfRoadMode==='bike'?68:42)*(1+speed/(14+Math.min(4,Math.floor(speed/12))*5)) : 38 + speed * .42;
   eng.frequency.setTargetAtTime(pitch, t, .12); eng2.frequency.setTargetAtTime(pitch * 1.498, t, .12);
-  engF.frequency.setTargetAtTime(160 + speed * 5 + boostK * 500, t, .1); engG.gain.setTargetAtTime(.11 * fly, t, .15);
+  engF.frequency.setTargetAtTime(160 + speed * 5 + boostK * 500, t, .1); engG.gain.setTargetAtTime(nfNY&&nfNY.phase!=='ride'?0:.11 * fly, t, .15);
   windF.frequency.setTargetAtTime(400 + speed * 9, t, .1); windG.gain.setTargetAtTime((.05 + speed * .0012) * on, t, .15);
 }
 function sfxBlip(k) { if (!ac) return; const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(520 * Math.pow(1.122, k), t); o.frequency.exponentialRampToValueAtTime(1040 * Math.pow(1.122, k), t + .09); g.gain.setValueAtTime(.25, t); g.gain.exponentialRampToValueAtTime(.001, t + .22); o.connect(g); g.connect(master); o.start(t); o.stop(t + .25); }
@@ -6583,6 +6641,7 @@ function toggleAscii() { if (DEMO) return; ascii = !ascii; drawn = false; viewBt
 viewBtn.textContent = 'view: ' + (ascii ? 'ascii' : '3d'); viewBtn.onclick = () => { toggleAscii(); viewBtn.blur(); };
 const nfPanes=['flight','city','places','log'];
 function nfShowPane(id){
+  if(id==='city')nfNYCard();
   if(id==='city')nfDayPanel();
   nfRoadMenu();
   const roam=mode==='roam';
@@ -6597,6 +6656,7 @@ function nfShowPane(id){
 }
 for(const pane of nfPanes)$('nfTab'+pane).onclick=()=>{nfShowPane(pane);nfAssetsMenu();};
 function togglePause() {
+  if(nfNY)return nfNYToggle();
   if (arrival) landCamera();
   if (nfPhoto.on) return nfEndPhoto();
   if (state !== 'play' || shopOpen || nfFleetPanel.open || nfLine.open) return;
@@ -6643,6 +6703,7 @@ muteBtn.onclick = () => { toggleMute(); muteBtn.blur(); };
 const STEER = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']), HELD = new Set([...STEER, 'Space', 'ShiftLeft', 'ShiftRight', 'KeyC']);
 addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey || DEMO || nfLine.open) return;
+  if(nfNY)return nfNYKey(e);
   if (e.code==='KeyG' && !e.repeat && state==='play' && mode==='roam') return nfOpenLine();
   if (nfFleetPanel.open) return;
   if (nfPhoto.on) {
@@ -6691,6 +6752,10 @@ if (matchMedia('(pointer:coarse)').matches) { input.touch = true; document.body.
 function point(e) { input.src = 'pointer'; input.px = clamp(((e.clientX / innerWidth) * 2 - 1) * 1.5, -1, 1); input.py = clamp(-((e.clientY / innerHeight) * 2 - 1) * 1.5, -1, 1); }
 cv.addEventListener('pointermove', e => {
   if (state !== 'play' || paused) return;
+  if(nfNY){
+    if(nfNY.drag?.id===e.pointerId)nfNY.steer=clamp((e.clientX-nfNY.drag.x)/58,-1,1);
+    return;
+  }
   if (mode !== 'roam' && e.pointerType === 'mouse') return point(e);
   if (e.pointerType === 'mouse') return;
   if (tL && e.pointerId === tL.id) { input.src = 'pointer'; input.px = clamp((e.clientX - tL.x) / 56, -1, 1); input.py = clamp(-(e.clientY - tL.y) / 56, -1, 1); }
@@ -6702,6 +6767,14 @@ cv.addEventListener('pointermove', e => {
 });
 cv.addEventListener('pointerdown', e => {
   if (state !== 'play' || paused) return;
+  if(nfNY){
+    if(nfNY.phase==='show')nfNYStar(e.clientX,e.clientY);
+    if(nfNY.phase==='ride'){
+      nfNY.drag={x:e.clientX,id:e.pointerId};
+      try{cv.setPointerCapture(e.pointerId);}catch(err){}
+    }
+    return;
+  }
   if (e.pointerType !== 'mouse') {
     input.touch = true; document.body.classList.add('touch');
     try { cv.setPointerCapture(e.pointerId); } catch (x) {}
@@ -6713,6 +6786,7 @@ cv.addEventListener('pointerdown', e => {
   else if (onFoot && !nfRoadMode && document.pointerLockElement !== cv) lockMouse();
 });
 function lift(e) {
+  if(nfNY && nfNY.drag?.id===e.pointerId){nfNY.drag=null;nfNY.steer=0;}
   input.mouse = false;
   if (tL && e.pointerId === tL.id) { tL = null; input.px = input.py = 0; if (mode === 'rush') input.src = 'keys'; }
   if (tR && e.pointerId === tR.id) { tR = null; input.lx = input.ly = 0; }
@@ -6750,6 +6824,7 @@ $('manualBtn').onclick = () => { $('title').classList.add('off'); $('manual').cl
    running errands in another mode or a diversion on the Blue Line. */
 let nfPolish=false;
 try { nfPolish=localStorage.getItem('dk-lang')==='pl'; } catch {}
+if(QS.get('story')==='newyear' && ['pl','en'].includes(QS.get('lang'))) nfPolish=QS.get('lang')==='pl';
 const nfText=(en,pl)=>nfPolish?pl:en;
 const nfSignal={
   stage:0, played:false, active:false, intro:false,
@@ -7337,6 +7412,335 @@ $('winterMenu').onclick=$('winterPause').onclick=toggleWinter;
 archLabel();
 if (DEMO) { mode = 'roam'; state = 'demo'; onFoot = true; K.z = +QS.get('z') || 0; S.x = 0; S.y = 0; S.z = -1e5; S.landed = true; }
 
+/* ---------- Midnight Circuit / O północy ----------
+   The event borrows the camera and craft. It never advances a contract,
+   the weather clock or the story while its rooftop route is on screen. */
+let nfNY=null;
+const nfNYSeason=(calendar.getMonth()===11 && calendar.getDate()===31) || (calendar.getMonth()===0 && calendar.getDate()===1);
+const nfNYYear=calendar.getFullYear()+(calendar.getMonth()===0 && calendar.getDate()===1?0:1);
+const nfNYRoute=[
+  {x:1149,y:79,z:1204,roof:45,color:0xffb543},
+  {x:1092,y:72,z:1343,roof:45,color:0x42ffdd},
+  {x:1149,y:85,z:1484,roof:29,color:0xfe5cb6}
+];
+function nfNYBlock() {
+  const t=nfText;
+  if(DEMO || mode!=='roam' || state!=='play' || nfNY) return t('Open Free Roam first.','Najpierw włącz Free Roam.');
+  if(nfSilentActive() || nfProjectActive() || nfSideActive() || nfSignal.approach || viewingSignature || job?.nfOps || job?.fix || job?.trial)
+    return t('Finish or leave the active mission first.','Najpierw zakończ albo opuść bieżącą misję.');
+  if(nfRoadMode || onFoot || nfRoom || inside || nfRiding || nfLine.open || nfPhoto.on || shopOpen || nfFleetPanel.open)
+    return t('Return to your aircraft first.','Najpierw wróć do statku.');
+  if(heat>0 || spot>0) return t('Lose the pursuit first.','Najpierw zgub pościg.');
+  return '';
+}
+function nfNYMenuLabels(){
+  const t=nfText;
+  $('nfNYMenu').hidden=!nfNYSeason||!!DEMO;
+  $('nfNYMenu').textContent='✦ '+t('Midnight Circuit','O północy')+'  ·  '+nfNYYear+'  ↗';
+}
+function nfNYCard(){
+  const t=nfText, disabled=nfNYBlock();
+  $('nfNYCard').hidden=mode!=='roam'||!!DEMO;
+  $('nfNYName').textContent='✦ '+t('MIDNIGHT CIRCUIT','O PÓŁNOCY')+' · '+nfNYYear;
+  $('nfNYDetail').textContent=disabled || t('Light three rooftops or watch the New Year show.','Zapal światła na trzech dachach lub obejrzyj pokaz noworoczny.');
+  $('nfNYOpen').textContent=nfNYSeason?t('Celebrate','Świętuj'):t('Preview','Podgląd');
+  $('nfNYOpen').disabled=!!disabled;
+}
+function nfNYOpen(direct=false){
+  if(DEMO || nfNY) return false;
+  const fresh=state==='attract';
+  if(fresh) start('roam',true);
+  if(nfNYBlock()) return false;
+  if(!direct) audioInit();
+  if(paused) togglePause();
+  let lite=still || QS.get('lite')==='1';
+  try { lite ||=localStorage.getItem('dk-lite')==='1'; } catch(e) {}
+  const original={ship:{...S},time,speed,boostK,camYaw,lookX,lookY,flash,glitch,shake,bolt,fogK,rainK,job};
+  nfNY={original,phase:'intro',elapsed:0,lit:0,extra:[],extras:0,last:-1,claimed:false,lite,steer:0,held:0,vx:0};
+  flash=glitch=shake=bolt=boostK=lookX=lookY=speed=0;fogK=1;rainK=0;job=null;
+  nfFleetWake.length=0;clearInput();prev=0;
+  hud.classList.remove('on');$('nfNYLayer').hidden=false;
+  $('nfNYLayer').lang=nfPolish?'pl':'en';
+  $('nfNYLayer').setAttribute('aria-label',nfText('Midnight Circuit','O północy'));
+  $('nfNYLeft').setAttribute('aria-label',nfText('Fly left','Leć w lewo'));
+  $('nfNYRight').setAttribute('aria-label',nfText('Fly right','Leć w prawo'));
+  nfNYPanel(); audioUpdate(); draw();
+  return true;
+}
+function nfNYLeave(){
+  if(!nfNY)return;
+  const old=nfNY.original;
+  Object.assign(S,old.ship);
+  ({time,speed,boostK,camYaw,lookX,lookY,flash,glitch,shake,bolt,fogK,rainK,job}=old);
+  nfNY=null;paused=false;prev=0;
+  $('nfNYLayer').hidden=true;$('pause').hidden=false;
+  clearInput();nfFleetWake.length=0;hudTick=3;
+  document.activeElement?.blur();
+  hud.classList.add('on');audioUpdate();draw();
+}
+function nfNYPanel(){
+  const a=nfNY,t=nfText,done=a.phase==='done',intro=a.phase==='intro',ride=a.phase==='ride';
+  $('nfNYFront').hidden=!(paused||intro||done);
+  $('nfNYPad').hidden=paused||!ride;
+  $('nfNYTip').hidden=paused||a.phase!=='show'||a.lite;
+  $('nfNYHint').textContent=t('A / D or ◀ ▶ to steer','Skręcaj A / D lub ◀ ▶');
+  $('nfNYTip').textContent=t('Tap the sky or press Space to add a star','Dotknij nieba lub naciśnij spację, żeby dodać gwiazdę');
+  $('nfNYStatus').textContent=paused?t('PAUSED','PAUZA'):intro?'31.12  /  01.01   ✦   '+nfNYYear:done?t('MIDNIGHT','PÓŁNOC'):'';
+  if($('nfNYFront').hidden){document.activeElement?.blur();return;}
+  $('nfNYTitle').textContent=paused?t('Flight paused','Pauza'):done?t('Happy New Year!','Szczęśliwego Nowego Roku!'):t('Midnight Circuit','O północy');
+  const reward=UP.newYear===nfNYYear?t('This year’s reward collected.','Tegoroczna nagroda odebrana.'):t('First flight earns 1,000 CR.','Pierwszy lot daje 1 000 CR.');
+  $('nfNYDesc').textContent=paused?t('Resume the event or return to your aircraft.','Wznów wydarzenie lub wróć do statku.'):
+    done&&a.claimed?t('Three rooftops lit. You earned 1,000 CR.','Na trzech dachach rozbłysły światła. Zdobywasz 1 000 CR.'):
+    done?reward:t('Steer through three rooftop stars. Your ship handles altitude and speed. ','Przeleć przez trzy gwiazdy nad dachami. Statek sam dobierze wysokość i prędkość. ')+reward;
+  $('nfNYFly').textContent=paused?t('Resume','Wznów'):t('Fly the route','Leć trasą');
+  $('nfNYWatch').hidden=paused;
+  $('nfNYWatch').textContent=done?t('Watch again','Powtórz pokaz'):t('Watch the show','Obejrzyj pokaz');
+  $('nfNYBack').textContent=t('Back to flight','Wróć do lotu');
+  $('nfNYFly').focus({preventScroll:true});
+}
+function nfNYToggle(){
+  paused=!paused; clearInput();nfNY.held=nfNY.steer=0;nfNY.drag=null;prev=0;
+  nfNYPanel();audioUpdate();
+}
+function nfNYPlay(ride){
+  if(!nfNY)return;
+  if(paused)return nfNYToggle();
+  if(nfNY.phase!=='intro' && nfNY.phase!=='done')return;
+  audioInit();clearInput();prev=0;
+  Object.assign(nfNY,{phase:ride?'ride':'count',elapsed:0,lit:0,vx:0,claimed:false,last:-1,held:0,steer:0});
+  nfNY.extra.length=0;
+  Object.assign(S,{x:1120,y:78,z:1085,yaw:0,v:0,vy:0,roll:0,tr:0,landed:false});
+  nfFleetWake.length=0;nfNYPanel();
+}
+function nfNYTone(note,volume=.095){
+  if(!ac || muted || paused || ac.state!=='running') return;
+  const t=ac.currentTime;
+  for(const [ratio,strength] of [[1,1],[2.01,.22]]) {
+    const o=ac.createOscillator(), gain=ac.createGain();
+    o.type='sine';o.frequency.value=329.63*Math.pow(2,note/12)*ratio;
+    gain.gain.setValueAtTime(.0001,t);
+    gain.gain.linearRampToValueAtTime(volume*strength,t+.035);
+    gain.gain.exponentialRampToValueAtTime(.0001,t+.98);
+    o.connect(gain);gain.connect(master);o.start(t);o.stop(t+1);
+  }
+}
+function nfNYRide(dt) {
+  const a=nfNY, target=nfNYRoute[a.lit], before=nfNYRoute[a.lit-1]||{y:78,z:1085};
+  const turn=clamp(key('ArrowRight','KeyD')-key('ArrowLeft','KeyA')+G.lx+a.held+a.steer,-1,1);
+  a.vx+=(turn*29-a.vx)*Math.min(1,dt*11);
+  S.x=clamp(S.x+a.vx*dt,1081,1160);
+  const gap=target.x-S.x, aligned=Math.abs(gap)<8.6;
+  const remaining=target.z-S.z;
+  S.v=speed=Math.min(a.lite?20:30,Math.max(0,(remaining-(aligned?0:17))*2));
+  S.z=Math.min(target.z,S.z+S.v*dt);
+  const k=clamp((S.z-before.z)/(target.z-before.z),0,1);
+  S.y=before.y+(target.y-before.y)*k*k*(3-2*k);
+  S.roll=a.lite?0:-a.vx*.013;S.yaw=a.lite?0:a.vx*.008;
+  nfFleetTrack(nfFleetModels[nfFleet.model]);
+  const cue=aligned?'✦':gap>0?'▶':'◀';
+  const status=nfText('ROOFTOP ','DACH ')+(a.lit+1)+' / 3   ·   '+cue+'  '+Math.round(aligned?remaining:Math.abs(gap))+' m';
+  if($('nfNYStatus').textContent!==status)$('nfNYStatus').textContent=status;
+  if(aligned && remaining<3){
+    nfNYTone([0,5,12][a.lit]);a.lit++;
+    if(a.lit===3){
+      a.phase='count';a.elapsed=0;S.v=speed=0;
+      if(UP.newYear!==nfNYYear){
+        UP.newYear=nfNYYear;UP.cash+=1000;saveUp();a.claimed=true;
+      }
+      nfNYPanel();
+    }
+  }
+}
+function nfNYStep(dt) {
+  const a=nfNY;
+  a.elapsed+=dt;
+  if(!a.lite || a.phase==='ride')time+=dt;
+  if(a.phase==='ride')nfNYRide(dt);
+  else if(a.phase==='count'){
+    const left=Math.ceil(5-a.elapsed);
+    if(left!==a.last && left>0){
+      a.last=left;nfNYTone((5-left)*2);
+      $('nfNYStatus').textContent=nfText('MIDNIGHT IN ','DO PÓŁNOCY ')+left+' s';
+    }
+    if(left<=0) {
+      a.phase='show';a.elapsed=0;a.last=-1;nfNYPanel();
+      $('nfNYStatus').textContent=nfText('HAPPY NEW YEAR!','SZCZĘŚLIWEGO NOWEGO ROKU!');
+    }
+  } else if(a.phase==='show') {
+    const beat=Math.floor(a.elapsed/.75);
+    if(beat!==a.last){
+      a.last=beat;
+      nfNYTone([0,7,12,16,14,7,9,4,0,4,11,14,12,7,4,2][beat%16],.065);
+      if(beat%4===0)nfNYTone(-12+(beat%8?5:0),.095);
+    }
+    if(a.elapsed>=(a.lite?8:21)){a.phase='done';a.elapsed=0;nfNYPanel();}
+  }
+  audioUpdate();
+}
+// City-space constellations. Each point samples a short history of the same
+// curved path. All stars use the existing framebuffer, depth test and bloom.
+let nfNYGlow;
+function nfNYProgram(){
+  if(nfNYGlow!==undefined)return nfNYGlow;
+  try {
+    nfNYGlow=program(`#version 300 es
+precision highp float;
+uniform mat4 uVP;
+uniform vec4 uOrigin,uGroup;
+uniform vec3 uColor;
+out vec3 vLight;
+float rnd(float n){return fract(sin(n*36.235+18.73)*43758.545);}
+void main(){
+  float i=floor(float(gl_VertexID)/9.), q=mod(float(gl_VertexID),9.)/9., id=uGroup.y*127.+i;
+  float t=uOrigin.w;
+  float age=max(.0,t-min(.48,t*.69)*q);
+  float a=6.283185*rnd(id), side=rnd(id+.22)*2.-1., z=sqrt(max(.0,1.-side*side));
+  vec3 ray=vec3(cos(a)*z,side,sin(a)*z);
+  float spread=.59+.42*rnd(id+.71);
+  if(uGroup.z==1.){ // braided halo
+    ray=vec3(cos(a),sin(a)*.78,sin(a)*.62);
+    spread=.89+.09*cos(i*.8);
+  } else if(uGroup.z==2.){ // five folded petals
+    ray=vec3(sin(a),cos(a),side*.26);
+    spread=(.52+.48*pow(.5+.5*cos(a*5.),2.))*(.91+.1*rnd(id+.12));
+  } else if(uGroup.z==3.){ // weeping branches
+    ray.y=abs(ray.y)*.87;
+    spread*=1.24;
+  }
+  vec3 offset=ray*uGroup.x*spread*(1.-exp(-age*1.72));
+  offset.x+=age*age*(1.55+.6*side);
+  offset.y-=age*age*(uGroup.z==3.?9.5:5.4);
+  gl_Position=uVP*vec4(uOrigin.xyz+offset,1.);
+  float fade=(1.-smoothstep(1.46,3.54,t+.6*rnd(id+.18)))*smoothstep(.0,.13,t);
+  float head=1.-q;
+  gl_PointSize=clamp(uGroup.w*(1.9+head*2.35)*(.72+.5*rnd(id+.34))/max(1.,gl_Position.w),1.,21.);
+  vec3 glow=mix(uColor,vec3(1.,.92,.75),.36*head*head);
+  vLight=glow*fade*head*head*(.65+.6*rnd(id+.82))*(.8+.2*sin(t*9.+id));
+}`,`#version 300 es
+precision highp float;
+in vec3 vLight;out vec4 o;
+void main(){
+  vec2 p=gl_PointCoord*2.-1.;float d=dot(p,p);
+  float a=(exp(-d*19.)*1.85+exp(-d*4.2)*.3)*(1.-smoothstep(.66,1.,d));
+  o=vec4(vLight*a,1.);
+}`);
+  } catch(e) {nfNYGlow=null;}
+  return nfNYGlow;
+}
+const nfNYColors=[[1,.42,.055],[.08,.88,.94],[1,.09,.38],[.53,.22,1],[.98,.83,.4],[.16,1,.48]];
+function nfNYFire(cam,tan,aspect){
+  const a=nfNY;
+  if(a.phase==='ride'||a.phase==='count')return;
+  const p=nfNYProgram();
+  if(!p)return;
+  const show=a.phase==='show', t=a.lite?4.7:show?a.elapsed:a.elapsed+3.1;
+  const width=Math.min(1.26,aspect), light=W<820 || scale<.8;
+  gl.useProgram(p.p);gl.uniformMatrix4fv(p.u('uVP'),false,VP);
+  gl.bindVertexArray(null);gl.depthMask(false);gl.enable(gl.BLEND);
+  gl.blendFuncSeparate(gl.ONE,gl.ONE,gl.ZERO,gl.ONE);
+  function paint(x,y,z,age,radius,id,shape){
+    if(age<0 || age>3.55)return;
+    const c=nfNYColors[id%nfNYColors.length];
+    gl.uniform4f(p.u('uOrigin'),x,y,z,age);
+    gl.uniform4f(p.u('uGroup'),radius,id,shape,H/(2*tan));
+    gl.uniform3f(p.u('uColor'),c[0],c[1],c[2]);
+    gl.drawArrays(gl.POINTS,0,9*(light?118:245));
+  }
+  // Alternate broad flowers, floating rings and long curtains in three depth planes.
+  const beat=show?.82:1.26, last=Math.floor(t/beat);
+  for(let i=Math.max(0,last-5);i<=last;i++){
+    const side=i%2?1:-1, distance=231+83*hash(1,i,46);
+    const x=1120+side*distance*width*(.19+.23*hash(i,8,7));
+    const y=102+distance*(.13+.39*hash(8,i,20));
+    paint(x,y,1498+distance,t-i*beat,Math.min(1,width+.34)*(36+hash(53,i,40)*35),i,i%4);
+    if(show && !a.lite && (i%5===0 || i>=20)) paint(2240-x,y+13,1480+distance,t-i*beat-.24,45,i+13,(i+2)%4);
+  }
+  if(show)for(const e of a.extra)paint(e.x,e.y,e.z,t-e.at,29,e.id,e.id%3);
+  gl.disable(gl.BLEND);gl.depthMask(true);
+}
+function nfNYStar(x=innerWidth*.5,y=innerHeight*.32){
+  const a=nfNY;
+  if(!a || paused || a.phase!=='show' || a.lite || a.elapsed-(a.extra.at(-1)?.at??-1)<.47)return;
+  const i=a.extras++, d=173, k=2*Math.tan(nfNYFov()*Math.PI/360);
+  a.extra.push({x:1120+(x-innerWidth*.5)/innerHeight*k*d,y:96+(.17+(.5-y/innerHeight)*k)*d,z:1498+d,at:a.elapsed,id:31+i});
+  if(a.extra.length>8)a.extra.shift();
+  nfNYTone([12,16,19,24][i%4],.053);
+}
+function nfNYFov(){return innerWidth<innerHeight?75:63;}
+function nfNYCamera(){
+  const a=nfNY;
+  if(a.phase==='ride'){
+    const w=nfNYRoute[a.lit], gap=w.x-S.x, dist=w.z-S.z;
+    return {cam:[S.x,S.y+6,S.z-16],yaw:clamp(Math.atan2(gap,dist+16)*.32,-.21,.21),pitch:-.145};
+  }
+  const drift=a.lite?0:Math.sin(a.elapsed*.18)*5;
+  return {cam:[1120+drift,96,1498],yaw:-Math.atan2(drift,215),pitch:.17};
+}
+function nfNYDraw(){
+  const a=nfNY;
+  if(a.phase==='ride'){
+    nfNYRoute.forEach((g,index)=>{
+      const lit=index<a.lit, active=index===a.lit, color=lit?0x90ffd5:g.color;
+      const foot=g.roof+1;
+      put(g.x,foot,g.z,12,2,12,0x243054,30,0,0);
+      for(const side of [-1,1]){
+        put(g.x+side*5,foot+2,g.z,1.3,4,1.3,0x7192b7,30,0,0);
+        put(g.x+side*5,foot+4,g.z,1.4,.4,1.4,color,31,0,0);
+      }
+      put(g.x,(foot+g.y-11)*.5,g.z,.58,g.y-foot-11,.58,color,31,0,0);
+      const n=40;
+      for(let j=0;j<n;j++){
+        const angle=j*Math.PI*2/n, skip=j%5===0;
+        put(g.x+11*Math.cos(angle),g.y+11*Math.sin(angle),g.z,skip?.76:.36,1.51,.49,color,31,0,angle);
+      }
+      if(active){
+        for(let i=0;i<10;i++){
+          const phi=i*Math.PI/5, angle=phi+(a.lite?0:a.elapsed*.38);
+          const x=Math.sin(angle)*3.65,y=Math.cos(angle)*3.65,r=(i%2?.02:-.02)+.52;
+          put(g.x+x,g.y+y,g.z,.52,3.5,.58,0xffe691,31,0,-angle+(i%2?r:-r));
+        }
+      }
+    });
+    return;
+  }
+  // A floating segmented clock, backed by the skyline, flips into the new year.
+  const label=a.phase==='count'?String(Math.max(1,Math.ceil(5-a.elapsed))):String(nfNYYear);
+  const masks=[119,36,93,109,46,107,123,37,127,111];
+  const size=label.length===1?1.5:1;
+  const segments=[[0,12,13,1.7],[-7,6,1.7,10.4],[7,6,1.7,10.4],[0,0,13,1.7],[-7,-6,1.7,10.4],[7,-6,1.7,10.4],[0,-12,13,1.7]];
+  for(let d=0;d<label.length;d++){
+    const mask=masks[Number(label[d])];
+    segments.forEach(([x,y,w,h],j)=>{
+      if(!(mask&(1<<j)))return;
+      const u=1120+(d-(label.length-1)/2)*21+x*size, v=177+y*size;
+      put(u,v,1695,w*size,h*size,1.5,y<0?0xffab5a:0xffe5a1,31,0,0);
+    });
+  }
+}
+function nfNYKey(e){
+  if(e.code==='Escape'||e.code==='KeyP'){if(!e.repeat)nfNYToggle();e.preventDefault();return;}
+  if(e.code==='KeyM'||e.code==='KeyV'){if(!e.repeat)(e.code==='KeyM'?toggleMute:toggleAscii)();return;}
+  if((e.target instanceof HTMLButtonElement||e.target instanceof HTMLAnchorElement) && (e.code==='Space'||e.code==='Enter'))return;
+  if(e.code==='Enter'){if(!e.repeat)nfNYPlay(true);e.preventDefault();}
+  if(e.code==='Space'){if(!e.repeat)nfNYStar();e.preventDefault();}
+  if(STEER.has(e.code) && !paused){input.keys.add(e.code);e.preventDefault();}
+}
+$('nfNYMenu').onclick=$('nfNYOpen').onclick=()=>nfNYOpen();
+$('nfNYFly').onclick=()=>nfNYPlay(true);
+$('nfNYWatch').onclick=()=>nfNYPlay(false);
+$('nfNYBack').onclick=nfNYLeave;
+for(const [id,direction] of [['nfNYLeft',-1],['nfNYRight',1]]){
+  const button=$(id);
+  button.addEventListener('pointerdown',e=>{
+    if(!nfNY || paused)return;
+    e.preventDefault();nfNY.held=direction;
+    try{button.setPointerCapture(e.pointerId);}catch(err){}
+  });
+  const end=()=>{if(nfNY?.held===direction)nfNY.held=0;};
+  for(const name of ['pointerup','pointercancel','lostpointercapture'])button.addEventListener(name,end);
+}
+nfNYMenuLabels();
+
 /* ================= loop ================= */
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let prev = 0, slow = 0, drawn = false;
@@ -7364,7 +7768,8 @@ function approach(now,dt) {
   S.z = origin.z-(marketArrival||signatureArrival?15*arrival*arrival:58*arrival+72*arrival*arrival);
   if (!arrival) landCamera();
 }
-if(!DEMO && QS.get('story')==='0203')nfProjectLaunch();
+if(!DEMO && QS.get('story')==='newyear')nfNYOpen(true);
+else if(!DEMO && QS.get('story')==='0203')nfProjectLaunch();
 else if(!DEMO && QS.get('story')==='silent')nfStoryLaunch(true);
 else if (!DEMO && QS.get('entry') === 'city') {
   start('roam',true); flash=0;

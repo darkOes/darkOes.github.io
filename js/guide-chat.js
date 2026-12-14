@@ -22,7 +22,7 @@
   trigger.setAttribute('aria-label', chatName);
   trigger.setAttribute('aria-haspopup', 'dialog');
   panel.setAttribute('aria-label', chatName);
-  title.innerHTML = 'GHOST <small>2.0</small><span id="gwMood"></span>';
+  title.innerHTML = 'GHOST <small>3.0</small><span id="gwMood"></span>';
   header.prepend(avatar());
   const faces = {
     curious: ['o o', '-', t('Curious', 'Ciekawość')],
@@ -84,8 +84,8 @@
   const tour = $('gwTour'), mode = $('gwMode'), clear = $('gwClear');
   const prev = $('gwPrev'), next = $('gwNext'), visit = $('gwVisit');
 
-  // Keep the conversation in sessionStorage. Across visits, remember only two
-  // counters. Night Flight is the sole writer of the player's saves.
+  // The chat stays in sessionStorage. The companion keeps its journal separately.
+  // Night Flight is the sole writer of the player's saves.
   const memoryKey = 'dk-ghost-visits-v2', muteKey = 'dk-ghost-muted';
   const read = key => { try { return JSON.parse(localStorage.getItem(key)) || {}; } catch { return {}; } };
   const number = (v, max = 10000000) => Number.isInteger(v) && v >= 0 && v <= max ? v : 0;
@@ -131,10 +131,13 @@
     } catch { visits = 0; remembered = false; }
     readProgress();
   }
-  $('gwForget').onclick = () => {
+  function forgetVisits() {
     try { localStorage.removeItem(memoryKey); } catch {}
     visits = 0; previousBadges = badges; remembered = false;
     readProgress();
+  }
+  $('gwForget').onclick = () => {
+    forgetVisits();
     $('gwMemory').querySelector('summary').focus();
   };
 
@@ -160,8 +163,8 @@
     $('gwMute').textContent = muted ? t('Hints off', 'Dymki wył.') : t('Hints on', 'Dymki wł.');
   }
   function whisper(text) {
-    if (muted || document.hidden || !aside.hidden || widget.classList.contains('on') || hints >= 3
-      || Date.now() - lastHint < 55000 || document.querySelector('dialog[open], #nav-links.open, input:focus, textarea:focus')) return;
+    if (muted || widget.dataset.companion === 'hidden' || document.hidden || !aside.hidden || widget.classList.contains('on') || hints >= 3
+      || Date.now() - lastHint < 55000 || document.querySelector('dialog[open], #lost-channel:not([hidden]), #nav-links.open, input:focus, textarea:focus')) return;
     lastHint = Date.now();
     hints++;
     $('gwWhisper').textContent = text;
@@ -400,13 +403,16 @@
     send.textContent = t('SEND', 'WYŚLIJ');
     mood(idleFace());
   }
-  clear.onclick = () => {
+  function clearChat() {
     stop();
     messages = [];
     save();
     log.replaceChildren(intro);
     language = pl ? 'pl' : 'en';
     input.value = '';
+  }
+  clear.onclick = () => {
+    clearChat();
     input.focus();
   };
   // Only link to known public destinations. No URL is read from the chat or storage.
@@ -500,6 +506,21 @@
     (matchMedia('(pointer:coarse)').matches ? mode : input).focus({preventScroll:true});
   }
   trigger.onclick = () => open(!widget.classList.contains('on'));
+  // The roaming character and the chat share one hint queue and one mute setting.
+  document.addEventListener('dk-ghost', e => {
+    const {page, face, hint} = e.detail || {};
+    if (page === 'retire') {
+      dismiss();
+      if (widget.classList.contains('on')) open(false);
+    } else if (page === 'react' && widget.dataset.companion !== 'hidden') {
+      if (!pending && !widget.classList.contains('on') && Object.hasOwn(faces, face)) mood(face);
+      if (hint && !RM) whisper(hint);
+    } else if (page === 'forget') {
+      dismiss();
+      clearChat();
+      forgetVisits();
+    }
+  });
   for (const receiver of [$('silent-radio'), $('ad-ghost')]) {
     receiver.hidden = false;
     receiver.onclick = () => {

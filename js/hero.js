@@ -8,7 +8,9 @@
   const cyan = '#36f8ff', rose = '#ff397c', gold = '#ffda73';
   const reflection = document.createElement('canvas'), water = reflection.getContext('2d');
   let W, H, D, dx, dy, horizon, unit, left, mx, my, radius;
-  let target = 0, pan = 0, pointer = null, last = -Infinity;
+  const city=canvas.parentElement;
+  let target=0, targetY=0, pan=0, pitch=0, tilt=0, pointer=null, last=-Infinity;
+  let expanded=false, opener, adWidth, adHeight, glyph;
   const xAt = t => Math.round(left + unit * t);
   const yAt = t => Math.round(horizon * t);
   function layer() {
@@ -33,6 +35,84 @@
   // Local time drives the skyline. Weather is procedural, never geolocated.
   const byId=id=>document.getElementById(id);
   const map=byId('sky-map'), clock=byId('sky-hour'), wx=byId('sky-wx');
+  // Coordinates use the same normalized frame as data-site. Hotspots inherit
+  // --pan and --tilt, so moving a pointer never needs a DOM measurement per window.
+  const point=(x,y)=>({x:xAt(x),y:yAt(y)});
+  const anchor=(x,y)=>({x,y,nx:(x-left)/unit,ny:y/horizon});
+  const hasRoom=h=>h.span>=3 && h.roomY+2*dy<horizon;
+  function windows(){
+    return homes.filter(hasRoom).map(({seed,roomX,roomY,span})=>({
+      id:seed,...anchor(roomX+span*dx/2,roomY+.91*dy),width:span*dx,height:1.82*dy
+    }));
+  }
+  function beaconPoint(){
+    const home=homes.find(h=>h.seed===8);
+    if(!home)return null;
+    return anchor(home.roomX+home.span*dx/2,home.y+3*dy);
+  }
+  function skyReady(){
+    document.dispatchEvent(new CustomEvent('dk-sky-ready',{detail:{expanded,width:W,height:H}}));
+  }
+  const expand=document.createElement('button'), exitCity=document.createElement('button');
+  const background=[];
+  function fullCity(on,restore=true){
+    if(expanded===on)return;
+    expanded=on;
+    if(on){
+      opener=document.activeElement;
+      for(const node of document.querySelectorAll('body > nav,body > main,body > footer,.hero > .wrap,.hero > .flight-link')){
+        if(!node.inert){node.inert=true;background.push(node);}
+      }
+      city.setAttribute('role','dialog');
+      city.setAttribute('aria-modal','true');
+      city.setAttribute('aria-label',DK.pl?'Miasto ASCII':'ASCII City');
+    }else{
+      for(const node of background)node.inert=false;
+      background.length=0;
+      for(const key of ['role','aria-modal','aria-label'])city.removeAttribute(key);
+    }
+    document.body.classList.toggle('city-open',on);
+    expand.setAttribute('aria-expanded',String(on));
+    expand.hidden=on;exitCity.hidden=!on;
+    pointer=null;pan=pitch=target=targetY=0;
+    W=0;resize();
+    if(on)exitCity.focus({preventScroll:true});
+    else if(restore)(opener?.isConnected && opener!==document.body?opener:expand).focus({preventScroll:true});
+  }
+  function setupCity(){
+    city.id||='city-view';
+    expand.id='sky-expand';expand.type=exitCity.type='button';
+    expand.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg>';
+    expand.title=DK.pl?'Powiększ panoramę miasta':'Expand city skyline';
+    expand.setAttribute('aria-label',expand.title);
+    expand.setAttribute('aria-controls',city.id);expand.setAttribute('aria-expanded','false');
+    exitCity.id='sky-close';exitCity.hidden=true;
+    exitCity.title=DK.pl?'Zamknij panoramę miasta':'Close city skyline';
+    exitCity.setAttribute('aria-label',exitCity.title);
+    exitCity.innerHTML='<span aria-hidden="true">Esc</span> ×';
+    expand.onclick=()=>fullCity(true);exitCity.onclick=()=>fullCity(false);
+    byId('sky-settings').append(expand);city.append(exitCity);
+    // Let in-page links and the GHOST receiver move focus back outside the panorama.
+    city.addEventListener('click',e=>{
+      if(expanded && e.target.closest('#ad-ghost,a[href^="#"]'))fullCity(false,false);
+    },true);
+    document.addEventListener('dk-city',()=>fullCity(true));
+    document.addEventListener('keydown',e=>{
+      if(!expanded || e.defaultPrevented || flight || document.querySelector('dialog[open]'))return;
+      if(e.key==='Escape'){e.preventDefault();fullCity(false);return;}
+      if(e.key!=='Tab')return;
+      const buttons=[...city.querySelectorAll('button:not(:disabled),a[href],[tabindex]')]
+        .filter(el=>el.tabIndex>=0 && el.getClientRects().length && !el.closest('[inert]'));
+      if(!buttons.length)return;
+      const first=buttons[0],last=buttons[buttons.length-1];
+      if((e.shiftKey && document.activeElement===first) || (!e.shiftKey && document.activeElement===last)){
+        e.preventDefault();(e.shiftKey?last:first).focus({preventScroll:true});
+      }
+    });
+    window.DKCity={open:()=>fullCity(true),close:()=>fullCity(false),get expanded(){return expanded;},
+      point,windows,beacon:beaconPoint};
+    if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',skyReady,{once:true});
+  }
   // The game owns progress. The skyline only mirrors its latest checkpoint.
   const mission=byId('silent-link'), signs=byId('sky-ads');
   const station=byId('ad-ghost').querySelector('b'), poster=byId('ad-silent').querySelector('b');
@@ -50,7 +130,10 @@
       const saved=JSON.parse(localStorage.getItem('nf_silent_v1'))?.stage;
       if(Number.isInteger(saved) && saved>=1 && saved<=6)stage=saved;
     } catch {}
-    try {beacon=JSON.parse(localStorage.getItem('nf_0203_v1'))?.stage===5;} catch {}
+    try {
+      const saved=JSON.parse(localStorage.getItem('nf_0203_v1'));
+      beacon=saved?.stage===5 || saved?.ending==='city' || saved?.ending==='roof';
+    } catch {}
     hero.classList.toggle('beacon',beacon);
     mission.dataset.stage=String(stage);
     mission.classList.toggle('complete',stage===6);
@@ -242,22 +325,47 @@
       }
     }
   }
+  function hasAurora(){
+    return stage===6 || phase===1 || phase===2 || (winter && phase===4);
+  }
   function aurora(g){
-    // A cached ribbon of coloured type, earned by completing Silent Night.
+    // Completing Silent Night intensifies the curtains and keeps them through the day.
     for(let x=-18;x<W+18;x+=dx){
       const u=(x-left)/unit, y=horizon*(.18+.08*Math.sin(u*9)+.035*Math.sin(u*22));
       const h=horizon*(.09+.13*hs(x,48)), tint=Math.sin(u*13)>.26?'#a281ff':'#55ffd1';
       const curtain=g.createLinearGradient(0,y-h,0,y+dy);
-      curtain.addColorStop(0,tint+'00');curtain.addColorStop(.85,tint+'44');curtain.addColorStop(1,tint+'00');
+      curtain.addColorStop(0,tint+'00');curtain.addColorStop(.85,tint+(stage===6?'73':'31'));curtain.addColorStop(1,tint+'00');
       g.fillStyle=curtain;g.fillRect(x,y-h,dx,h+dy);
-      letters(g,hs(49,x)>.35?'|':':',x,y-dy,tint,.28);
+      letters(g,hs(49,x)>.35?'|':':',x,y-dy,tint,stage===6?.54:.22);
+    }
+  }
+  function nightSky(t){
+    if(RM)return;
+    if(hasAurora()){
+      for(let x=0;x<W;x+=dx*3){
+        const u=(x-left)/unit, wave=Math.sin(u*32+t*.74);
+        const y=yAt(.18+.08*Math.sin(u*9)+.035*Math.sin(u*22)+wave*.015);
+        letters(ctx,wave>.2?'|':':',x,y-dy,Math.sin(u*13)>.26?'#cba6ff':'#7effd8',(.17+.14*wave)*(stage===6?1:.6));
+      }
+    }
+    // A diagonal run of fading type, with no change in exposure across the sky.
+    const age=(t+12)%23;
+    if(phase===3 || age>=1.8)return;
+    const start=.38+.52*hs(23,Math.floor((t+12)/23));
+    for(let i=0;i<13;i++){
+      const f=age/1.8-i*.035;
+      if(f<0)break;
+      const x=xAt(start-f*.235), y=yAt(.028+f*.23);
+      const alpha=Math.sin(f*Math.PI)*(1-i/13);
+      if(!i){ctx.globalAlpha=alpha;glow(ctx,x,y,dy*1.2,'#9bdbffbc');}
+      letters(ctx,i?i%3?'.':'/':'+',x,y,i?'#b4d4ff':'#fffec7',alpha);
     }
   }
   function skyLayer(g) {
     const grad=g.createLinearGradient(0,0,0,horizon);
     skies[phase].forEach((col,i)=>grad.addColorStop(i*.25,col));
     g.fillStyle=grad; g.fillRect(-24,0,W+48,horizon);
-    if(stage===6)aurora(g);
+    if(hasAurora())aurora(g);
     glow(g,mx,my,radius*3.1,'#ff994651');
     glow(g,mx,my,radius*1.6,'#ffd56e66');
     glow(g,mx,my,radius*1.14,'#ffcb7aaf');
@@ -331,9 +439,13 @@
     }
     if(!near)return;
     if(depth===2 && [46,7,8,12,19,11,66].includes(seed)){
-      const span=Math.min(5,colCount-3), row=3+seed%3;
+      const span=Math.min(5,colCount-3);
+      const row=seed===66?2:seed===8?2+Math.ceil(40/dy):3+seed%3;
+      // Leave space for both the window hotspot and the sign below it, even in landscape.
+      const limit=seed===7?yAt(.57):seed===19?yAt(.53):horizon;
+      const roomY=seed===11?yAt(.766)-.91*dy:Math.max(y+2*dy,Math.min(y+row*dy,limit-37-.91*dy));
       homes.push({x,y,seed,width:colCount*dx,
-        roomX:seed%2===0?edge-(span+1)*dx:x+dx,roomY:y+row*dy,span});
+        roomX:seed%2===0 && seed!==12?edge-(span+1)*dx:x+dx,roomY,span});
     }
     const stripe=seed%2===0?x+dx:edge-dx*2;
     const high=Math.min(rows-4,Math.max(3,Math.round(rows*.4)));
@@ -368,25 +480,39 @@
     // Stepped radio towers frame a gap under the moon.
     const front=layer();
     function block(t,h,w,col,s,sign) {
-      tower(front,xAt(t),yAt(h),Math.max(w*unit,4*dx),col,s,2,sign);
+      tower(front,xAt(t),yAt(h),Math.max(w*unit,(s===12||s===8?6:4)*dx),col,s,2,sign);
     }
-    block(.035,.38,.095,rose,66);
+    block(.072,.38,.095,rose,66);
     block(.17,.48,.12,cyan,46,'CMD');
     block(.305,.247,.057,cyan,6);
     block(.306,.305,.092,cyan,7,'SEC');
     block(.36,.455,.049,gold,37);
     block(.251,.535,.061,rose,35);
     block(.45,.626,.08,cyan,9);
-    block(.67,.51,.077,rose,8);
     block(.76,.344,.072,cyan,12,'GHOST');
+    // Two floors on the same facade. Keep the lamp clear of the moon and the apartment below.
+    const litFloor=Math.ceil(Math.max(my+radius+26,yAt(.54))/dy)*dy;
+    block(.705,(litFloor-3*dy)/horizon,.077,rose,8);
     block(.865,.165,.058,rose,18);
     block(.87,.244,.092,rose,19,'NEURAL');
-    block(.962,.388,.096,cyan,11);
+    block(.929,.388,.096,cyan,11);
     block(1.05,.51,.12,gold,5);
+    // The upper line is occasionally occluded by a roof on the quay.
+    const viaduct=yAt(.818);
+    front.fillStyle='#061728';front.fillRect(-24,viaduct,W+48,dy*.58);
+    for(let x=-24;x<W+24;x+=dx*13){
+      letters(front,'=============',x,viaduct-dy*.31,'#70a4ca',.82);
+      letters(front,'\\|/',x+4*dx,viaduct+dy*.3,'#7793bd');
+      letters(front,'|',x+5*dx,viaduct+1.24*dy,'#93b7d4');
+      letters(front,'+',x+dx,viaduct-dy*.4,gold);
+    }
     const quay=layer();
     for(let i=0,x=-24;x<W+32;i++){
       const w=dx*(5+Math.floor(hs(9,i)*9));
-      tower(quay,x+w/2,yAt(.73+hs(73,i)*.2),w,[rose,gold,cyan,cyan][i%4],i+78,3);
+      let roof=yAt(.73+hs(73,i)*.2);
+      for(const h of homes)if(x<h.roomX+h.span*dx+12 && x+w>h.roomX-12)
+        roof=Math.max(roof,h.roomY+2*dy+10);
+      tower(quay,x+w/2,roof,w,[rose,gold,cyan,cyan][i%4],i+78,3);
       x+=w;
     }
     for(let x=-24;x<W+26;x+=dx){
@@ -394,7 +520,9 @@
     }
   }
   function resize(){
-    const scale=Math.min(devicePixelRatio||1,2);
+    // Five cached depth layers share a pixel budget on high-density monitors.
+    const area=Math.max(1,canvas.clientWidth*canvas.clientHeight);
+    const scale=Math.min(devicePixelRatio||1,2,Math.sqrt(4e6/area));
     if (W===canvas.clientWidth && H===canvas.clientHeight && scale===D) return;
     D=scale;
     W=canvas.clientWidth;H=canvas.clientHeight;
@@ -403,10 +531,17 @@
     dx=W<640?4:W<1100?5:6;dy=2*dx;
     const cw=Math.round(dx*D),ch=cw*2;
     DK.grid={cw,ch,font:'bold '+Math.round(ch*.88)+'px '+Ascii.FAM};
-    horizon=Math.ceil(H*.825);unit=W<760?Math.min(W,720):Math.min(W*.582,H*1.8);
-    left=W-unit; mx=xAt(.547);my=yAt(.324);
+    horizon=Math.ceil(H*(expanded && H<450?.76:.825));
+    unit=expanded?Math.min(W,Math.max(W*.74,H*2.35)):W<760?Math.min(W,720):Math.min(W*.582,H*1.8);
+    left=expanded?(W-unit)*.5:W-unit; mx=xAt(.547);my=yAt(.324);
     radius=Math.min(.147*unit,horizon*.199);
-    Object.assign(countdown.style,{left:mx+'px',top:Math.max(7,my-radius-32)+'px'});
+    ctx.font='bold '+(dy*.94)+'px '+Ascii.FAM;
+    glyph=ctx.measureText('M').width;
+    adWidth=Math.round(Math.max(46,Math.min(unit*.14,130)));
+    adHeight=Math.min(adWidth*.62,horizon*.108);
+    city.style.setProperty('--ad-width',adWidth+'px');
+    city.style.setProperty('--ad-height',adHeight+'px');
+    Object.assign(countdown.style,{left:mx+'px',top:Math.max(expanded && W<520?64:7,my-radius-32)+'px'});
     Object.assign(moon.style,{width:2*radius+'px',height:2*radius+'px',left:mx-radius+'px',top:canvas.offsetTop+my-radius+'px'});
     map.hidden=byId('sky-settings').hidden=false;
     for(const a of map.children){
@@ -428,6 +563,7 @@
     reflection.height=Math.ceil((6+(H-horizon)*2.2)*D);
     for(const layer of layers) water.drawImage(layer,-24*D,reflection.height-layer.height);
     draw(0);
+    skyReady();
   }
   // The antlers, red coat and gold runners use separate inks on one type grid.
   function sleigh(t,pass){
@@ -487,9 +623,17 @@
       airship(t,flightTime/28);
       if(events && p>.75 && flightTime>3)cityEvent('airship',round);
     }
-    for(let i=0;i<3;i++){
-      const tx=xAt(((t*.027+.56)%1)*1.6-.53)-i*dx*6, ty=yAt(.38)+Math.sin(t*1.1-i)*dy+i*dy;
-      glow(ctx,tx,ty,13,'#36f8ff66');letters(ctx,'-v-',tx-dx,ty-dy/2,'#a5efff');
+    // A narrow passenger jet crosses the gap beneath the airship.
+    const leg=(t+16)%37;
+    if(leg<26){
+      const f=leg/26, x=(W+26*glyph)*f-14*glyph,y=yAt(.41-.174*f);
+      ctx.save();ctx.translate(x,y);ctx.rotate(-.08);
+      for(let i=1;i<12;i++)letters(ctx,i%3?'_':'.',-glyph*i,-dy*.33,'#c7ebff',.46*(1-i/12));
+      ctx.shadowColor='#071323';ctx.shadowBlur=3;
+      letters(ctx,'\\',0,-dy*.63,'#ffb45c');letters(ctx,' __',3*glyph,-dy*.65,'#a4e6ff');
+      letters(ctx,'[.:::::=>',0,0,'#efffff');letters(ctx,'/_/',2*glyph,dy*.58,cyan);
+      ctx.shadowBlur=0;glow(ctx,0,dy*.1,dx*1.4,'#ff4767cc');
+      glow(ctx,8.7*glyph,dy*.55,dy,'#a6fbffbd');ctx.restore();
     }
   }
   function residents(t,offset,events){
@@ -498,7 +642,7 @@
     if(shade && events)cityEvent('blackout',cycle);
     for(const home of homes){
       const {roomX,roomY,span,seed}=home;
-      if(span>=3 && roomY+2*dy<horizon){
+      if(hasRoom(home)){
         const x=roomX+offset,y=roomY,w=span*dx;
         const evening=phase===3?.67:1;
         const light=evening*(.82+.18*Math.sin(t*.43+seed));
@@ -527,22 +671,83 @@
       ctx.globalAlpha=blackout;ctx.fillStyle='#01040c';ctx.fillRect(0,0,W,H);ctx.globalAlpha=1;
     }
     if(!beacon && !blackout)return;
-    const home=homes.find(h=>h.seed===8);
-    if(!home)return;
-    const x=home.x+Math.round(-pan*13)+Math.floor(home.width/dx*.62)*dx+dx*.5;
-    const y=home.y-dy*(3+Math.floor(hs(8,44)*5));
+    const lamp=beaconPoint();
+    if(!lamp)return;
+    const x=lamp.x+shift,y=lamp.y+tilt;
     const strength=beacon?1:blackout;
     ctx.save();ctx.globalAlpha=strength;
-    const beam=ctx.createLinearGradient(0,0,0,y);
-    beam.addColorStop(0,'#52ffd600');beam.addColorStop(1,'#52ffd646');
-    ctx.fillStyle=beam;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-3*dx,0);ctx.lineTo(x+3*dx,0);ctx.fill();
-    glow(ctx,x,y,dx*(4.4+.55*Math.sin(t*1.7)),'#42ffbfbe');
+    if(blackout){
+      const beam=ctx.createLinearGradient(0,0,0,y);
+      beam.addColorStop(0,'#52ffd600');beam.addColorStop(1,'#52ffd646');
+      ctx.globalAlpha=blackout;ctx.fillStyle=beam;
+      ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-3*dx,0);ctx.lineTo(x+3*dx,0);ctx.fill();
+      ctx.globalAlpha=strength;
+    }
+    glow(ctx,x,y,dx*(4.4+.55*Math.sin(t*1.7)),blackout?'#42ffbfbe':'#ffce7460');
     ctx.textAlign='center';letters(ctx,'*',x,y-dy*.48,'#ecffff',strength);
     if(blackout>.01){
       ctx.font='bold '+Math.max(11,dy*1.25)+'px '+Ascii.FAM;
       letters(ctx,'02:03',x,y-dy*2.7,'#77ffcd',blackout);
     }
     ctx.restore();
+  }
+  const ghostAd=[
+    '  .------.  ',
+    ' /        \\ ',
+    '|  []  []  |',
+    '|    __    |',
+    '| /\\    /\\ |',
+    '|/  \\__/  \\|'
+  ];
+  const flightAd=[
+    '     /\\     ',
+    '    /==\\    ',
+    '  _/ || \\_  ',
+    '</__ || __\\>',
+    '    /__\\    ',
+    '    :  :    '
+  ];
+  function holograms(t){
+    const w=adWidth,h=adHeight;
+    for(let i=0;i<2;i++){
+      const col=i?rose:cyan, art=i?flightAd:ghostAd;
+      const x=xAt(i?.87:.306)+shift,y=yAt(i?.53:.57)+tilt+Math.min(14,Math.max(9,w*.15));
+      ctx.save();ctx.translate(x,y);
+      glow(ctx,0,h*.45,w*.72,col+'48');
+      // Transparent wedge, edge rails, base projector and a scan line.
+      ctx.beginPath();ctx.moveTo(-w*.475,0);ctx.lineTo(w*.475,0);
+      ctx.lineTo(w*.34,h);ctx.lineTo(-w*.34,h);ctx.fillStyle='#06132ce6';ctx.fill();
+      ctx.strokeStyle=col+'82';ctx.lineWidth=1;ctx.closePath();ctx.stroke();
+      ctx.fillStyle=col+'36';
+      for(let k=1;k<h;k+=4){
+        const half=w*(.46-.13*k/h);
+        ctx.fillRect(-half,k,2*half,1);
+      }
+      ctx.fillStyle=col;ctx.fillRect(-w*.25,h,w*.5,1.5);
+      ctx.fillStyle=col+'54';ctx.fillRect(-w*.34,(t*.29+i*.54)%1*h,w*.68,1.2);
+      ctx.textAlign='center';ctx.font='bold '+Math.min(h*.18,w*.104)+'px '+Ascii.FAM;
+      ctx.shadowColor=col;ctx.shadowBlur=4;
+      for(let j=0;j<art.length;j++){
+        letters(ctx,art[j],0,h*(.05+j*.143+.016*Math.sin(t*1.7+i)),i?'#ff8cc2':'#9dfbff');
+      }
+      ctx.restore();
+    }
+  }
+  function railcar(t,upper){
+    const n=upper?3:4, width=9*glyph, length=n*width;
+    const position=upper?(t/27+.59)%1:1-(t/19+.23)%1;
+    const x=(W+length)*position-length, y=upper?yAt(.818)-dy:horizon-dy*1.8;
+    const col=upper?'#ff76ac':'#79fbff', head=x+(upper?length:0);
+    ctx.fillStyle='#051120';ctx.fillRect(x,y,length,dy);
+    ctx.fillStyle=col;ctx.fillRect(x,y+dy*.84,length,1.5);
+    for(let i=0;i<n;i++){
+      const p=x+width*i;
+      ctx.fillStyle=col;ctx.fillRect(p+1,y,width-2,1.2);
+      letters(ctx,'|[     ]|',p,y,col);
+      letters(ctx,i%2?'HH HH':'HHH H',p+2*glyph,y,upper?'#ffe9b5':'#9ccfff',.87);
+    }
+    glow(ctx,head,y+dy*.55,dy*1.8,'#fff3b8c2');
+    letters(ctx,upper?'>':'<',head-glyph*.5,y,'#ffffcd');
   }
   function transit(t){
     const y=horizon-dy*1.8;
@@ -551,17 +756,7 @@
       letters(ctx,'====-====',x,y+dy*.7,'#4ba5c3',.78);
       letters(ctx,'\\|/',x,y+dy*1.1,gold,.67);
     }
-    const tx=(1-((t/19+.23)%1))*(W+dx*57)-dx*54;
-    ctx.fillRect(tx,y,dx*50,dy);
-    ctx.shadowColor=cyan;ctx.shadowBlur=6;
-    letters(ctx,'/==[••••]===|=[•••••]==|==[•••••]=|==[••••]===\\',tx,y,'#86ffff');
-    ctx.shadowBlur=0;glow(ctx,tx,y+dy/2,18,'#fff5baba');
-    const words=['GHOST','AI LAB','FLIGHT'], ix=Math.floor(t/6)%3;
-    const ax=xAt(winter?.704:.575)-dx*5, ay=yAt(.71), col=[cyan,gold,rose][ix];
-    glow(ctx,ax+dx*5,ay,5*dx,col+'55');
-    ctx.fillStyle='#061420ea';ctx.fillRect(ax,ay-dy*.25,dx*10,dy*1.5);
-    ctx.shadowColor=col;ctx.shadowBlur=6;
-    letters(ctx,'[ '+words[ix]+' ]',ax,ay,col,.88+.1*Math.sin(t*8));ctx.shadowBlur=0;
+    railcar(t,false);
   }
   // A printed fir with four tiers and a garland. Cache the tiny branches.
   let trunk,topOfTree,treeH,treeW;
@@ -569,7 +764,7 @@
   function buildPine(){
     trunk=xAt(.576);treeH=Math.round(Math.min(horizon*.4,unit*.29));
     treeW=Math.round(treeH*.66);topOfTree=horizon-treeH-dy*1.35;
-    Object.assign(treeLink.style,{left:trunk+'px',top:topOfTree-4+'px',width:Math.max(37,treeW*.85)+'px',height:treeH+'px'});
+    Object.assign(treeLink.style,{left:trunk+'px',top:topOfTree-4+'px',width:Math.max(37,treeW*.67)+'px',height:treeH+'px'});
     tree.width=treeW*D;tree.height=treeH*D;
     const g=tree.getContext('2d');
     g.setTransform(D,0,0,D,treeW*.5*D,0);
@@ -599,11 +794,11 @@
     }
   }
   function festive(t){
-    const x=trunk+shift, y=topOfTree;
+    const x=trunk+shift, y=topOfTree+tilt;
     for(const [a,b,low,high] of [[.078,.305,.61,.41],[.305,.472,.41,.69],[.689,.865,.66,.34],[.865,1.08,.34,.52]]){
       const count=Math.ceil(unit*(b-a)/(dx*1.9));
       for(let i=0;i<count;i++){
-        const f=i/count, bx=xAt(a+(b-a)*f)+shift,by=yAt(low+(high-low)*f+.065*Math.sin(Math.PI*f));
+        const f=i/count, bx=xAt(a+(b-a)*f)+shift,by=yAt(low+(high-low)*f+.065*Math.sin(Math.PI*f))+tilt;
         const c=bulbs[i%5];
         glow(ctx,bx,by,dx*(1.5+.45*Math.sin(t*2+i)),c+'b0');
         ctx.fillStyle=c;ctx.fillRect(bx-1.5,by-1.5,3,3);
@@ -668,21 +863,28 @@
       const before=phase;climate();
       if(before!==phase){W=0;resize();return;}
     }
-    pan+=(target-pan)*.12;
-    const offsetX=Math.round(-pan*13);
-    if(shift!==offsetX){shift=offsetX;canvas.parentElement.style.setProperty('--pan',shift+'px');}
+    pan+=(target-pan)*.115;pitch+=(targetY-pitch)*.1;
+    const offset=i=>Math.round(-pan*[1,4,8,15,22][i]*Math.min(1,W/820))-24;
+    const offsetX=offset(3)+24,offsetY=Math.round(-pitch*Math.min(9,horizon*.017));
+    if(shift!==offsetX){shift=offsetX;city.style.setProperty('--pan',shift+'px');}
+    if(tilt!==offsetY){tilt=offsetY;city.style.setProperty('--tilt',tilt+'px');}
     ctx.setTransform(D,0,0,D,0,0);
     ctx.font='bold '+(dy*.94)+'px '+Ascii.FAM;ctx.textBaseline='top';
-    const offset=i=>Math.round(-pan*(i*4+1))-24;
     for(let i=0;i<layers.length;i++){
-      const layer=layers[i];
+      const layer=layers[i], vertical=i>0 && i<4?Math.round(tilt*i/3):0;
+      ctx.save();ctx.translate(0,vertical);
       ctx.drawImage(layer,offset(i),0,layer.width/D,layer.height/D);
       if(!i){
         for(const {x,y} of stars)letters(ctx,'+',x,y,'#ddfaff',.5+.45*Math.sin(t*2+x));
+        if(pointer)glow(ctx,pointer.x,pointer.y,Math.min(170,unit*.25),'#8efaff25');
+        if(age<-4)nightSky(t);
         if(!blackout)fireworks(age);
       }
       if(i===1 && age<-4)airTraffic(t,events && t>.45 && !blackout);
-      if(i===3)residents(t,offset(i)+24,events && !blackout && age<-4);
+      if(i===3){
+        railcar(t,true);
+        residents(t,offset(i)+24,events && !blackout && age<-4);
+      }
       if(i===2 || i===3){
         const way=i===2?1:-1;
         const p=(t*.045+(i===2?.37:.16))%1;
@@ -694,8 +896,12 @@
       for(const light of lights)if(light.depth+1===i){
         const x=light.x+offset(i)+24,y=light.y;
         if(Math.sin(x+4*t)>.68)glow(ctx,x,y,8,light.col+'99');
-        if(pointer && Math.hypot(x-pointer.x,y-pointer.y)<74)glow(ctx,x,y,37,'#63f9ff88');
+        if(pointer){
+          const proximity=Math.max(0,1-Math.hypot(x-pointer.x,y+vertical-pointer.y)/108);
+          if(proximity){ctx.globalAlpha=proximity;glow(ctx,x,y,48,'#63f9ffbb');ctx.globalAlpha=1;}
+        }
       }
+      ctx.restore();
     }
     transit(t);
     // Mirror horizontal strips of the rendered letters. The ripples grow towards the viewer.
@@ -715,6 +921,7 @@
       letters(ctx,i%3?'-':'=',x,y,gold,(.4+.3*Math.sin(i+3*t))*(H-y)/sea);
     }
     if(winter)festive(t);
+    holograms(t);
     atmosphere(t,ms);
     transmission(t);
     signal(t,blackout);
@@ -774,13 +981,14 @@
     hero.addEventListener('pointermove',e=>{
       if(e.pointerType!=='mouse')return;
       const rect=canvas.getBoundingClientRect();
-      target=2*(e.clientX-rect.left)/W-1;
+      target=Math.max(-1,Math.min(1,2*(e.clientX-rect.left)/W-1));
+      targetY=Math.max(-1,Math.min(1,2*(e.clientY-rect.top)/H-1));
       pointer={x:e.clientX-rect.left,y:e.clientY-rect.top};
     });
-    hero.addEventListener('pointerleave',()=>{target=0;pointer=null;});
+    hero.addEventListener('pointerleave',()=>{target=targetY=0;pointer=null;});
   }
   if(RM)for(const a of hero.querySelectorAll('a[href*="entry=city"]'))a.href+='&lite=1';
-  resize(); DK.onResize(resize);
+  setupCity();resize(); DK.onResize(resize);
   if (window.ResizeObserver) new ResizeObserver(resize).observe(canvas);
   DK.loop(canvas,draw);
 })();
