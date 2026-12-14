@@ -1,0 +1,112 @@
+:root {
+  color-scheme: dark;
+  --bg: #05080c;
+  --fg: #d3dce4;
+  --dim: #9eafbf;
+  --line: #283746;
+  --c: #00f0ff;
+  --y: #fcee0a;
+  font: 16px/1.65 'JetBrains Mono', 'Cascadia Mono', Consolas, monospace;
+  background: var(--bg);
+  color: var(--fg);
+  scroll-padding-top: 60px;
+}
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+body, p, h1, h2, figure { margin: 0 }
+.wrap { width: min(1120px, 92%); margin: 0 auto }
+::selection { color: #000; background: var(--y) }
+nav {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #05080cf7;
+  border-bottom: 1px solid var(--line);
+}
+nav .wrap, .actions, .readout, header { display: flex; align-items: center }
+nav .wrap { min-height: 56px; gap: clamp(14px, 3vw, 36px); font-size: 13px }
+a { color: var(--c); text-decoration: none }
+nav a { color: var(--fg); padding-block: 10px }
+.brand { color: var(--y); font-weight: bold; margin-right: auto }
+a:hover { color: var(--y); text-decoration: underline; text-underline-offset: .3em }
+button {
+  color: var(--fg);
+  border: 1px solid var(--line);
+  background: #0e1821;
+  font: inherit;
+  cursor: pointer;
+  padding: 6px;
+  min-height: 40px;
+}
+button:hover { border-color: var(--c); color: var(--c) }
+button[aria-pressed=true] { border-color: var(--c); background: #05343d; color: var(--c) }
+#lang { min-width: 40px; font-size: 14px; color: var(--c) }
+:focus-visible { outline: 2px solid white; outline-offset: 3px }
+header { gap: 32px; padding: clamp(36px, 5vw, 68px) 0 }
+h1 { color: var(--y); font-size: clamp(26px, 5vw, 68px); line-height: 1.1; letter-spacing: -.05em }
+header div {
+  flex: 1;
+  height: clamp(16px, 3vw, 42px);
+  background: repeating-linear-gradient(-65deg, var(--y) 0 2px, transparent 2px 9px);
+  mask-image: linear-gradient(to right, #000, transparent);
+}
+article {
+  border-top: 1px solid var(--line);
+  padding: clamp(36px, 5vw, 64px) 0;
+  display: grid;
+  align-items: start;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 28px clamp(36px, 5vw, 76px);
+}
+article:has(figure[hidden]) .copy { grid-column: 1 / -1; max-width: 76ch }
+.label, .readout { color: var(--c); font-size: 13px; letter-spacing: .14em; text-transform: uppercase }
+h2 { color: #f1f7fc; font-size: clamp(26px, 3vw, 40px); line-height: 1.2; text-wrap: balance; letter-spacing: -.03em; margin: 14px 0 24px }
+.copy p + p { margin-top: 1.1em }
+.end { grid-column: 1 / -1; border-left: 2px solid var(--y); padding-left: clamp(14px, 2.6vw, 28px) }
+.end p { max-width: 88ch; font-size: 15px }
+.actions { gap: 8px 24px; flex-wrap: wrap; font-size: 14px; margin-top: 16px }
+.actions a { display: inline-block; padding-block: 10px }
+.go { padding-inline: 16px; background: var(--y); color: black; font-weight: bold }
+.go:hover { color: black; background: var(--c); text-decoration: none }
+figure {
+  margin: 0;
+  padding: clamp(14px, 2vw, 24px);
+  background: radial-gradient(ellipse at 75% 14%, #0c202a, #080f17 72%);
+  border: 1px solid var(--line);
+  box-shadow: inset 0 2px var(--c);
+}
+.readout { justify-content: space-between; color: var(--dim); gap: 8px; flex-wrap: wrap }
+.readout b { color: var(--y); font-size: 16px; letter-spacing: .03em }
+#cells { display: grid; grid-template-columns: repeat(16, minmax(0, 1fr)); gap: 3px; margin: 16px 0 6px }
+#cells span {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  background: #111f2a;
+  color: var(--c);
+  font-size: clamp(12px, 1.5vw, 18px);
+  line-height: 1;
+}
+#cells span:empty { background: #0b151e; box-shadow: inset 0 0 0 1px #1c2a38 }
+#cells .new { background: var(--y); color: #05080c; font-weight: bold }
+input { accent-color: var(--y); margin: 0 0 6px; width: 100%; height: 40px; cursor: ew-resize }
+.controls { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; font-size: 13px }
+#places { grid-template-columns: 1fr 1fr }
+output { display: block; margin-top: 16px; font-size: 14px; color: var(--y) }
+figcaption { font-size: 13px; color: var(--dim); margin-top: 10px }
+canvas { width: 100%; height: auto; display: block }
+footer { border-top: 1px solid var(--line); padding: 30px 0 48px; font-size: 14px }
+@media (max-width: 850px) {
+  article { grid-template-columns: minmax(0, 1fr) }
+  .wrap { max-width: 620px }
+  #cells span { font-size: clamp(11px, 3.2vw, 18px) }
+}
+@media (max-width: 480px) {
+  nav .wrap { gap: 9px; font-size: 11px }
+  nav .brand { letter-spacing: -.04em }
+  header { gap: 14px }
+  .copy p:not(.label) { font-size: 15px }
+  #cells { gap: 2px }
+  .actions { gap: 5px 16px }
+  #places { font-size: 12px }
+}

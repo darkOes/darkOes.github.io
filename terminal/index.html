@@ -2,14 +2,14 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <title>darkOes.exe // Night City Terminal</title>
 <meta name="description" content="darkOes // AI & ML Netrunner. Jack in.">
 <meta name="theme-color" content="#05080c">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2305080c'/%3E%3Cpolyline points='9,8 17,16 9,24' fill='none' stroke='%23FCEE0A' stroke-width='4'/%3E%3C/svg%3E">
 <style>
   :root{
-    --bg:#05080c; --fg:#c9d1d9; --y:#FCEE0A; --c:#00F0FF; --r:#FF2A6D; --g:#39FF14; --mut:#6b7a86;
+    --bg:#05080c; --fg:#c9d1d9; --y:#FCEE0A; --c:#00F0FF; --r:#FF497F; --g:#39FF14; --mut:#96aaba;
   }
   *{box-sizing:border-box}
   html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);
@@ -18,9 +18,9 @@
   body.cyan{--y:#00F0FF;--c:#FCEE0A}
   body.red{--y:#FF2A6D;--c:#00F0FF}
   .crt{position:fixed;inset:0;pointer-events:none;z-index:5;
-    background:repeating-linear-gradient(0deg,rgba(0,0,0,.28) 0 1px,transparent 1px 3px)}
+    background:repeating-linear-gradient(0deg,rgba(0,0,0,.12) 0 1px,transparent 1px 3px)}
   .vignette{position:fixed;inset:0;pointer-events:none;z-index:4;
-    background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.65))}
+    background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.18))}
   .frame{position:fixed;inset:12px;border:2px solid var(--c);border-radius:6px;pointer-events:none;z-index:3;
     box-shadow:0 0 12px color-mix(in srgb,var(--c) 60%,transparent),inset 0 0 12px color-mix(in srgb,var(--c) 30%,transparent);
     animation:pulse 3s ease-in-out infinite}
@@ -29,21 +29,29 @@
   .frame::after{bottom:-3px;right:-3px;border-left:0;border-top:0}
   @keyframes pulse{50%{opacity:.6}}
   .bar{position:fixed;top:12px;left:12px;right:12px;height:38px;display:flex;align-items:center;justify-content:space-between;
-    padding:0 18px;border-bottom:1px solid color-mix(in srgb,var(--c) 35%,transparent);z-index:2;font-size:12px;color:var(--fg)}
+    padding:0 18px;border-bottom:1px solid color-mix(in srgb,var(--c) 35%,transparent);z-index:2;font-size:13px;color:var(--fg)}
   .bar b{color:#e6edf3}
-  .bar .right{color:var(--y);letter-spacing:1px}
-  .bar .right span{color:var(--fg);margin-right:10px}
+  .bar a{display:flex;align-items:center;height:100%;padding:0 4px;color:var(--y);font-weight:bold;text-decoration:none}
+  .bar a:hover{text-decoration:underline}
   #term{position:fixed;top:52px;left:12px;right:12px;bottom:12px;overflow-y:auto;padding:18px 24px 40px;z-index:1;
     scrollbar-width:thin;scrollbar-color:var(--y) transparent}
-  .line{white-space:pre-wrap;word-break:break-word;min-height:1.55em}
+  .line{white-space:pre-wrap;overflow-wrap:anywhere;min-height:1.55em}
   .y{color:var(--y)} .c{color:var(--c)} .r{color:var(--r)} .g{color:var(--g);text-shadow:0 0 6px var(--g)} .m{color:var(--mut)}
   .w{color:#e6edf3} .b{font-weight:700}
   .glow{text-shadow:0 0 8px currentColor}
-  a{color:var(--c)}
+  a{color:var(--c);text-underline-offset:.2em}
+  :is(a,button):focus-visible{outline:2px solid var(--y);outline-offset:2px}
+  .shortcuts{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 18px}
+  .shortcuts button{font:inherit;font-size:14px;color:var(--c);background:#091319;border:1px solid #335463;padding:7px 12px;cursor:pointer}
+  .shortcuts button:enabled:hover,.shortcuts button:focus-visible{color:var(--bg);background:var(--c)}
+  .shortcuts button:disabled{color:var(--mut);cursor:wait}
+  .skill{display:grid;grid-template-columns:16ch minmax(0,1fr);gap:3px 1.5ch;margin:12px 0;max-width:78ch}
+  .skill .desc{grid-column:2}
   .prompt-row{display:flex;align-items:baseline;gap:.6ch}
   .prompt{color:var(--y);white-space:nowrap}
   .prompt .c{color:var(--c)}
   #cmd{flex:1;background:transparent;border:0;outline:0;color:#e6edf3;font:inherit;caret-color:var(--y);padding:0;min-width:0}
+  #cmd:focus-visible{box-shadow:0 1px var(--c)}
   .logo{color:var(--y);text-shadow:0 0 10px color-mix(in srgb,var(--y) 70%,transparent);line-height:1.15;font-size:clamp(7px,1.55vw,15px)}
   .glitch{animation:glitch .5s steps(2) 3}
   @keyframes glitch{0%{transform:translate(0);filter:none}25%{transform:translate(-4px,1px);filter:hue-rotate(90deg)}
@@ -58,27 +66,46 @@
   #moon canvas{position:absolute;inset:0;width:100%;height:100%}
   #moon .txt{position:absolute;left:0;right:0;top:44%;text-align:center;color:var(--y);font-size:clamp(16px,3vw,28px);
     letter-spacing:3px;opacity:0;transition:opacity 2.5s;text-shadow:0 0 12px var(--y)}
-  #moon .hint{position:absolute;left:0;right:0;bottom:4%;text-align:center;color:rgba(4,6,10,.75);font-size:12px;opacity:0;transition:opacity 1s}
+  #moon .hint{position:absolute;left:0;right:0;bottom:4%;margin:auto;width:max-content;max-width:94%;padding:5px 10px;text-align:center;background:var(--bg);color:var(--fg);font-size:13px;opacity:0;transition:opacity 1s}
   #moon .txt.show,#moon .hint.show{opacity:1}
   #moon .log{position:absolute;left:24px;top:56px;color:var(--c);font-size:13px;line-height:1.7;white-space:pre;opacity:.85;text-shadow:0 0 8px rgba(0,240,255,.5)}
-  @keyframes fadein{to{opacity:1}}
-  @media (max-width:600px){#term{padding:14px 14px 40px}.bar{font-size:10px;padding:0 12px}.bar .right span{display:none}}
-  @media (prefers-reduced-motion:reduce){*{animation:none!important}}
+  @media (max-width:600px){
+    #term{padding:12px 14px 30px}
+    .bar{font-size:12px;padding:0 12px}
+    .bar .owner,.prompt .host{display:none}
+    .shortcuts button{padding:8px 10px;min-height:42px}
+    .skill{grid-template-columns:minmax(0,1fr);border-left:2px solid #335463;padding-left:12px;margin:16px 0}
+    .skill .desc{grid-column:1}
+    #cmd{font-size:16px}
+  }
+  html.lite *{animation:none!important;transition:none!important}
+  html.lite .crt,html.lite .vignette{display:none}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <div class="frame"></div>
 <div class="vignette"></div>
 <div class="crt"></div>
-<div class="bar"><div>darkOes / <b>neural_link.sh</b></div><div class="right"><span>SYS v2.0.0</span>✓ ✕</div></div>
-<div id="term" aria-live="polite"></div>
-<div id="moon"><canvas></canvas><div class="log"></div><div class="txt">NEVER FADE AWAY 🌙</div><div class="hint">[ click or press any key to return ]</div></div>
+<nav class="bar"><a href="/">← Portfolio</a><div><span class="owner">darkOes / </span><b>neural_link.sh</b></div></nav>
+<main id="term" aria-label="Interactive terminal" aria-live="polite"></main>
+<div id="moon" role="dialog" aria-modal="true" aria-label="Moon" aria-describedby="moon-hint" tabindex="-1"><canvas></canvas><div class="log"></div><div class="txt">NEVER FADE AWAY 🌙</div><div class="hint" id="moon-hint">[ click or press any key to return ]</div></div>
 
 <script src="../guide/model.js"></script>
 <script src="../guide/classifier.js"></script>
 <script>
 (() => {
   const term = document.getElementById('term');
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  function syncMotion() {
+    let lite = motion.matches;
+    try { lite ||= localStorage.getItem('dk-lite') === '1'; } catch {}
+    document.documentElement.classList.toggle('lite', lite);
+  }
+  syncMotion();
+  motion.addEventListener?.('change', syncMotion);
+  addEventListener('pageshow', syncMotion);
+  const reducedMotion = () => document.documentElement.classList.contains('lite');
   const USER = 'netrunner', HOST = 'night-city';
   const history = []; let hIdx = 0;
   let sound = true, audio;
@@ -87,17 +114,19 @@
 
   // ---------- helpers ----------
   const esc = s => s.replace(/[&<>]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[ch]));
-  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const sleep = ms => reducedMotion() ? Promise.resolve() : new Promise(r => setTimeout(r, ms));
   function line(html = '', cls = '') {
     const d = document.createElement('div');
     d.className = 'line ' + cls; d.innerHTML = html; term.appendChild(d); scroll(); return d;
   }
   const scroll = () => { term.scrollTop = term.scrollHeight; };
   async function typeLine(html, speed = 12) {
+    if (!speed || reducedMotion()) return line(html);
     // types plain text content char by char, keeping markup
     const d = line('');
     const tmp = document.createElement('div'); tmp.innerHTML = html;
-    await typeNode(tmp, d, speed); return d;
+    d.setAttribute('aria-busy', 'true');
+    await typeNode(tmp, d, speed); d.removeAttribute('aria-busy'); return d;
   }
   async function typeNode(src, dst, speed) {
     for (const n of [...src.childNodes]) {
@@ -132,15 +161,16 @@
 
   // ---------- prompt ----------
   function promptHTML() {
-    return `<span class="prompt"><span class="c">${USER}</span>@${HOST}:~$</span>`;
+    return `<span class="prompt"><span class="host"><span class="c">${USER}</span>@${HOST}:</span>~$</span>`;
   }
-  function newPrompt() {
+  function newPrompt(value = '', focus = true) {
     const row = document.createElement('div');
     row.className = 'line prompt-row';
     row.innerHTML = promptHTML() + '<input id="cmd" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="command">';
     term.appendChild(row); scroll();
     const input = row.querySelector('#cmd');
-    input.focus();
+    input.value = value;
+    if (focus && (document.activeElement === document.body || document.activeElement?.id === 'moon')) input.focus();
     input.addEventListener('keydown', onKey);
   }
   function freezePrompt(value) {
@@ -150,44 +180,66 @@
     row.innerHTML = promptHTML() + ' <span class="w">' + esc(value) + '</span>';
   }
 
-  async function onKey(e) {
+  async function submit(v, draft = '', focus = true) {
+    if (busy || !document.getElementById('cmd')) return;
     unlockAudio();
+    freezePrompt(v);
+    if (v.trim()) history.push(v);
+    hIdx = history.length;
+    busy = true;
+    const buttons = term.querySelectorAll('.shortcuts button');
+    buttons.forEach(button => button.disabled = true);
+    try {
+      await run(v.trim());
+    } catch (error) {
+      line('<span class="r">Command interrupted. Try again or type help.</span>');
+      console.error(error);
+    } finally {
+      busy = false;
+      buttons.forEach(button => button.disabled = false);
+      if (!document.getElementById('moon').classList.contains('on')) newPrompt(draft, focus);
+    }
+  }
+  function onKey(e) {
+    if (e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return;
     const input = e.target;
     if (e.key === 'Enter') {
       e.preventDefault();
-      const v = input.value; freezePrompt(v);
-      if (v.trim()) { history.push(v); }
-      hIdx = history.length;
-      busy = true; await run(v.trim()); busy = false;
-      if (!document.getElementById('moon').classList.contains('on')) newPrompt();
+      submit(input.value);
     } else if (e.key === 'ArrowUp') {
       e.preventDefault(); if (hIdx > 0) { hIdx--; input.value = history[hIdx]; }
     } else if (e.key === 'ArrowDown') {
       e.preventDefault(); if (hIdx < history.length) { hIdx++; input.value = history[hIdx] || ''; }
-    } else if (e.key === 'Tab') {
-      e.preventDefault();
+    } else if (e.key === 'Tab' && !e.shiftKey) {
       const v = input.value.toLowerCase();
+      if (!v || v === input.dataset.suggested || Object.hasOwn(CMDS, v)) return;
       const m = Object.keys(CMDS).filter(k => k.startsWith(v) && !HIDDEN.includes(k));
+      if (!m.length) return;
+      e.preventDefault();
       if (m.length === 1) input.value = m[0];
-      else if (m.length > 1) { const cur = input.value; freezePrompt(cur); line(m.join('   '), 'm'); newPrompt(); document.getElementById('cmd').value = cur; }
-    } else if (e.key === 'l' && e.ctrlKey) {
-      e.preventDefault(); term.innerHTML = ''; newPrompt();
+      else {
+        const cur = input.value;
+        freezePrompt(cur); line(m.join('   '), 'm'); newPrompt(cur);
+        document.getElementById('cmd').dataset.suggested = v;
+      }
     } else if (e.key.length === 1) {
       blip(0);
     }
   }
 
-  document.addEventListener('click', () => {
-    if (window.getSelection().toString()) return;
+  term.addEventListener('click', e => {
+    if (e.target.closest('a,button,input') || window.getSelection().toString()) return;
     const i = document.getElementById('cmd'); if (i) i.focus();
   });
 
   // ---------- effects ----------
   function glitch() {
+    if (reducedMotion()) return;
     term.classList.remove('glitch'); void term.offsetWidth; term.classList.add('glitch');
     blip(2);
   }
   function flash() {
+    if (reducedMotion()) return;
     const f = document.createElement('div'); f.className = 'flash'; document.body.appendChild(f);
     setTimeout(() => f.remove(), 700);
     document.body.classList.remove('shake'); void document.body.offsetWidth; document.body.classList.add('shake');
@@ -198,9 +250,9 @@
     const m = document.getElementById('moon');
     const cv = m.querySelector('canvas'), ctx = cv.getContext('2d');
     const txt = m.querySelector('.txt'), hint = m.querySelector('.hint'), log = m.querySelector('.log');
-    const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const RM = reducedMotion();
     const LAUNCH = 2600, FLIGHT = 9400, LANDED = 10600;      // ms: end of launch, moment of touchdown, flash gone
-    m.classList.add('on'); txt.classList.remove('show'); hint.classList.remove('show'); log.textContent = '';
+    m.classList.add('on'); m.focus(); txt.classList.remove('show'); hint.classList.remove('show'); log.textContent = '';
 
     let w, h, first = true;
     const size = () => { const d = Math.min(devicePixelRatio || 1, 2); w = innerWidth; h = innerHeight; cv.width = w * d; cv.height = h * d; ctx.setTransform(d, 0, 0, d, 0, 0); first = true; if (RM) landed(0); };
@@ -306,14 +358,16 @@
     size(); addEventListener('resize', size);
     if (!RM) raf = requestAnimationFrame(frame);
 
-    const close = () => {
+    const close = event => {
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      event.preventDefault();
       cancelAnimationFrame(raf); timers.forEach(clearTimeout); removeEventListener('resize', size); m.classList.remove('on');
       m.removeEventListener('click', close); document.removeEventListener('keydown', close, true);
       line('<span class="m">// signal restored.</span>');
       if (Math.random() < .5) line('<span class="m">// rumour: the same flight exists as pure text. try</span> <span class="c">moon --ascii</span>');
       newPrompt();
     };
-    setTimeout(() => { m.addEventListener('click', close); document.addEventListener('keydown', close, true); }, 1500);
+    m.addEventListener('click', close); document.addEventListener('keydown', close, true);
   }
 
   // ---------- commands ----------
@@ -324,10 +378,10 @@
       '  <span class="c">whoami</span>        who is behind the deck',
       '  <span class="c">ask</span>           portfolio questions (EN/PL), e.g. ask Who is darkOes?',
       '  <span class="c">about</span>         mission statement',
-      '  <span class="c">skills</span>        installed cyberware',
+      '  <span class="c">skills</span>        technologies and working demos',
       '  <span class="c">ls</span> / <span class="c">cat</span>      browse data shards',
       '  <span class="c">projects</span>      live builds (AI · cyber · web)',
-      '  <span class="c">open</span> &lt;name&gt;   launch a project',
+      '  <span class="c">open</span> &lt;name&gt;   launch a project, e.g. open flight',
       '  <span class="c">portfolio</span>     back to the main site',
       '  <span class="c">contact</span>       open a channel',
       '  <span class="c">rewrite_fate</span>  run the impossible script',
@@ -337,7 +391,7 @@
       '  <span class="c">sound</span>         on | off',
       '  <span class="c">history</span>       your past commands',
       '  <span class="c">clear</span>         wipe the screen',
-      '  <span class="c">exit</span>          jack out (back to GitHub)',
+      '  <span class="c">exit</span>          jack out (back to portfolio)',
       '<span class="m">// some commands are not listed. netrunners find them.</span>',
     ], 2),
     ask: async (arg) => {
@@ -359,11 +413,15 @@
       '<span class="y">Never fade away from the source code.</span>',
     ], 10),
     skills: async () => {
-      const s = [['Python', 95], ['PyTorch', 85], ['TensorFlow', 70], ['LLMs', 90], ['RAG', 85], ['Agents', 88], ['Security', 75], ['Web / JS', 80], ['Docker', 70], ['Linux', 80]];
-      await typeLine('<span class="y b">INSTALLED CYBERWARE</span>', 4);
-      for (const [n, v] of s) {
-        const bars = Math.round(v / 5);
-        await typeLine(`  <span class="w">${n.padEnd(11)}</span><span class="y">${'█'.repeat(bars)}</span><span class="m">${'░'.repeat(20 - bars)}</span> <span class="c">${v}%</span>`, 2);
+      const skills = [
+        ['Python / PyTorch', 'GHOST', 'ghost', 'I trained a 4-layer GPT on a laptop CPU and quantized its 819,328 parameters to 8 bits.'],
+        ['JavaScript / ML', 'Neural Net Playground', 'neural-net-playground', 'Watch backpropagation and Adam reshape the decision boundary as the network learns.'],
+        ['WebGL 2 / GLSL', 'Night Flight', 'night-flight', 'Fly through a city generated from coordinates, with custom shaders and no external assets.'],
+        ['URL analysis', 'Phishing URL Scanner', 'phishing-url-scanner', 'Inspect a URL locally and see which parts of the domain look suspicious.']
+      ];
+      await typeLine('<span class="y b">SKILLS // LIVE DEMOS</span>', 4);
+      for (const [skill, name, path, detail] of skills) {
+        line(`<strong class="w">${skill}</strong><a href="/${path}/">${name} →</a><span class="desc">${detail}</span>`, 'skill');
       }
     },
     ls: async () => out(['<span class="c">shard_01.txt</span>   <span class="c">shard_02.txt</span>   <span class="y">teen.txt</span>   <span class="r">encrypted.shard</span>   <span class="m">.adam_smasher.log</span>']),
@@ -403,6 +461,7 @@
       '  <span class="c">neural</span>     Neural Net Playground — live backprop     <span class="m">[ai · ml]</span>',
       '  <span class="c">arena</span>      Prompt Injection Arena — break the AI ICE <span class="m">[ai · cyber]</span>',
       '  <span class="c">ghost</span>      GHOST — a tiny GPT trained from scratch   <span class="m">[ai · ml]</span>',
+      '  <span class="c">flight</span>     Night Flight — procedural city           <span class="m">[webgl]</span>',
       '<span class="m">// type</span> <span class="c">open breach</span> <span class="m">(or teen / ice / phish / neural / arena / ghost)</span>',
     ], 2),
     open: async (arg) => {
@@ -412,19 +471,18 @@
         location.href = 'https://www.te3n.life/pl';
         return sleep(5000);
       }
-      const map = {breach: 'breach-protocol', ice: 'ice-password-analyzer', phish: 'phishing-url-scanner', neural: 'neural-net-playground', arena: 'prompt-injection-arena', ghost: 'ghost'};
+      const map = {breach: 'breach-protocol', ice: 'ice-password-analyzer', phish: 'phishing-url-scanner', neural: 'neural-net-playground', arena: 'prompt-injection-arena', ghost: 'ghost', flight: 'night-flight', night: 'night-flight'};
       const key = Object.keys(map).find(k => (arg || '').toLowerCase().startsWith(k));
       if (!key) return out(['usage: open teen | breach | ice | phish | neural | arena | ghost']);
       await out([`<span class="c">launching ${map[key]} ...</span>`], 15);
       glitch(); await sleep(500);
       location.href = '/' + map[key] + '/';
-      await sleep(5000);
     },
-    portfolio: async () => { await out(['<span class="c">routing to main site ...</span>'], 15); await sleep(300); location.href = '/'; await sleep(5000); },
+    portfolio: async () => { await out(['<span class="c">routing to main site ...</span>'], 15); await sleep(300); location.href = '/'; },
     contact: async () => out([
       'channel open:',
+      '  work    → <a href="https://www.linkedin.com/in/patryk-mituta-701885220/" target="_blank" rel="noopener">LinkedIn</a>',
       '  github  → <a href="https://github.com/darkOes" target="_blank" rel="noopener">github.com/darkOes</a>',
-      '<span class="m">// leave a star. netrunners notice.</span>',
     ]),
     rewrite_fate: async () => {
       await typeLine('<span class="m">&gt;&gt;&gt; loading neural_link.py ...</span>', 6);
@@ -464,15 +522,18 @@
       const body = document.createTextNode('');
       d.append(head, body);
       M.reset();
-      let lg = M.feed(seed);
+      let lg = M.feed(seed), generated = '';
+      const instant = reducedMotion();
       for (let i = 0; i < 420; i++) {
         const id = M.pick(M.probs(lg, 0.8, 30));
         const ch = M.vocab[id];
-        body.textContent += ch;
+        generated += ch;
         lg = M.step(id);
         if (i > 220 && /[.!?]/.test(ch)) break;
-        if (i % 2 === 0) { scroll(); await sleep(14); }
+        if (!instant && i % 2 === 0) { body.textContent = generated; scroll(); await sleep(14); }
+        if (instant && i % 32 === 0) await new Promise(resolve => setTimeout(resolve, 0));
       }
+      body.textContent = generated;
       scroll();
       await out(['', '<span class="m">// it learned letters, not meaning. see its attention live:</span> <span class="c">open ghost</span>'], 4);
     },
@@ -498,13 +559,9 @@
     date: async () => out([new Date().toString().replace(/\d{4}/, '2077')]),
     echo: async (arg) => out([esc(arg || '')]),
     exit: async () => {
-      await out(['<span class="r">connection terminated...</span>', '<span class="m">see you in Night City, choom.</span>',
-        '<span class="m">→ returning to</span> <span class="c">github.com/darkOes</span>'], 25);
-      await sleep(800); glitch(); await sleep(600);
-      document.body.style.transition = 'opacity .5s'; document.body.style.opacity = '0';
-      await sleep(500);
-      location.href = 'https://github.com/darkOes';
-      await sleep(5000);
+      await typeLine('<span class="y">signal closed.</span> <span class="c">→ portfolio</span>', 10);
+      await sleep(160);
+      location.href = '/';
     },
     // ---- hidden ----
     '0+2=1': async () => {
@@ -586,15 +643,23 @@
     ];
     if (!fast) for (const [l, s] of seq) { await typeLine(l, s); await sleep(120); }
     line('');
-    const pre = line('', 'logo'); pre.textContent = LOGO.join('\n');
+    const pre = line('', 'logo'); pre.textContent = LOGO.join('\n'); pre.setAttribute('aria-hidden', 'true');
     glitch();
     line('');
     await typeLine('<span class="y b">[ NEURAL LINK ESTABLISHED // WELCOME TO NIGHT CITY ]</span>', fast ? 0 : 8);
-    line('<span class="m">type</span> <span class="c">help</span> <span class="m">to see commands. tab completes. ↑↓ history.</span>');
-    line('');
+    line('<span class="m">Type a command or pick one below. Tab completes a prefix. ↑↓ history.</span>');
+    const shortcuts = line('', 'shortcuts');
+    for (const action of ['help', 'skills', 'projects', 'open flight', 'contact']) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = action;
+      // Touch shortcuts should leave room for their output instead of summoning the keyboard.
+      button.addEventListener('click', e => submit(action, document.getElementById('cmd')?.value, e.pointerType !== 'touch'));
+      shortcuts.appendChild(button);
+    }
   }
 
-  boot(false).then(newPrompt);
+  boot(reducedMotion()).then(newPrompt);
 })();
 </script>
 </body>

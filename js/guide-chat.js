@@ -1,11 +1,12 @@
 // The GHOST guide chat in the corner. Routing lives in guide/classifier.js.
 (() => {
-  const {RM} = DK;
+  const {RM, pl} = DK;
+  const loading = pl ? 'Wczytuję GHOST…' : 'Loading GHOST…';
   // Load the generator only when a message needs a generated continuation.
   // it was trained partly on a play, so a message framed as one character's line gets a reply-shaped line back.
   const gw = document.getElementById('gw'), gwB = document.getElementById('gwB'), gwO = document.getElementById('gwO');
   const gwI = document.getElementById('gwI'), gwG = document.getElementById('gwG');
-  let gLoading = null, gRun = 0, guideLanguage = 'en', gwOpener = gwB;
+  let gLoading = null, gRun = 0, guideLanguage = pl ? 'pl' : 'en', gwOpener = gwB;
   function gLine(cls, text) {
     const d = document.createElement('div'); d.className = cls; d.textContent = text;
     gwO.appendChild(d); gwO.scrollTop = gwO.scrollHeight; return d;
@@ -22,11 +23,11 @@
   function gStop() {
     gRun++;
     for (const d of gwO.querySelectorAll('.run')) {
-      if (d.textContent === 'Loading GHOST…' || !d.textContent) d.textContent = 'Stopped.';
+      if (d.textContent === loading || !d.textContent) d.textContent = pl ? 'Zatrzymano.' : 'Stopped.';
       d.classList.remove('run');
       d.removeAttribute('aria-busy');
     }
-    gwG.textContent = 'SEND';
+    gwG.textContent = pl ? 'WYŚLIJ' : 'SEND';
   }
   async function gReply(text) {
     gStop();
@@ -38,14 +39,14 @@
       gLine('a', result.reply).lang = result.lang;
       return;
     }
-    const d = gLine('a run', 'Loading GHOST…');
+    const d = gLine('a run', loading);
     d.setAttribute('aria-busy', 'true');
     gwG.textContent = 'STOP';
     let gM;
     try { gM = await gLoad(); }
     catch {
       if (run === gRun) {
-        d.textContent = 'GHOST could not load. Try again, or ask about the portfolio.';
+        d.textContent = pl ? 'Nie udało się wczytać modelu. Spróbuj ponownie albo zapytaj o portfolio.' : 'GHOST could not load. Try again, or ask about the portfolio.';
         gStop();
       }
       return;
@@ -85,6 +86,11 @@
     gwOpener = opener;
     gwI.focus();
   }
+  document.addEventListener('pointerdown', e => {
+    if (gw.classList.contains('on') && !gw.contains(e.target) && e.target.id !== 'ask-ghost') {
+      gw.classList.remove('on'); gwB.setAttribute('aria-expanded','false'); gStop();
+    }
+  });
   gwB.addEventListener('click', () => gOpen(!gw.classList.contains('on')));
   document.getElementById('ask-ghost').addEventListener('click', e => gOpen(true, e.currentTarget));
   document.getElementById('gwX').addEventListener('click', () => gOpen(false));

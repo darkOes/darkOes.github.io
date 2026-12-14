@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>NIGHT FLIGHT — darkOes.exe</title>
-<meta name="description" content="An endless neon city to race through or roam: fly, land on a roof, step out and walk. One HTML file, WebGL2, no libraries, no image or sound files.">
+<meta name="description" content="Chase a 90-second gate record in Neon Rush, race the avenue in Arcade or explore a neon city on foot and in flight. One HTML file, WebGL2, no libraries.">
 <style>
   :root{--y:#FCEE0A;--c:#00F0FF;--m:#FF2A6D}
   *{box-sizing:border-box}
-  html,body{margin:0;height:100%;background:#020306;color:#cfd8e3;font-family:Consolas,"Cascadia Mono","Courier New",monospace;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
-  #gl{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:crosshair}
+  html,body{margin:0;height:100%;background:#020306;color:#cfd8e3;font-family:Consolas,"Cascadia Mono","Courier New",monospace;overflow:hidden;user-select:none;-webkit-user-select:none}
+  #gl{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:crosshair;touch-action:none}
   .hud{position:fixed;inset:0;pointer-events:none;text-shadow:0 0 10px rgba(0,240,255,.55);opacity:0;transition:opacity .4s}
   .hud.on{opacity:1}
   .hud .tl{position:absolute;left:22px;top:18px}
@@ -21,7 +21,7 @@
   #warn{position:absolute;left:0;right:0;bottom:16%;text-align:center;color:var(--m);font-size:15px;letter-spacing:.2em}
   #toast{position:absolute;left:0;right:0;top:27%;text-align:center;color:#fff;font-size:clamp(15px,2.2vw,22px);letter-spacing:.16em;opacity:0;transition:opacity .3s}
   #toast.on{opacity:1}
-  #map{position:absolute;left:18px;bottom:40px;width:170px;height:170px;display:none}
+  #map{position:absolute;left:18px;bottom:calc(62px + env(safe-area-inset-bottom));width:170px;height:170px;display:none}
   .roam #map{display:block}
   #card{position:absolute;left:50%;bottom:23%;transform:translateX(-50%);width:min(580px,88vw);padding:14px 18px;background:rgba(3,6,10,.88);border:1px solid rgba(0,240,255,.5);border-left:4px solid var(--y);text-align:left;text-shadow:none;opacity:0;transition:opacity .3s}
   #card.on{opacity:1}
@@ -39,7 +39,8 @@
   .ret{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px;border:1px solid rgba(0,240,255,.45);border-radius:50%;display:none}
   .ret::after{content:"";position:absolute;left:50%;top:50%;width:2px;height:2px;margin:-1px;background:var(--c)}
   .aim .ret{display:block}
-  .panel{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;background:radial-gradient(ellipse at center,rgba(2,3,6,.6),rgba(2,3,6,.15) 75%)}
+  .panel{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:safe center;text-align:center;padding:24px 18px 62px;background:rgba(2,3,6,.78);overflow:auto;touch-action:pan-y;scrollbar-width:thin}
+  .panel>*{flex-shrink:0}
   .panel.off{display:none}
   .demo .panel,.demo .corner,.demo .hud{display:none!important}
   .demo #gl{cursor:default}
@@ -56,30 +57,101 @@
     .hud .tl{left:12px;top:10px}#sc{font-size:24px}#cb{display:block;font-size:11px;max-width:62vw;line-height:1.5}
     .hud .tr{right:12px;top:10px;font-size:12px;line-height:1.5}
     #job{top:98px;font-size:12px;letter-spacing:.06em;padding:0 10px}
-    #map{width:118px;height:118px;left:10px;bottom:34px}#toast{top:34%;font-size:13px;letter-spacing:.08em;padding:0 10px}#warn{bottom:22%;font-size:12px;letter-spacing:.1em;padding:0 12px}.corner.l span{display:none}
+    #map{width:118px;height:118px;left:10px}#toast{top:34%;font-size:13px;letter-spacing:.08em;padding:0 10px}#warn{bottom:22%;font-size:12px;letter-spacing:.1em;padding:0 12px}.corner.l span{display:none}
   }
-  h1{margin:0;font-size:clamp(34px,8vw,92px);letter-spacing:.12em;color:var(--y);text-shadow:0 0 28px rgba(252,238,10,.45),3px 0 0 rgba(255,42,109,.7),-3px 0 0 rgba(0,240,255,.7)}
+  #title{align-items:flex-start;text-align:left;padding:clamp(20px,5vh,58px) 6vw calc(74px + env(safe-area-inset-bottom));background:linear-gradient(90deg,rgba(1,4,12,.94),rgba(1,4,12,.75) 27%,transparent 73%)}
+  .deck{width:min(490px,50vw)}
+  .ident{display:flex;align-items:center;gap:12px;font-size:12px;letter-spacing:.21em;color:var(--c)}
+  .ident::before{content:"";width:38px;height:12px;transform:skew(-32deg);background:repeating-linear-gradient(90deg,var(--c) 0 5px,transparent 5px 9px)}
+  h1{margin:.19em 0 .36em -.02em;font:900 italic clamp(40px,min(7.6vw,11vh),110px)/.91 "Arial Black",Arial,sans-serif;letter-spacing:-.07em;color:#f8fbff;text-shadow:3px 3px #0f7487}
+  h1 span{display:block;color:var(--y);text-shadow:3px 3px #ba245a,0 0 36px #fcee0a22}
   h2{margin:0;font-size:clamp(26px,6vw,60px);letter-spacing:.14em;color:var(--m);text-shadow:0 0 24px rgba(255,42,109,.6)}
   .sub{margin:10px 0 26px;color:var(--c);font-size:clamp(12px,1.6vw,16px);letter-spacing:.18em}
   .big{font-size:clamp(20px,3vw,30px);color:var(--y);margin:18px 0 4px}
-  .modes{display:flex;flex-wrap:wrap;gap:18px;justify-content:center}
-  .mode{width:min(340px,86vw)}
-  .dim{color:#8a97a6;font-size:13px;line-height:1.8;margin-top:12px}
-  .dim b{color:#cfd8e3;font-weight:400}
+  .modes{display:grid;gap:10px}
+  .mode{--accent:var(--c);color:#e4edf7;text-align:left;border:1px solid #334151;border-left:3px solid var(--accent);background:#070e1bea;padding:15px 19px;display:grid;align-items:center;grid-template-columns:36px 1fr auto;gap:0 18px;transition:background .16s,transform .16s}
+  #goN{--accent:var(--y);background:#fcee0a;color:#04060a;border-color:var(--y);clip-path:polygon(0 0,100% 0,100% calc(100% - 15px),calc(100% - 15px) 100%,0 100%)}
+  #goR{--accent:#ff6ba1}
+  .mode svg{width:100%;stroke:var(--accent);fill:none;stroke-width:1.8;stroke-linejoin:round;grid-row:1/3}
+  .mode b{font:bold 20px/1.1 Arial,sans-serif;text-transform:uppercase;letter-spacing:.03em}
+  .mode small{font-size:13px;line-height:1.35;color:#aebfd0;margin-top:5px}
+  .mode::after{content:"→";color:var(--accent);grid-area:1/3/3/4;font-size:26px}
+  #goN svg{stroke:currentColor}#goN small,#goN::after{color:inherit}
+  .mode:is(:hover,:focus-visible){background:#172438;border-color:var(--accent);transform:translateX(5px)}
+  #goN:is(:hover,:focus-visible){background:white}
+  .tools{display:flex;align-items:center;gap:12px;margin-top:16px;flex-wrap:wrap}
+  .tools button{font-size:13px;margin:0;padding:10px;color:#dce7f3;background:#06111ee0}
+  .tools button:hover,.tools button:focus-visible{color:var(--c)}
+  #manual section{width:min(560px,100%);line-height:1.55;font-size:14px;text-align:left}
+  #manual b{color:var(--y)}
+  #manual h2{color:#fff;text-shadow:none;font-size:26px}
+  #manual h3{margin:16px 0 3px;letter-spacing:.1em;color:var(--c);font-size:15px}
+  #manual p{margin:0 0 9px}
+  #manual .go{margin-top:12px}
+  #pauseInfo,#best{max-width:48em;line-height:1.6;letter-spacing:.06em}
+  #pauseInfo{color:#cfd8e3}
+  #pausePanel h2,#over.complete h2{color:var(--y);text-shadow:0 0 26px #fcee0a40}
+  #over.complete .big{color:#fff}
+  .row button{font-size:15px;padding:14px 22px}
+  .row .secondary{color:#dae6ef;background:#15202e}
+  .row .secondary:is(:hover,:focus-visible){background:#364b61}
   button{font:inherit;cursor:pointer}
   .go{color:#04060a;background:var(--y);border:0;padding:13px 30px;font-size:17px;font-weight:700;letter-spacing:.12em;clip-path:polygon(0 0,100% 0,100% 68%,93% 100%,0 100%)}
   .go.alt{background:var(--c)}
   .go:hover,.go:focus-visible{background:#fff;outline:none}
   .row{display:flex;gap:14px;flex-wrap:wrap;justify-content:center}
-  .corner{position:fixed;bottom:12px;font-size:12px;color:#7d8b99;display:flex;gap:14px;align-items:center}
+  .corner{position:fixed;bottom:0;font-size:13px;color:#b5c5d6;display:flex;gap:14px;align-items:center;padding:6px 0 calc(6px + env(safe-area-inset-bottom))}
+  .corner::before{content:"";position:fixed;inset:auto 0 0;height:calc(50px + env(safe-area-inset-bottom));background:#03060beb;border-top:1px solid #223143;pointer-events:none;z-index:-1}
   .corner.l{left:16px}.corner.r{right:16px}
-  .corner a{color:var(--y);text-decoration:none}
-  .corner button{color:var(--c);background:rgba(3,6,10,.7);border:1px solid #1b2732;padding:4px 9px}
-  #tp{position:absolute;right:14px;bottom:56px;display:none;grid-template-columns:repeat(2,62px);gap:10px;pointer-events:auto}
+  .corner.l{z-index:1}.corner.r{z-index:2;gap:6px}.corner.r::before{display:none}
+  .corner a{color:var(--y);text-decoration:none;padding:12px 0}
+  .corner button{color:var(--c);background:#08111a;border:1px solid #293847;padding:10px}
+  .corner button:is(:hover,:focus-visible){border-color:var(--c)}
+  #pause{color:var(--y)}
+  #rushClock{display:none;position:absolute;top:18px;left:50%;transform:translateX(-50%);width:clamp(100px,18vw,208px);text-align:center;line-height:1;color:#fff;font-size:28px;font-weight:bold}
+  #rushClock i{height:3px;display:block;margin-top:8px;background:#425160}
+  #rushBar{display:block;height:100%;background:var(--c);transform-origin:left}
+  #rushClock.low{color:var(--y)}#rushClock.low #rushBar{background:var(--y)}
+  .rush #rushClock{display:block}
+  .rush #cb{color:#fff}.rush #toast{top:21%;font-weight:bold;text-shadow:1px 2px 3px #000}
+  .rush #job{top:auto;bottom:80px;text-shadow:0 2px 5px #000}
+  #boost{display:none;position:absolute;right:14px;bottom:84px;border-radius:50%;width:72px;height:72px;border:2px solid currentColor;color:var(--y);background:#050a14db;pointer-events:auto;font-size:13px;font-weight:bold;touch-action:none}
+  .touch .hud.on:not(.roam) #boost{display:block}
+  #boost:active{color:#000;background:var(--y)}
+  #tp{position:absolute;right:14px;bottom:calc(66px + env(safe-area-inset-bottom));display:none;grid-template-columns:repeat(2,62px);gap:10px;pointer-events:auto}
   .touch .hud.on.roam #tp{display:grid}
-  #tp button{height:62px;border-radius:50%;border:1px solid rgba(0,240,255,.6);background:rgba(3,6,10,.78);color:var(--c);font:bold 12px inherit;font-family:inherit;letter-spacing:.06em;touch-action:none}
+  #tp button{height:62px;border-radius:50%;border:1px solid rgba(0,240,255,.6);background:rgba(3,6,10,.78);color:var(--c);font-weight:bold;font-size:12px;letter-spacing:.06em;touch-action:none}
   #tp button:active{background:rgba(0,240,255,.3)}
   .hud.foot .fl,.hud:not(.foot) .ft{display:none}
+  @media(max-width:940px){.corner.l span{display:none}}
+  @media(max-width:760px){
+    #title{padding:24px 6vw calc(72px + env(safe-area-inset-bottom));background:linear-gradient(0deg,#02050bed 0%,#02050bab 40%,#02050b3d 100%)}
+    .deck{width:min(450px,100%);margin:auto}
+    .ident{font-size:11px;letter-spacing:.15em}
+    h1{font-size:clamp(50px,min(16vw,11vh),76px)}
+    .mode{padding:13px;grid-template-columns:28px 1fr auto;gap:0 12px}
+    .mode b{font-size:17px}.mode small{font-size:12px}
+    .tools{gap:8px}.tools button{font-size:12px;padding:10px 8px}
+    #rushClock{font-size:22px;top:12px;width:24vw}
+    .rush #job{bottom:170px}.rush #cb{max-width:34vw}
+    .corner{font-size:12px}.corner.l{left:10px}.corner.r{right:10px}.corner button{padding:11px 6px}
+    #tp{grid-template-columns:repeat(2,54px);gap:6px}#tp button{height:54px}
+    #warn{bottom:39%}
+  }
+  @media(max-width:385px){.mode{grid-template-columns:24px 1fr}.mode::after{display:none}.corner.r{gap:3px;right:6px}.corner button{padding:11px 4px;font-size:11px}.corner.l{left:6px;font-size:11px}.tools button{font-size:11px}}
+  @media(max-height:570px) and (orientation:landscape){
+    #title{padding:12px 4vw calc(58px + env(safe-area-inset-bottom))}
+    .deck{width:100%;margin:auto}
+    h1{margin:.2em 0 .4em;font-size:40px}h1 span{display:inline}
+    .ident{display:none}.modes{grid-template-columns:repeat(3,1fr)}
+    .mode{display:block;padding:10px}.mode svg,.mode::after{display:none}
+    .mode b{font-size:16px}.mode small{display:block;font-size:12px}
+    .tools{margin-top:8px}.tools button{padding:7px 10px}
+    #tp{bottom:calc(58px + env(safe-area-inset-bottom));grid-template-columns:repeat(2,44px);gap:5px}#tp button{height:44px;font-size:11px}
+    #map{width:104px;height:104px}.rush #job{bottom:60px}
+    .rush #toast{top:23%}#warn{bottom:24%}
+  }
+  @media(prefers-reduced-motion:reduce){*{transition:none!important}.mode:is(:hover,:focus-visible){transform:none}}
   #nogl{display:none;position:fixed;inset:0;align-items:center;justify-content:center;padding:30px;text-align:center;color:var(--m)}
 </style>
 </head>
@@ -90,6 +162,8 @@
   <div class="tl"><b id="sc">0</b><span id="cb"></span></div>
   <div class="tr"><div id="sp"></div><div id="al"></div><div id="ds"></div></div>
   <div id="job"></div>
+  <div id="rushClock"><span id="rushTime">1:30</span><i><span id="rushBar"></span></i></div>
+  <button type="button" id="boost" data-k="Space">BOOST</button>
   <div class="ret"></div>
   <div id="toast"></div>
   <div id="card"><b id="cardT"></b><span id="cardB"></span></div>
@@ -99,20 +173,48 @@
 </div>
 
 <div class="panel" id="title">
-  <h1>NIGHT FLIGHT</h1>
-  <div class="sub">// ONE CITY. TWO WAYS THROUGH IT.</div>
-  <div class="modes">
-    <div class="mode">
-      <button class="go" id="goA" type="button">[ ARCADE ]</button>
-      <div class="dim">Straight down the avenue, faster every second. Grab the data, touch nothing.<br><b>mouse</b> or <b>WASD</b> steer · <b>space</b> boost</div>
+  <div class="deck">
+    <div class="ident">SELECT FLIGHT MODE</div>
+    <h1>NIGHT <span>FLIGHT</span></h1>
+    <div class="modes">
+      <button class="mode" id="goN" type="button">
+        <svg aria-hidden="true" viewBox="0 0 36 36"><path d="M12 2h12l10 10v12L24 34H12L2 24V12Z M18 9l9 9-9 9-9-9Z"/><circle cx="18" cy="18" r="2" fill="currentColor"/></svg>
+        <b>Neon Rush</b><small id="rushDesc">Chain gates for 90s. Hit the center for double.</small>
+      </button>
+      <button class="mode" id="goA" type="button">
+        <svg aria-hidden="true" viewBox="0 0 36 36"><path d="m18 2 15 15-15 17L3 17Z M3 17h30M18 2l6 15-6 17-6-17Z"/></svg>
+        <b>Arcade</b><small>Collect shards. One collision ends the run.</small>
+      </button>
+      <button class="mode" id="goR" type="button">
+        <svg aria-hidden="true" viewBox="0 0 36 36"><path d="M2 32h32M5 32V15h8v17m0-17V6h10v26m0-13h8v13M18 6V1m0 9v4m0 4v4"/></svg>
+        <b>Free Roam</b><small>Fly, land and walk across four districts.</small>
+      </button>
     </div>
-    <div class="mode">
-      <button class="go alt" id="goR" type="button">[ FREE ROAM ]</button>
-      <div class="dim">Go anywhere. Deliveries, gate races, traffic, four districts. Hit the traffic and drones come: lose them, or land and hide. Step out, walk the crowd, read the terminals. Fixers on street corners (yellow rings on the map) pay for harder runs: walk up and press E. Garages (cyan) sell upgrades for the credits you keep, bars in the Neon Market (pink) hide you from drones, white rings start a time trial against your own ghost, and corpo vaults pay well if the guard is looking the other way.<br><b>W S</b> speed · <b>A D</b> turn · <b>space / C</b> up, down · <b>shift</b> boost · <b>E</b> get out or in, talk, enter · <b>Q</b> jammer · <b>mouse</b> look around<br>on foot: <b>WASD</b> + <b>mouse</b>, <b>space</b> jump, <b>shift</b> run</div>
-    </div>
+    <div class="tools"><button class="link" id="manualBtn" type="button">Flight manual</button><button class="link" id="archBtn" type="button"></button></div>
   </div>
-  <div class="dim"><b>V</b> ASCII view · <b>P</b> pause · <b>M</b> sound<br>gamepad: <b>left stick</b> steer · <b>RT / LT</b> gas, brake · <b>A</b> boost, jump · <b>Y</b> get out or in · <b>right stick</b> look<br>phone: <b>left thumb</b> steers, <b>right thumb</b> looks, buttons for the rest</div>
-  <button class="link" id="archBtn" type="button"></button>
+</div>
+
+<div class="panel off" id="manual">
+  <section>
+    <h2>FLIGHT MANUAL</h2>
+    <h3>NEON RUSH / ARCADE</h3>
+    <p>Steer with <b>WASD</b>, arrows or mouse. Hold <b>Space</b> or click to boost. On touchscreens, drag to steer and hold BOOST with a second finger.</p>
+    <p>In Rush the yellow ring is next. Each gate earns 100 points, doubled inside the pink core. Every two consecutive hits raise the multiplier up to ×5. A miss breaks the chain. Boost to reach more gates in 90 seconds.</p>
+    <p>In Arcade, dodge bridges and towers. Collect yellow shards in quick succession to build a chain.</p>
+    <h3>FREE ROAM</h3>
+    <p><b>W/S</b> throttle and brake · <b>A/D</b> turn · <b>Space/C</b> climb and descend · <b>Shift</b> boost · <b>Q</b> jammer · mouse to look. Land and press <b>E</b> to step out. Walk with <b>WASD</b>, jump with <b>Space</b>, run with <b>Shift</b>. Use <b>E</b> to interact or board.</p>
+    <p>Find fixers at yellow map rings, upgrades at cyan garages and shelter from drones at pink bars. Cross a white ring to race your ghost. Visit terminals to fill the archive.</p>
+    <h3>CONTROLS</h3>
+    <p><b>P / Esc</b> pause · <b>V</b> ASCII view · <b>M</b> sound. On a phone, steer with your left thumb and look around with your right in Free Roam.</p>
+    <p>Gamepad · A starts Rush, X Arcade and Y Free Roam. Left stick to steer, right to look, RT/LT for throttle and brake, A to boost or jump, Y to interact. Start pauses, B returns to the menu from pause.</p>
+    <button class="go" id="manualX" type="button">BACK</button>
+  </section>
+</div>
+
+<div class="panel off" id="pausePanel">
+  <h2>PAUSED</h2>
+  <div class="sub" id="pauseInfo"></div>
+  <div class="row"><button class="go" id="resume" type="button">RESUME</button><button class="go alt" id="restart" type="button">RESTART</button><button class="go secondary" id="quit" type="button">MAIN MENU</button></div>
 </div>
 
 <div class="panel off" id="arch">
@@ -130,14 +232,14 @@
 </div>
 
 <div class="panel off" id="over">
-  <h2>SIGNAL LOST</h2>
+  <h2 id="result">SIGNAL LOST</h2>
   <div class="big" id="fin"></div>
   <div class="sub" id="best"></div>
   <div class="row"><button class="go" id="again" type="button">[ AGAIN ]</button><button class="go alt" id="menu" type="button">[ MENU ]</button></div>
 </div>
 
-<div class="corner l"><a href="/">darkOes.exe</a><span>one HTML file · WebGL2 · no libraries · nothing loaded</span></div>
-<div class="corner r"><button id="view" type="button">view: 3d</button><button id="mute" type="button">sound: on</button></div>
+<div class="corner l"><a href="/">← darkOes.exe</a><span>WebGL2 · single HTML file · no libraries</span></div>
+<div class="corner r"><button hidden id="pause" type="button">Pause</button><button id="view" type="button">view: 3d</button><button id="mute" type="button">sound: on</button></div>
 <div id="nogl">This needs WebGL2, which this browser does not offer.</div>
 
 <script>
@@ -452,12 +554,14 @@ function cell(i, j) {
   if (cells.size > 60000) cells.clear();
   c = {boxes: [], solid: null, shard: null, cache: null, term: null, fix: null, door: null, guard: null, shop: null, trial: null, d: 0};
   const avenue = mod(i, 4) === 0, cross = mod(j, 5) === 0, h = k => hash(i, j, k), seed = 1 + h(9) * 99;
-  if (mode === 'arcade') {
+  if (mode !== 'roam') {
     const pal = h(10) < .4 ? 0 : h(10) < .8 ? 1 : 2;
     if (!avenue && !cross) {
       if (h(0) > .07) { const w = 15 + h(1) * 9, d = 15 + h(2) * 9; c.boxes.push({x: i * C + (h(4) - .5) * (C - w - 2) * .6, y: 0, z: j * C + (h(5) - .5) * (C - d - 2) * .6, w, h: 22 + 140 * Math.pow(h(3), 1.7), d, seed, pal, den: .6}); }
-    } else if (avenue && !cross && h(3) > .7) c.boxes.push({x: i * C, y: 14 + h(4) * 62, z: j * C + (h(5) - .5) * 10, w: C + 6, h: 4 + h(6) * 3, d: 6 + h(7) * 6, seed, pal, den: .6});
-    else if (avenue && h(8) > .4) c.shard = {x: i * C + Math.sin(j * .5 + i) * 7, y: 34 + 24 * Math.sin(j * .33 + i * 1.7), z: j * C, key, seed: h(9) * 6.3};
+    } else if (mode === 'arcade' && avenue) { // keep the Rush course clear of bridges and shards
+      if (!cross && h(3) > .7) c.boxes.push({x: i * C, y: 14 + h(4) * 62, z: j * C + (h(5) - .5) * 10, w: C + 6, h: 4 + h(6) * 3, d: 6 + h(7) * 6, seed, pal, den: .6});
+      else if (h(8) > .4) c.shard = {x: i * C + Math.sin(j * .5 + i) * 7, y: 34 + 24 * Math.sin(j * .33 + i * 1.7), z: j * C, key, seed: h(9) * 6.3};
+    }
   } else {
     const D = c.d = district(i, j);
     if (!avenue && !cross) {
@@ -557,8 +661,17 @@ const S = {x: 0, y: 45, z: 0, yaw: 0, v: 0, vy: 0, tr: 0, roll: 0, hull: 100, la
 const K = {x: 0, y: 0, z: 0, yaw: 0, pitch: 0, vy: 0, ground: false};                // free-roam walker (y is the feet)
 let state = 'attract', paused = false, time = 0, speed = 32, boostK = 0, score = 0, combo = 1, comboT = 0, startZ = 0, grace = 0, flash = 0, glitch = 0, shake = 0;
 let onFoot = false, camYaw = 0, hitCD = 0, job = null, jobN = 0, jobWait = 0, jobsDone = 0, toastT = 0;
-const best = {arcade: 0, roam: 0};
-try { best.arcade = +localStorage.getItem('nf_best') || 0; best.roam = +localStorage.getItem('nf_best_roam') || 0; } catch (e) {}
+const best = {arcade: 0, roam: 0, rush: 0};
+const records = {arcade:'nf_best', roam:'nf_best_roam', rush:'nf_best_rush'};
+for (const m of Object.keys(best)) {
+  try { const n = Number(localStorage.getItem(records[m])); if (Number.isSafeInteger(n) && n > 0) best[m] = n; } catch (e) {}
+}
+function saveBest(points) {
+  if (points <= best[mode]) return false;
+  best[mode] = points;
+  try { localStorage.setItem(records[mode], points); } catch (e) {}
+  return true;
+}
 const got = new Set();
 // what the street terminals say. every line about this game describes how it really works.
 const CARDS = [
@@ -595,11 +708,19 @@ function padRead() {
   const gp = navigator.getGamepads ? [...navigator.getGamepads()].find(p => p && p.connected && p.mapping === 'standard') : null; if (!gp) return;
   const ax = i => { const v = gp.axes[i] || 0; return Math.abs(v) < .16 ? 0 : (v - Math.sign(v) * .16) / .84; }, bt = i => gp.buttons[i] ? gp.buttons[i].value : 0;
   G.lx = ax(0); G.ly = ax(1); G.rx = ax(2); G.ry = ax(3); G.rt = bt(7); G.lt = bt(6); G.a = bt(0) > .5 ? 1 : 0; G.x = bt(2) > .5 || bt(5) > .5 ? 1 : 0;
-  const now = (bt(0) > .5 ? 1 : 0) | (bt(3) > .5 ? 2 : 0) | (bt(9) > .5 ? 4 : 0) | (bt(8) > .5 ? 8 : 0) | (bt(1) > .5 ? 16 : 0), hit = now & ~gPrev; gPrev = now;   // A, Y, Start, Back, B
+  const now = (bt(0) > .5 ? 1 : 0) | (bt(3) > .5 ? 2 : 0) | (bt(9) > .5 ? 4 : 0) | (bt(8) > .5 ? 8 : 0) | (bt(1) > .5 ? 16 : 0) | (bt(2) > .5 ? 32 : 0), hit = now & ~gPrev; gPrev = now;   // A, Y, Start, Back, B, X
   if (hit & 8) toggleAscii();
-  if (state !== 'play') { if ($('arch').classList.contains('off')) { if (hit & 2 && state === 'attract') start('roam'); else if (hit & 5) start(mode); } return; }
+  if (state !== 'play') {
+    if (state === 'attract' && !$('title').classList.contains('off')) {
+      if (hit & 2) start('roam'); else if (hit & 32) start('arcade'); else if (hit & 5) start('rush');
+    } else if (state === 'dead') {
+      if (hit & 16) menu(); else if (hit & 5) start(mode);
+    }
+    return;
+  }
   if (shopOpen) { if (hit & 23) closeShop(); return; }
-  if (hit & 4) togglePause();
+  if (paused) { if (hit & 16) menu(); else if (hit & 5) togglePause(); return; }
+  if (hit & 4) return togglePause();
   if (hit & 16) jam();
   if (hit & 2 && mode === 'roam' && !paused) toggleFoot();
 }
@@ -609,7 +730,10 @@ const key = (...codes) => codes.some(c => input.keys.has(c)) ? 1 : 0;
 const who = () => onFoot ? K : S;
 function lockMouse() { try { const p = cv.requestPointerLock && cv.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }   // refused lock: the arrow keys still turn
 function showCard(title, body) { $('cardT').textContent = title; $('cardB').textContent = body; $('card').classList.add('on'); cardT = 11; }
-function archLabel() { $('archBtn').textContent = '[ ARCHIVE ' + archive.size + '/' + CARDS.length + ' ]'; }
+function archLabel() {
+  $('archBtn').textContent = 'Archive ' + archive.size + '/' + CARDS.length;
+  if (best.rush) $('rushDesc').textContent = '90s gate sprint · Best ' + best.rush.toLocaleString('en-US') + ' pts';
+}
 function openArchive() {
   const L = $('archL'); L.textContent = '';
   CARDS.forEach(([t, b], i) => { const e = document.createElement('div'), h = document.createElement('b'), x = document.createElement('span'), has = archive.has(i); e.className = 'e' + (has ? '' : ' no'); h.textContent = (i + 1 + '').padStart(2, '0') + ' // ' + (has ? t : '???'); x.textContent = has ? b : 'Not found yet. Terminals stand at street corners in Free Roam.'; e.append(h, x); L.append(e); });
@@ -617,27 +741,40 @@ function openArchive() {
 }
 function toast(text) { toastEl.textContent = text; toastEl.classList.add('on'); toastT = 2.4; }
 
+function clearInput() {
+  tL = tR = null; input.mouse = false; input.keys.clear();
+  input.px = input.py = input.lx = input.ly = input.edge = 0;
+}
 function start(m) {
   if (DEMO) return;
   audioInit();
+  clearInput();
+  $('pausePanel').classList.add('off'); $('pause').hidden = false;
+  $('card').classList.remove('on'); toastEl.classList.remove('on'); toastEl.style.color = '';
+  hud.classList.remove('foot'); hud.classList.toggle('rush', m === 'rush');
+  document.activeElement?.blur(); prev = 0;
   if (m !== mode) { mode = m; cells.clear(); }
   got.clear(); state = 'play'; paused = false; score = 0; combo = 1; comboT = 0; flash = .5; glitch = 0; shake = 0; boostK = 0;
-  input.px = input.py = 0; input.lx = input.ly = input.edge = 0; lookX = lookY = 0; onFoot = false; heat = 0; D.length = 0; tL = tR = null; job = null; jobN = 0; jobsDone = 0; jobWait = 1.5; hitCD = 0;
+  lookX = lookY = 0; onFoot = false; heat = 0; D.length = 0; job = null; jobN = 0; jobsDone = 0; jobWait = 1.5; hitCD = 0;
   inside = null; loose.clear(); FX.length = 0; spot = 0; jamT = jamCD = trialCD = 0; wxReset(); hud.classList.toggle('jam', UP.jam > 0);
-  if (mode === 'arcade') { P.x = Math.round(P.x / AV) * AV; P.y = 52; P.vx = P.vy = 0; startZ = P.z; grace = 2; }
+  if (mode === 'rush') startRush();
+  else if (mode === 'arcade') { P.x = Math.round(P.x / AV) * AV; P.y = 52; P.vx = P.vy = 0; startZ = P.z; grace = 2; }
   else { Object.assign(S, {x: 0, y: 45, z: 0, yaw: 0, v: 35, vy: 0, tr: 0, roll: 0, hull: maxHull(), landed: false}); camYaw = 0; }
   $('title').classList.add('off'); $('over').classList.add('off'); hud.classList.add('on'); hud.classList.toggle('roam', mode === 'roam');
   warn.textContent = jobEl.textContent = dsEl.textContent = cbEl.textContent = ''; hudTick = 3;
 }
 function menu() {
-  state = 'attract'; inside = null; wxReset(); if (mode !== 'arcade') { mode = 'arcade'; cells.clear(); } P.y = 170; P.vx = P.vy = 0; onFoot = false; glitch = 0;
+  clearInput(); paused = false; drawn = false; $('pausePanel').classList.add('off'); $('pause').hidden = true;
+  state = 'attract'; inside = null; wxReset(); if (mode !== 'arcade') { mode = 'arcade'; cells.clear(); } P.y = 170; P.vx = P.vy = 0; onFoot = false; glitch = flash = shake = boostK = 0;
   document.exitPointerLock && document.exitPointerLock();
   $('over').classList.add('off'); $('title').classList.remove('off'); hud.classList.remove('on'); $('card').classList.remove('on'); archLabel();
+  audioUpdate(); $('goN').focus({preventScroll:true});
 }
 function crash() {
   state = 'dead'; inside = null; flash = 1; glitch = 1; shake = 1; sfxCrash(); onFoot = false; document.exitPointerLock && document.exitPointerLock();
   const s = Math.floor(score), roam = mode === 'roam';
-  if (s > best[mode]) { best[mode] = s; try { localStorage.setItem(roam ? 'nf_best_roam' : 'nf_best', s); } catch (e) {} }
+  saveBest(s);
+  $('pause').hidden = true; $('result').textContent = 'SIGNAL LOST'; $('over').classList.remove('complete');
   if (!roam) P.z -= 4;   // step back so the camera is not inside the wall
   $('fin').textContent = s.toLocaleString('en-US') + (roam ? ' credits · ' + jobsDone + ' jobs' : ' pts · ' + ((P.z - startZ) / 1000).toFixed(2) + ' km');
   $('best').textContent = '// BEST ' + best[mode].toLocaleString('en-US');
@@ -645,6 +782,71 @@ function crash() {
   setTimeout(() => { if (state === 'dead') { $('over').classList.remove('off'); $('again').focus(); } }, 700);
 }
 function damage(n) { spark(S.x, S.y, S.z, 16, 2, 14); S.hull -= n; shake = Math.min(1, .35 + n / 40); glitch = .7; flash = .25; sfxThud(); hitCD = .8; if (S.hull <= 0) { S.hull = 0; crash(); } }
+
+/* ---------- Neon Rush: same course on every run, independent of the title camera ---------- */
+const RUSH_SECONDS = 90, GATE_RADIUS = 6, CORE_RADIUS = 2.25;
+const rush = {left:0, gates:[], index:0, hits:0, perfect:0, chain:0, longest:0};
+const multiplier = () => Math.min(5, 1 + Math.floor(rush.chain / 2));
+function startRush() {
+  Object.assign(P, {x:0, y:52, z:0, vx:0, vy:0});
+  Object.assign(rush, {left:RUSH_SECONDS, index:0, hits:0, perfect:0, chain:0, longest:0});
+  // The gates are 126 m apart. Even at full boost there is over a second to line up.
+  rush.gates = Array.from({length:Math.ceil(RUSH_SECONDS * 120 / 126) + 4}, (_, i) => ({
+    x:8 * Math.sin(i * 1.21),
+    y:52 + 12 * Math.sin(i * .83) * Math.cos(i * .26),
+    z:160 + i * 126
+  }));
+  speed = 62;
+  toast(input.touch ? 'DRAG TO STEER' : 'WASD / MOUSE TO STEER'); toastT = 1.8;
+}
+function finishRush() {
+  state = 'dead'; clearInput(); hud.classList.remove('on'); $('pause').hidden = true;
+  const record = saveBest(score);
+  $('result').textContent = record ? 'NEW RECORD' : 'FINISH';
+  $('fin').textContent = score.toLocaleString('en-US') + ' pts';
+  $('best').textContent = rush.hits + '/' + rush.index + ' gates · ' + rush.perfect + ' perfect · ' + rush.longest + ' in a row · best ' + best.rush.toLocaleString('en-US');
+  $('over').classList.add('complete'); $('over').classList.remove('off'); $('again').focus();
+  sfxBlip(record ? 8 : 3);
+}
+function checkGate(dx, dy) {
+  const radius = Math.hypot(dx, dy);
+  rush.index++;
+  if (radius > GATE_RADIUS) {
+    toastEl.style.color = '#ff86ac'; toast('MISS'); sfxBlip(-12); rush.chain = 0;
+  } else {
+    const perfect = radius <= CORE_RADIUS;
+    rush.hits++; rush.chain++;
+    if (perfect) rush.perfect++;
+    rush.longest = Math.max(rush.longest, rush.chain);
+    const points = (perfect ? 200 : 100) * multiplier();
+    score += points; sfxBlip(multiplier() + (perfect ? 3 : 0));
+    toastEl.style.color = perfect ? 'var(--y)' : 'var(--c)';
+    toast((perfect ? 'PERFECT +' : 'GATE +') + points);
+  }
+  toastT = .65; hudTick = 3;
+}
+function rushStep(dt) {
+  const stepT = Math.min(rush.left, dt);
+  boostK += ((key('Space', 'ShiftLeft', 'ShiftRight') || input.mouse || G.a || G.rt > .5 ? 1 : 0) - boostK) * Math.min(1, stepT * 5);
+  speed = (62 + 20 * (1 - rush.left / RUSH_SECONDS)) * (1 + .4 * boostK);
+  // A pointer sets a target in the lane. The keyboard and stick set velocity directly.
+  const pad = G.lx || G.ly, pointer = input.src === 'pointer' && !pad;
+  const sx = pad ? G.lx : key('KeyD','ArrowRight') - key('KeyA','ArrowLeft');
+  const sy = pad ? -G.ly : key('KeyW','ArrowUp') - key('KeyS','ArrowDown');
+  const vx = pointer ? clamp((input.px * 12 - P.x) * 7, -25, 25) : sx * 25;
+  const vy = pointer ? clamp((52 + input.py * 18 - P.y) * 7, -28, 28) : sy * 28;
+  const v = 1 - Math.exp(-stepT * 14), x = P.x, y = P.y, dz = speed * stepT;
+  P.vx += (vx - P.vx) * v; P.vy += (vy - P.vy) * v;
+  P.x = clamp(x + P.vx * stepT, -12, 12); P.y = clamp(y + P.vy * stepT, 34, 70);
+  const gate = rush.gates[rush.index];
+  if (P.z + dz >= gate.z && dz > 0) {
+    // Sample the position at the plane of the gate, including at a low frame rate.
+    const k = (gate.z - P.z) / dz;
+    checkGate(x + k * (P.x - x) - gate.x, y + k * (P.y - y) - gate.y);
+  }
+  P.z += dz; rush.left -= stepT;
+  if (rush.left <= 1e-8) finishRush();
+}
 
 /* ---------- arcade ---------- */
 function arcadeStep(dt) {
@@ -816,8 +1018,8 @@ function shopDraw() {
   });
 }
 function shopBuy(n) { const it = SHOP[n], c = it[2](); if (!c) return; if (c > UP.cash) return sfxBlip(-8); UP.cash -= c; it[3](); saveUp(); sfxBlip(5); shopDraw(); }
-function openShop() { shopOpen = paused = true; document.exitPointerLock && document.exitPointerLock(); input.keys.clear(); shopDraw(); $('shop').classList.remove('off'); hud.classList.remove('on'); audioUpdate(); }
-function closeShop() { shopOpen = paused = false; $('shop').classList.add('off'); hud.classList.add('on'); hud.classList.toggle('jam', UP.jam > 0); if (!input.touch) lockMouse(); }
+function openShop() { shopOpen = paused = true; $('pause').hidden = true; document.exitPointerLock && document.exitPointerLock(); clearInput(); shopDraw(); $('shop').classList.remove('off'); hud.classList.remove('on'); audioUpdate(); }
+function closeShop() { shopOpen = paused = false; $('pause').hidden = false; $('shop').classList.add('off'); hud.classList.add('on'); hud.classList.toggle('jam', UP.jam > 0); if (!input.touch) lockMouse(); }
 function jam() {
   if (!UP.jam || state !== 'play' || mode !== 'roam' || paused) return;
   if (heat <= 0) return toast('JAMMER: NOTHING TO JAM'); if (jamCD > 0) return toast('JAMMER RECHARGING: ' + Math.ceil(jamCD) + ' s');
@@ -995,11 +1197,12 @@ function jobStep(dt) {
 
 function step(dt) {
   time += dt; flash = Math.max(0, flash - dt * 2.2); shake = Math.max(0, shake - dt * 1.6);
-  glitch = Math.max(state === 'dead' ? .15 : 0, glitch - dt * (state === 'dead' ? .8 : 3));
+  glitch = Math.max(state === 'dead' && mode !== 'rush' ? .15 : 0, glitch - dt * (state === 'dead' ? .8 : 3));
   if (toastT > 0 && (toastT -= dt) <= 0) toastEl.classList.remove('on');
   if (cardT > 0 && (cardT -= dt) <= 0) $('card').classList.remove('on');
   if (state === 'play') {
-    if (mode === 'arcade') arcadeStep(dt);
+    if (mode === 'rush') rushStep(dt);
+    else if (mode === 'arcade') arcadeStep(dt);
     else { hitCD -= dt; if (onFoot) walkStep(dt); else flyStep(dt); if (state === 'play') jobStep(dt); if (state === 'play') pursuitStep(dt); if (state === 'play') { worldStep(dt); guardStep(dt); weatherStep(dt); jamT -= dt; jamCD -= dt; } }
   } else if (state === 'attract') { speed = 34; P.z += speed * dt; P.vx = Math.cos(time * .11) * 6; P.x += P.vx * dt; P.vy = 0; P.y = 170; }
   else if (state === 'demo') {
@@ -1060,13 +1263,65 @@ function drawBar() {
   const fy = Math.atan2(K.x - x + 4.7, K.z - z - 5.6); person(x - 4.7, y + .3, z + 5.6, fy, 0, 4, 1.1); put(x - 4.7, y + 2.1, z + 5.6, .82, .1, .4, 3, 2, fy, 0);                                              // the man in the booth
   if (!got.has(inside.key + .01)) put(x - 4.7, y + 2.95 + Math.sin(time * 2) * .1, z + 5.6, .3, .3, .3, 3, 2, time * 2, .78);
 }
+// An open neon hoop, built with the same instanced geometry as the rest of the city.
+function gateRing(gate, r, color, width, segments, rotation) {
+  const delta = Math.PI * 2 / segments, len = 2 * r * Math.tan(delta / 2);
+  for (let k = 0; k < segments; k++) {
+    const a = k * delta + rotation;
+    put(gate.x + r * Math.cos(a), gate.y + r * Math.sin(a), gate.z, width, len * .94, width, color, 2, 0, a);
+  }
+}
+function drawGates() {
+  for (let n = 0; n < 3; n++) {
+    const g = rush.gates[rush.index + n];
+    gateRing(g, GATE_RADIUS, n ? 7 : 3, n ? .26 : .48, 16, 0);
+    if (n === 0) {
+      gateRing(g, CORE_RADIUS, 2, .19, 8, time * .8);
+      for (let i = 0; i < 4; i++) {
+        const a = i * Math.PI / 2;
+        put(g.x + 7 * Math.cos(a), g.y + 7 * Math.sin(a), g.z, 1, .34, .4, 4, 2, 0, a);
+      }
+    }
+  }
+}
+// A banked courier passing above the skyline, with two pairs of swept wings.
+function drawCourier(cam, right, up, forward, aspect, tan) {
+  if (aspect < 1.1 || innerWidth < 761) return;
+  const z = 19, u = .47 * aspect * z * tan, v = (-.08 + .05 * Math.sin(time * .62)) * z * tan;
+  const center = cam.map((a, k) => a + right[k] * u + up[k] * v + forward[k] * z);
+  const yaw = -.38 + .13 * Math.sin(.5 * time), roll = -.14 + .14 * Math.cos(.55 * time);
+  const cs = Math.cos(yaw), sn = Math.sin(yaw), cr = Math.cos(roll), sr = Math.sin(roll);
+  function part(x, y, z, w, h, d, color, sweep = 0) {
+    const ox = x * cr - y * sr, oy = x * sr + y * cr;
+    put(center[0] + ox * cs + z * sn, center[1] + oy, center[2] - ox * sn + z * cs, w, h, d, color, 2, yaw + sweep, roll);
+  }
+  part(0, 0, .4, 2.4, .94, 6, 0);
+  part(0, .7, .35, 1.55, .52, 2.8, 0);
+  part(0, .72, -1.08, 1.38, .3, .04, 7);
+  part(0, .1, 3.8, 1.8, .54, 1.2, 0);
+  part(0, .1, 4.42, 1.4, .12, .06, 1);
+  for (const sign of [-1, 1]) {
+    const sweep = sign * .52;
+    part(sign * 2.64, .04, -.44, 4.8, .25, 1.5, 0, sweep);
+    part(sign * 2.95, .18, -1.24, 4.44, .08, .11, 1, sweep);
+    part(sign * 1.45, .05, -.4, .9, 1, 5.2, 0);
+    part(sign * 1.45, .05, -3.1, .72, .66, .35, 2);
+    part(sign * 1.45, .05, -3.3, .52, .45, .1, 4);
+    part(sign * 1.45, .05, -4.59, .25, .23, 2.6, 2);
+    part(sign * 1.45, .05, -7, .075, .07, 3 + .8 * Math.sin(time * 6), 2);
+    part(sign * 1.42, .65, -2.32, .15, 1.2, 1.4, 0);
+    part(sign * 1.42, 1.26, -2.32, .15, .06, 1.4, 3);
+    part(sign * 2.23, .08, 1.9, 2.4, .15, .62, 0, sweep);
+  }
+}
 function draw() {
   resize();
   const roam = mode === 'roam' && state !== 'attract';
   let cam, yaw, pitch, roll, fov, fog = .0023;
   if (!roam) {
     const sp = Math.max(speed, 20);
-    cam = [P.x, P.y, P.z]; yaw = P.vx / sp * .45; pitch = state === 'attract' ? -.3 : P.vy / sp * .45; roll = P.vx * .0055; fov = 62 + 12 * boostK;
+    cam = [P.x, P.y, P.z]; yaw = P.vx / sp * .45; pitch = state === 'attract' ? -.2 : P.vy / sp * .45; roll = P.vx * .0055; fov = 62 + 12 * boostK;
+    if (mode === 'rush') { yaw = pitch = 0; roll = P.vx * .002; fov = 68 + 7 * boostK; }
   } else if (onFoot) { cam = [K.x, K.y + 1.7, K.z]; yaw = K.yaw; pitch = K.pitch; roll = 0; fov = 74; fog = .0027; }
   else {
     yaw = camYaw + lookX * 2.2; pitch = -.15 + lookY * .5;
@@ -1093,6 +1348,8 @@ function draw() {
       for (const b of c.boxes) put(b.x, b.y, b.z, b.w, b.h, b.d, b.seed, 0, b.pal, b.den);
       if (s && state !== 'attract' && !got.has(s.key)) put(s.x, s.y, s.z, 4.2, 4.2, 4.2, s.seed, 1, 0, 0);
     }
+    if (state === 'attract') drawCourier(cam, R, U, F, asp, tan);
+    if (mode === 'rush') drawGates();
   } else {
     const RN = inside ? -1 : 30; if (inside) drawBar();   // in a bar the city is not drawn at all
     for (let j = cj - RN; j <= cj + RN; j++) for (let i = ci - RN; i <= ci + RN; i++) {
@@ -1187,6 +1444,18 @@ function draw() {
 }
 function drawHud() {
   scEl.textContent = Math.floor(score).toLocaleString('en-US');
+  if (mode === 'rush') {
+    const t = Math.ceil(rush.left), next = rush.gates[rush.index];
+    $('rushTime').textContent = Math.floor(t/60) + ':' + String(t%60).padStart(2, '0');
+    $('rushBar').style.transform = 'scaleX(' + rush.left / RUSH_SECONDS + ')';
+    $('rushClock').classList.toggle('low', t <= 10);
+    hud.classList.add('aim');
+    cbEl.textContent = rush.chain + ' CHAIN · ×' + multiplier();
+    spEl.textContent = Math.round(speed * 3.6) + ' km/h';
+    alEl.textContent = rush.hits + (rush.hits === 1 ? ' GATE' : ' GATES');
+    jobEl.textContent = rush.index === 0 ? 'HIT THE PINK CORE FOR DOUBLE' : 'GATE ' + (rush.index + 1) + ' · ' + Math.ceil(next.z - P.z) + ' m';
+    return;
+  }
   if (mode === 'arcade') {
     hud.classList.add('aim');
     cbEl.textContent = combo > 1 ? 'x' + combo + ' CHAIN' : '';
@@ -1240,34 +1509,67 @@ function sfxBlip(k) { if (!ac) return; const t = ac.currentTime, o = ac.createOs
 function burst(len, from, gain) { if (!ac) return; const t = ac.currentTime, s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = noise(len); f.type = 'lowpass'; f.frequency.setValueAtTime(from, t); f.frequency.exponentialRampToValueAtTime(60, t + len * .9); g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(.001, t + len); s.connect(f); f.connect(g); g.connect(master); s.start(t); }
 const sfxCrash = () => burst(1.2, 3000, .9), sfxThud = () => burst(.35, 900, .6);
 const muteBtn = $('mute'), viewBtn = $('view');
-function toggleAscii() { if (DEMO) return; ascii = !ascii; viewBtn.textContent = 'view: ' + (ascii ? 'ascii' : '3d'); try { localStorage.setItem('nf_ascii', ascii ? '1' : '0'); } catch (e) {} }
+function toggleAscii() { if (DEMO) return; ascii = !ascii; drawn = false; viewBtn.textContent = 'view: ' + (ascii ? 'ascii' : '3d'); try { localStorage.setItem('nf_ascii', ascii ? '1' : '0'); } catch (e) {} }
 viewBtn.textContent = 'view: ' + (ascii ? 'ascii' : '3d'); viewBtn.onclick = () => { toggleAscii(); viewBtn.blur(); };
-function togglePause() { paused = !paused; warn.textContent = paused ? 'PAUSED' : ''; audioUpdate(); }
+function togglePause() {
+  if (state !== 'play' || shopOpen) return;
+  paused = !paused; audioUpdate(); clearInput(); prev = 0;
+  $('pause').hidden = paused; $('pausePanel').classList.toggle('off', !paused);
+  hud.classList.toggle('on', !paused);
+  if (paused) {
+    if (document.pointerLockElement === cv) document.exitPointerLock();
+    $('pauseInfo').textContent = mode === 'rush' ? 'NEON RUSH · ' + Math.ceil(rush.left) + 's left · ' + score.toLocaleString('en-US') + ' pts' :
+      mode === 'arcade' ? 'ARCADE · WASD / mouse to steer · Space to boost' :
+      onFoot ? 'FREE ROAM · WASD to walk · E to interact' : 'FREE ROAM · W/S throttle · A/D turn · Space/C up and down';
+    $('resume').focus({preventScroll:true});
+  } else {
+    if (mode === 'rush') input.src = 'keys';
+    document.activeElement?.blur();
+    if (onFoot && !input.touch) lockMouse();
+  }
+}
+$('pause').onclick = $('resume').onclick = togglePause;
+$('restart').onclick = () => start(mode); $('quit').onclick = menu;
 function toggleMute() { muted = !muted; muteBtn.textContent = 'sound: ' + (muted ? 'off' : 'on'); if (ac) master.gain.setTargetAtTime(muted ? 0 : .5, ac.currentTime, .05); }
 muteBtn.onclick = () => { toggleMute(); muteBtn.blur(); };
 
 /* ================= input ================= */
 const STEER = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']), HELD = new Set([...STEER, 'Space', 'ShiftLeft', 'ShiftRight', 'KeyC']);
 addEventListener('keydown', e => {
-  if (e.target instanceof HTMLButtonElement && (e.code === 'Space' || e.code === 'Enter')) return;
+  if (e.ctrlKey || e.metaKey || e.altKey || DEMO) return;
+  if ((e.target instanceof HTMLButtonElement || e.target instanceof HTMLAnchorElement) && (e.code === 'Space' || e.code === 'Enter')) return;
   if (e.code === 'KeyV' && !e.repeat) return toggleAscii();
-  if (state !== 'play') { if (!e.repeat && (e.code === 'Space' || e.code === 'Enter') && $('arch').classList.contains('off')) { start(mode); e.preventDefault(); } return; }
+  if (e.code === 'KeyM' && !e.repeat) return toggleMute();
+  if (state !== 'play') {
+    if (e.repeat) return;
+    if (!$('manual').classList.contains('off') || !$('arch').classList.contains('off')) {
+      if (e.code === 'Escape') closeGuide();
+      return;
+    }
+    if (e.code === 'Escape' && state === 'dead') menu();
+    if (e.code === 'Enter' || e.code === 'Space') { start(state === 'dead' ? mode : 'rush'); e.preventDefault(); }
+    return;
+  }
   if (shopOpen) { if (!e.repeat) { const n = '12345'.indexOf(e.key); if (n >= 0) shopBuy(n); else if (e.code === 'KeyE' || e.code === 'Escape') closeShop(); } e.preventDefault(); return; }
-  // Ctrl is not a game key: with W, T or N it closes or opens browser tabs and a page cannot stop that. The shortcuts a page can stop are swallowed.
-  if (e.ctrlKey || e.metaKey) { if (e.code === 'KeyS' || e.code === 'KeyD' || e.code === 'KeyA' || e.code === 'KeyP') e.preventDefault(); return; }
+  if (!e.repeat && (e.code === 'KeyP' || e.code === 'Escape')) return togglePause();
+  if (paused) return;
   if (HELD.has(e.code)) { input.keys.add(e.code); if (STEER.has(e.code)) { input.src = 'keys'; input.touch = false; } e.preventDefault(); }
   else if (e.repeat) return;
-  else if (e.code === 'KeyP') togglePause();
-  else if (e.code === 'KeyM') toggleMute();
   else if (e.code === 'KeyQ') jam();
   else if (e.code === 'KeyE' && mode === 'roam' && !paused) toggleFoot();
 });
 addEventListener('keyup', e => input.keys.delete(e.code));
-addEventListener('blur', () => { input.keys.clear(); input.mouse = false; });
+function pauseOnBlur() {
+  clearInput();
+  if (state === 'play' && !paused) togglePause();
+}
+addEventListener('blur', pauseOnBlur);
+document.addEventListener('visibilitychange', () => { if (document.hidden) pauseOnBlur(); });
+if (matchMedia('(pointer:coarse)').matches) { input.touch = true; document.body.classList.add('touch'); }
 function point(e) { input.src = 'pointer'; input.px = clamp(((e.clientX / innerWidth) * 2 - 1) * 1.5, -1, 1); input.py = clamp(-((e.clientY / innerHeight) * 2 - 1) * 1.5, -1, 1); }
 cv.addEventListener('pointermove', e => {
-  if (state !== 'play') return;
-  if (mode === 'arcade') return point(e);
+  if (state !== 'play' || paused) return;
+  if (mode !== 'roam' && e.pointerType === 'mouse') return point(e);
   if (e.pointerType === 'mouse') return;
   if (tL && e.pointerId === tL.id) { input.src = 'pointer'; input.px = clamp((e.clientX - tL.x) / 56, -1, 1); input.py = clamp(-(e.clientY - tL.y) / 56, -1, 1); }
   else if (tR && e.pointerId === tR.id) {
@@ -1277,23 +1579,25 @@ cv.addEventListener('pointermove', e => {
   }
 });
 cv.addEventListener('pointerdown', e => {
-  if (state !== 'play') return;
+  if (state !== 'play' || paused) return;
   if (e.pointerType !== 'mouse') {
     input.touch = true; document.body.classList.add('touch');
-    if (mode === 'arcade') point(e);
-    else { try { cv.setPointerCapture(e.pointerId); } catch (x) {} const t = {id: e.pointerId, x: e.clientX, y: e.clientY, ox: e.clientX, oy: e.clientY}; if (e.clientX < innerWidth / 2) tL = t; else tR = t; }
+    try { cv.setPointerCapture(e.pointerId); } catch (x) {}
+    const t = {id: e.pointerId, x: e.clientX, y: e.clientY, ox: e.clientX, oy: e.clientY};
+    if (mode === 'rush') { t.x -= P.x / 12 * 56; t.y += (P.y - 52) / 18 * 56; }
+    if (mode !== 'roam' || e.clientX < innerWidth / 2) tL = t; else tR = t;
   }
-  else if (mode === 'arcade') { point(e); input.mouse = true; }
+  else if (mode !== 'roam') { point(e); input.mouse = true; }
   else if (onFoot && document.pointerLockElement !== cv) lockMouse();
 });
 function lift(e) {
   input.mouse = false;
-  if (tL && e.pointerId === tL.id) { tL = null; input.px = input.py = 0; }
+  if (tL && e.pointerId === tL.id) { tL = null; input.px = input.py = 0; if (mode === 'rush') input.src = 'keys'; }
   if (tR && e.pointerId === tR.id) { tR = null; input.lx = input.ly = 0; }
 }
 addEventListener('pointerup', lift); addEventListener('pointercancel', lift);
 // touch buttons hold a key down for as long as the finger stays on them
-for (const b of document.querySelectorAll('#tp [data-k]')) {
+for (const b of document.querySelectorAll('.hud [data-k]')) {
   const k = b.dataset.k, up = () => input.keys.delete(k);
   b.addEventListener('pointerdown', e => { e.preventDefault(); input.keys.add(k); try { b.setPointerCapture(e.pointerId); } catch (x) {} });
   b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('contextmenu', e => e.preventDefault());
@@ -1310,20 +1614,33 @@ document.addEventListener('mousemove', e => {
 });
 document.addEventListener('mouseleave', () => { input.lx = input.ly = input.edge = 0; });
 cv.addEventListener('contextmenu', e => e.preventDefault());
-$('goA').onclick = () => start('arcade'); $('goR').onclick = () => start('roam'); $('again').onclick = () => start(mode); $('menu').onclick = menu;
+$('goN').onclick = () => start('rush'); $('goA').onclick = () => start('arcade'); $('goR').onclick = () => start('roam'); $('again').onclick = () => start(mode); $('menu').onclick = menu;
 $('shopX').onclick = closeShop; $('tJ').addEventListener('pointerdown', e => { e.preventDefault(); jam(); });
-$('archBtn').onclick = openArchive; $('archX').onclick = () => { $('arch').classList.add('off'); $('title').classList.remove('off'); archLabel(); };
+function closeGuide() {
+  const manual = !$('manual').classList.contains('off');
+  $('manual').classList.add('off'); $('arch').classList.add('off'); $('title').classList.remove('off');
+  $(manual ? 'manualBtn' : 'archBtn').focus();
+}
+$('archBtn').onclick = openArchive; $('archX').onclick = $('manualX').onclick = closeGuide;
+$('manualBtn').onclick = () => { $('title').classList.add('off'); $('manual').classList.remove('off'); $('manual').scrollTop = 0; $('manualX').focus({preventScroll:true}); };
 archLabel();
 if (DEMO) { mode = 'roam'; state = 'demo'; onFoot = true; K.z = +QS.get('z') || 0; S.x = 0; S.y = 0; S.z = -1e5; S.landed = true; }
 
 /* ================= loop ================= */
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let prev = 0, slow = 0, drawn = false;
+addEventListener('resize', () => { drawn = false; });
 function loop(now) {
-  const dt = Math.min(.05, (now - (prev || now)) / 1000); prev = now;
+  const elapsed = (now - (prev || now)) / 1000, dt = Math.min(.05, elapsed); prev = now;
   padRead();
   if (!document.hidden && !paused && !(still && state !== 'play' && drawn)) {
-    step(dt); draw(); drawn = true;
+    // Keep Rush on the clock at low frame rates, with short steps for accurate steering.
+    if (mode === 'rush' && state === 'play') {
+      if (elapsed > 1) { togglePause(); requestAnimationFrame(loop); return; }
+      let left = elapsed;
+      while (left > 0 && state === 'play') { const part = Math.min(left, 1/60); step(part); left -= part; }
+    } else step(dt);
+    draw(); drawn = true;
     if (dt > .024) { if (++slow > 90 && scale > .5) { scale = Math.max(.5, scale * .8); slow = 0; } } else slow = Math.max(0, slow - 1);   // drop resolution on slow machines
   }
   requestAnimationFrame(loop);

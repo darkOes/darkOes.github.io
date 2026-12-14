@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#05080c">
+  <meta name="description" content="Explore the 128-character context in GHOST and the procedural streets in Night Flight through two interactive engineering notes by darkOes.">
+  <title>Engineering logs // darkOes.exe</title>
+  <link rel="canonical" href="https://darkoes.github.io/logs/">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2305080c'/%3E%3Cpolyline points='9,8 17,16 9,24' fill='none' stroke='%23FCEE0A' stroke-width='4'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="logs.css">
+  <script defer src="logs.js"></script>
+</head>
+<body>
+  <nav>
+    <div class="wrap">
+      <a class="brand" href="../#projects">&lt; darkOes.exe</a>
+      <a href="#ghost">GHOST</a>
+      <a href="#flight">Night Flight</a>
+      <button id="lang" type="button" lang="pl" aria-label="Zmień język na polski" hidden>PL</button>
+    </div>
+  </nav>
+  <main class="wrap">
+    <header>
+      <h1 data-pl="Dziennik projektów">Engineering logs</h1>
+      <div aria-hidden="true"></div>
+    </header>
+
+    <article id="ghost">
+      <div class="copy">
+        <p class="label">01 &nbsp; / &nbsp; GHOST</p>
+        <h2 data-pl="Co się dzieje przy 129. znaku?">What happens at character 129?</h2>
+        <p data-pl="GHOST przewiduje po jednym znaku. W oknie kontekstu mieści się ich 128. Gdy zabraknie miejsca, model wciąż potrafi dokończyć zdanie. Jaką część początku zdania jeszcze wtedy widzi?">GHOST predicts one character at a time. Its context window has room for 128. When that space runs out, the model can still finish a sentence. How much of the opening can it still see?</p>
+        <p data-pl="Każda z czterech warstw transformera przechowuje klucze i wartości dla dotychczasowych znaków. Dzięki temu zwykle wystarczy obliczyć je dla jednej nowej pozycji.">Each of the four transformer layers stores keys and values for the characters so far. That cache lets the engine compute keys and values for just one new position on a typical step.</p>
+        <p data-pl="Przy znaku 129 silnik odrzuca znaki od 1 do 64. Znaki od 65 do 128 dostają nowe pozycje, więc silnik przelicza dla nich pamięć podręczną. Potem dodaje nowy znak. Ten krok kosztuje 65 przejść przez model. Następny znów tylko jedno.">At character 129 the engine drops characters 1 through 64. It gives characters 65 through 128 new positions, rebuilds their cache and adds the new character. That step takes 65 passes through the model. The next one takes just one.</p>
+      </div>
+      <figure id="memory" hidden>
+        <div class="readout"><label for="step" data-pl="Numer znaku">Character</label><b id="number"></b></div>
+        <div id="cells" aria-hidden="true"></div>
+        <input type="range" min="1" max="256" value="129" id="step" aria-describedby="range">
+        <div class="controls" id="jumps">
+          <button type="button" data-step="128">128</button>
+          <button type="button" data-step="129">129</button>
+          <button type="button" data-step="192">192</button>
+          <button type="button" data-step="193">193</button>
+        </div>
+        <output for="step" id="range"></output>
+        <figcaption data-pl="Przesuń suwak, aby odtworzyć próbkę z GHOST. Każde pole to jedna pozycja w pamięci. Najnowszy znak jest żółty. Kropka · oznacza spację, a ↵ koniec wiersza.">Scrub through a recorded GHOST sample. Each square represents one cache position. The newest character is yellow. A dot · marks a space and ↵ marks a line break.</figcaption>
+      </figure>
+      <div class="end">
+        <p data-pl="Model trenowałem w PyTorch na procesorze laptopa. 5000 kroków na tekstach trzech książek zajęło około 34 minut. Przy eksporcie zapisałem każdą wagę w jednym bajcie i dodałem współczynnik skali dla każdego tensora. Plik wag ma 819 328 bajtów. W przeglądarce JavaScript przelicza wagi z powrotem na liczby zmiennoprzecinkowe.">I trained the model in PyTorch on a laptop CPU. It took about 34 minutes to run 5,000 steps on three books. At export I stored each weight in a single byte with one scale factor per tensor. The weights file is 819,328 bytes. In the browser, JavaScript expands the weights back into floating-point numbers.</p>
+        <div class="actions">
+          <a class="go" href="../ghost/" data-pl="Uruchom GHOST ▸">Run GHOST ▸</a>
+          <a href="https://github.com/darkOes/darkOes.github.io/blob/main/ghost/ghost.js" data-pl="Kod modelu ↗">Inference code ↗</a>
+          <a href="https://github.com/darkOes/darkOes.github.io/tree/main/ghost/train" data-pl="Trening i eksport ↗">Training &amp; export ↗</a>
+        </div>
+      </div>
+    </article>
+
+    <article id="flight">
+      <div class="copy">
+        <p class="label">02 &nbsp; / &nbsp; NIGHT FLIGHT</p>
+        <h2 data-pl="Jak miasto zapamiętuje ulicę?">How does a city remember a street?</h2>
+        <p data-pl="Odleć od wieżowca w Night Flight na tyle daleko, by gra przestała go rysować. Gdy zawrócisz, dach będzie na tej samej wysokości. Do odtworzenia budynku wystarczy adres.">Fly away from a tower in Night Flight until the game stops drawing it. Turn around and its roof will be at the same height when you return. The address holds enough information to rebuild the tower.</p>
+        <p data-pl="W trybie Free Roam dzielę mapę na kwadraty o boku 28 metrów. Co czwarta kolumna to aleja, a co piąty rząd to przecznica. Dla każdej działki funkcja skrótu zamienia parę współrzędnych i numer cechy w powtarzalną liczbę. Cecha 3 wyznacza wysokość budynku.">In Free Roam I divide the map into 28-metre squares. Every fourth column is an avenue and every fifth row a cross street. For each plot, a hash turns its coordinates and a feature number into a repeatable value. Feature 3 controls building height.</p>
+        <p data-pl="Zakres wysokości zależy od dzielnicy. Dwa pola szumu o różnych skalach sprawiają, że sąsiednie działki zwykle trafiają do tej samej dzielnicy. W dokach dachy są na wysokości od 6 do 18 metrów. W Corpo Plaza mogą sięgać 235 metrów.">The district sets the height range. Two fields of noise at different scales put neighbouring plots in the same district more often than chance would. Roofs in the Docks sit between 6 and 18 metres. In Corpo Plaza the upper limit is 235 metres.</p>
+      </div>
+      <figure id="districts" hidden>
+        <div class="readout"><span data-pl="Środek mapy">Map centre</span><b id="coords"></b></div>
+        <canvas id="city" width="1120" height="720" aria-hidden="true"></canvas>
+        <div class="controls" id="places">
+          <button type="button">Corpo Plaza</button>
+          <button type="button">Neon Market</button>
+          <button type="button">Foundry</button>
+          <button type="button">Docks</button>
+        </div>
+        <output id="stats"></output>
+        <figcaption data-pl="Wybierz dzielnicę, a potem wróć do pierwszej. Schemat pokazuje 9 × 9 pól. Wysokości dachów i układ ulic wynikają z reguł gry. Bryły są uproszczone, bez anten i kominów.">Pick a district, then return to the first one. This 9 × 9 sketch uses the game's roof heights and street layout. It simplifies the buildings and leaves out antennas and chimneys.</figcaption>
+      </figure>
+      <div class="end">
+        <p data-pl="Gra przechowuje ostatnio obliczone pola w pamięci, by nie powtarzać pracy przy każdym ruchu kamery. Może wyczyścić tę pamięć, bo z tych samych współrzędnych odtworzy ten sam kształt miasta. Osobno śledzi zmiany wprowadzone przez gracza, na przykład zebrane przedmioty.">The game caches computed squares to avoid repeating the work every time the camera moves. It can clear that cache because the same coordinates reproduce the same skyline. It tracks changes the player makes, like collecting an item, separately.</p>
+        <div class="actions">
+          <a class="go" href="../night-flight/" data-pl="Zagraj ▸">Fly the city ▸</a>
+          <a href="../night-flight/world/" data-pl="Silnik miasta (EN)">Inside the engine</a>
+          <a href="https://github.com/darkOes/darkOes.github.io/blob/main/night-flight/index.html" data-pl="Kod gry ↗">Game code ↗</a>
+        </div>
+      </div>
+    </article>
+  </main>
+  <footer class="wrap"><a href="../#projects" data-pl="← Wróć do projektów">← Back to projects</a></footer>
+</body>
+</html>

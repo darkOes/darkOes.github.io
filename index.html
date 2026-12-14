@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>darkOes.exe // AI · Cyber · Web</title>
-<meta name="description" content="darkOes — AI & ML netrunner. Neural systems, cybersecurity tools and web builds from Night City.">
+<meta name="description" content="Run a language model trained on a laptop, fly through a procedural WebGL city and explore security tools built by darkOes.">
 <meta name="theme-color" content="#05080c">
 <meta property="og:title" content="darkOes.exe // AI · Cyber · Web">
 <meta property="og:description" content="Neural systems, cybersecurity tools and web builds. Jack in.">
@@ -24,73 +24,76 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700;800&display=swap">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2305080c'/%3E%3Cpolyline points='9,8 17,16 9,24' fill='none' stroke='%23FCEE0A' stroke-width='4'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/site.css">
+<link rel="stylesheet" href="css/site.css?v=nc2">
+<link rel="stylesheet" href="css/ghost-demo.css">
+<script>
+  const preference = key => {
+    const value = new URLSearchParams(location.search).get(key);
+    if (value) return value;
+    try { return localStorage.getItem(key); }
+    catch { return null; }
+  };
+  if (preference('dk-lang') === 'pl') document.documentElement.lang = 'pl';
+  if (preference('dk-lite') === '1') document.documentElement.classList.add('lite');
+</script>
 </head>
 <body>
-<script>
-// boot sequence: once per session, never with reduced motion
-try { if (!sessionStorage.getItem('booted') && !matchMedia('(prefers-reduced-motion: reduce)').matches)
-  document.body.insertAdjacentHTML('afterbegin', '<div id="boot" aria-hidden="true"><pre></pre><small>click to skip</small></div>'); } catch (e) {}
-</script>
-<nav>
-  <a class="logo" href="#top">&gt; darkOes.exe</a>
-  <div class="links">
-    <a href="#about" class="opt">about</a>
-    <a href="#projects">projects</a>
-    <a href="terminal/">terminal</a>
-    <a href="#contact" class="opt">whoami</a>
-    <a href="https://github.com/darkOes">github ↗</a>
+<nav aria-label="Main" data-label="Menu główne">
+  <div class="wrap bar">
+    <a class="logo" href="#top"><span aria-hidden="true">&gt;_</span> darkOes.exe</a>
+    <div class="links" id="nav-links">
+      <a href="#projects" data-pl="projekty">projects</a>
+      <a href="#about" data-pl="warsztat">skills</a>
+      <a href="logs/" data-pl="dziennik">logs</a>
+      <a href="terminal/">terminal</a>
+      <a class="contact-link" href="#contact" data-pl="kontakt">contact</a>
+      <a href="https://github.com/darkOes">GitHub ↗</a>
+    </div>
+    <div class="controls">
+      <button type="button" id="lang" data-pl="EN" aria-label="Wersja polska" data-label="English version" hidden>PL</button>
+      <button type="button" id="effects" aria-pressed="false" hidden><span class="meter" aria-hidden="true"><i></i><i></i><i></i></span><span id="fx-name">FX</span></button>
+      <div id="gw">
+        <div id="gwP" role="dialog" data-label="Rozmowa z GHOST" aria-label="Chat with GHOST, a tiny language model">
+          <div class="hd"><span>GHOST // 819K-PARAM GPT</span><button type="button" id="gwX" aria-label="Close" data-label="Zamknij">×</button></div>
+          <div id="gwO" role="log" aria-live="polite" aria-label="Conversation" data-label="Rozmowa"><div class="n" data-pl="Zapytaj o darkOes po polsku lub angielsku. Na inne tematy GHOST pisze krótkie science fiction po angielsku.">Ask about darkOes in English or Polish. For other prompts, GHOST generates a little sci-fi in English.</div></div>
+          <form id="gwF" autocomplete="off">
+            <input id="gwI" type="text" maxlength="240" placeholder="What projects did you build?" aria-label="Message" data-label="Wiadomość" spellcheck="false">
+            <button id="gwG" type="submit" data-pl="WYŚLIJ">SEND</button>
+          </form>
+          <div class="ft"><span data-pl="Model przewiduje kolejne znaki.">Reply-shaped text, not understanding.</span><a href="ghost/" data-pl="zobacz model ▸">see it think ▸</a></div>
+        </div>
+        <button type="button" id="gwB" data-label="Zapytaj GHOST" aria-expanded="false" aria-controls="gwP" aria-label="Wake GHOST, a tiny language model trained from scratch" title="GHOST: a tiny GPT trained from scratch"><svg aria-hidden="true" viewBox="0 0 24 24" width="25" height="25"><path fill="currentColor" fill-rule="evenodd" d="M7 2h10v2h3v3h2v15h-4v-3h-4v3h-4v-3H6v3H2V7h2V4h3zm0 6v5h3V8zm7 0v5h3V8z"/></svg></button>
+      </div>
+      <button type="button" id="menu" aria-controls="nav-links" aria-expanded="false" aria-label="Menu" hidden><span></span></button>
+    </div>
   </div>
 </nav>
-
 <header class="hero" id="top">
-  <div class="city"><canvas id="city"></canvas></div>
+  <div class="city" aria-hidden="true"><canvas id="city"></canvas></div>
   <div class="wrap">
-    <div class="tag">[ NEURAL LINK ESTABLISHED // WELCOME TO NIGHT CITY ]</div>
-    <h1 class="title" data-t="darkOes.exe">darkOes.exe</h1>
-    <div class="role">AI ENGINEER // NETRUNNER</div>
-    <div class="typed" id="typed"></div>
+    <div class="tag"><i></i><span data-pl="SYSTEM ONLINE">SYSTEM ONLINE</span><em>//</em>NIGHT CITY</div>
+    <h1 class="title">darkOes.exe</h1>
+    <div class="role">AI ENGINEER <b>//</b> NETRUNNER</div>
+    <p class="intro" data-pl="Trenuję modele językowe od podstaw, tworzę narzędzia bezpieczeństwa i buduję światy 3D w przeglądarce.">I train language models from scratch, build security tools and create 3D worlds for the web.</p>
     <div class="cta">
-      <a class="btn fill" href="#projects">VIEW PROJECTS</a>
-      <a class="btn" href="terminal/">[ JACK IN ] TERMINAL</a>
+      <button type="button" class="btn fill" id="run-ghost" aria-haspopup="dialog" hidden><span class="play" aria-hidden="true"></span><span data-pl="URUCHOM GHOST">RUN GHOST</span></button>
+      <noscript><a class="btn fill" href="ghost/">GHOST ↗</a></noscript>
+      <a class="btn project-link" href="#projects"><span data-pl="PROJEKTY">PROJECTS</span> ↓</a>
+      <a class="shell-link" href="terminal/"><b>&gt;_</b> Terminal</a>
     </div>
-    <div class="status">status: <b>● SYSTEM ONLINE</b> &nbsp;// location: Earth // Cyberspace &nbsp;// motto: 0+2=1</div>
+    <div class="model-info"><span data-pl="GHOST · 819 328 parametrów · działa lokalnie">GHOST · 819,328 parameters · runs locally</span></div>
   </div>
+  <a id="moon-link" href="moon-ascii/" aria-label="Fly to the moon in ASCII" data-label="Lot na Księżyc w ASCII"></a>
+  <a class="flight-link" href="night-flight/"><span aria-hidden="true" class="locator">⌖</span> NIGHT FLIGHT <span>↗</span></a>
 </header>
 
-<section id="about">
-  <div class="wrap">
-    <h2 class="reveal"><span>//</span> WHAT I BUILD</h2>
-    <p class="lead reveal">Three disciplines, one deck. Different inputs, same intelligence.</p>
-    <div class="pillars">
-      <div class="pill reveal">
-        <span class="ic">AI / ML</span>
-        <h3>Neural systems</h3>
-        <p>Models, LLM pipelines, retrieval and agents — turning raw data into something that thinks back.</p>
-        <div class="chips"><span>Python</span><span>PyTorch</span><span>TensorFlow</span><span>LLMs</span><span>RAG</span><span>Agents</span></div>
-      </div>
-      <div class="pill cy reveal">
-        <span class="ic">CYBER</span>
-        <h3>Security tooling</h3>
-        <p>Thinking like the attacker to build better ICE: password analysis, phishing detection, safe-by-default code.</p>
-        <div class="chips"><span>OWASP</span><span>Threat modeling</span><span>Linux</span><span>Network basics</span><span>Secure coding</span></div>
-      </div>
-      <div class="pill web reveal">
-        <span class="ic">WEB</span>
-        <h3>Interfaces</h3>
-        <p>Fast, dependency-free web apps with a lot of neon. Everything on this site is hand-written HTML, CSS and JS.</p>
-        <div class="chips"><span>HTML</span><span>CSS</span><span>JavaScript</span><span>Canvas</span><span>SVG</span><span>GitHub Pages</span></div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<div class="sep" data-k="wave" aria-hidden="true"><canvas></canvas></div>
-
+<main>
 <section id="projects">
   <div class="wrap">
-    <h2 class="reveal"><span>//</span> PROJECTS</h2>
-    <p class="lead reveal">One live product and a set of small, complete builds — everything runs in your browser. <button id="ask-ghost" type="button" aria-haspopup="dialog" aria-controls="gwP">Ask GHOST about darkOes</button></p>
+    <div class="section-head">
+      <h2><span>//</span> <b data-pl="WYBRANE PROJEKTY">FEATURED PROJECTS</b></h2>
+      <button id="ask-ghost" type="button" aria-haspopup="dialog" aria-controls="gwP" data-pl="Zapytaj GHOST o autora ↗">Ask GHOST about me ↗</button>
+    </div>
 
     <article class="feat reveal" id="teen">
       <span class="ribbon">FEATURED // LIVE PRODUCT</span>
@@ -113,96 +116,146 @@ try { if (!sessionStorage.getItem('booted') && !matchMedia('(prefers-reduced-mot
       </div>
     </article>
 
-    <div class="projects">
-
-      <article class="proj wide reveal">
-        <div class="shot" aria-hidden="true" data-a="ghost"><div class="gh"><div id="ghT"></div><small>// recorded output. the live model runs on its page</small></div></div>
+    <div class="projects highlights">
+      <article class="proj reveal" id="ghost" data-group="ai">
+        <div class="shot" aria-hidden="true" data-a="ghost"><div class="gh"><div id="ghT"></div><small data-pl="// zapis próbki z modelu">// recorded model output</small></div></div>
         <div class="body">
-          <span class="kind" style="color:var(--g)">AI · ML · FROM SCRATCH</span>
+          <span class="kind" style="color:var(--c)">AI / ML &nbsp; · &nbsp; PYTORCH + JS</span>
           <h3>GHOST</h3>
-          <p>A GPT trained from scratch: a character-level transformer with 819k parameters, taught on three public-domain sci-fi books on a laptop CPU. Weights quantised to 8 bits, inference written in plain JavaScript, so it runs entirely in your browser with live attention and next-character probabilities.</p>
-          <div class="acts"><a href="ghost/">wake it ▸</a><a class="ghost" href="https://github.com/darkOes/darkOes.github.io/tree/main/ghost">source + training code</a></div>
+          <p data-pl="Na procesorze laptopa wytrenowałem mały model GPT na trzech książkach science fiction. Zobacz, jak przewiduje następny znak i na które litery zwraca uwagę każda warstwa.">I trained a small GPT on three sci-fi books using a laptop CPU. Watch it predict the next character and see which letters each layer pays attention to.</p>
+          <div class="facts"><span data-pl="819 328 parametrów">819,328 parameters</span><span>4 <i data-pl="warstwy">layers</i></span><span>INT8</span></div>
+          <div class="acts"><a href="ghost/" data-pl="otwórz model ▸">open model ▸</a><a class="ghost" href="logs/#ghost" data-pl="jak to działa">how I built it</a><a class="ghost" href="https://github.com/darkOes/darkOes.github.io/tree/main/ghost" data-pl="kod ↗">source ↗</a></div>
         </div>
       </article>
-
-      <article class="proj wide reveal">
-        <div class="shot" aria-hidden="true" data-a="flight"><div class="nf"><i style="left:2%;width:11%;height:58%;--k:#00F0FF"></i><i style="left:15%;width:9%;height:82%;--k:#FF2A6D"></i><i style="left:26%;width:13%;height:44%;--k:#FCEE0A"></i><i style="left:41%;width:8%;height:70%;--k:#00F0FF"></i><i style="left:51%;width:12%;height:36%;--k:#FF2A6D"></i><i style="left:65%;width:9%;height:62%;--k:#FCEE0A"></i><i style="left:76%;width:10%;height:48%;--k:#00F0FF"></i><i style="left:88%;width:11%;height:74%;--k:#FF2A6D"></i><small>// the city is computed, not stored</small></div></div>
+      <article class="proj reveal" id="flight" data-group="games">
+        <div class="shot" aria-hidden="true" data-a="flight"><div class="nf"><i style="left:2%;width:11%;height:58%;--k:#00F0FF"></i><i style="left:15%;width:9%;height:82%;--k:#FF2A6D"></i><i style="left:26%;width:13%;height:44%;--k:#FCEE0A"></i><i style="left:41%;width:8%;height:70%;--k:#00F0FF"></i><i style="left:51%;width:12%;height:36%;--k:#FF2A6D"></i><i style="left:65%;width:9%;height:62%;--k:#FCEE0A"></i><i style="left:76%;width:10%;height:48%;--k:#00F0FF"></i><i style="left:88%;width:11%;height:74%;--k:#FF2A6D"></i><small>// WEBGL2 &nbsp; + &nbsp; ASCII</small></div></div>
         <div class="body">
-          <span class="kind" style="color:var(--r)">WEBGL · GAME · PROCEDURAL</span>
+          <span class="kind" style="color:var(--r)">WEBGL2 &nbsp; · &nbsp; PROCEDURAL</span>
           <h3>Night Flight</h3>
-          <p>An endless neon city in one HTML file of about 60 kB: WebGL2 shaders written by hand, no libraries, no image or sound files. Race down an avenue in Arcade, or roam freely: deliveries, gate races, air traffic, four districts. Land on a roof, step out, walk, and read the terminals hidden around the city.</p>
-          <div class="acts"><a href="night-flight/">fly ▸</a><a class="ghost" href="night-flight/world/">how it works</a><a class="ghost" href="https://github.com/darkOes/darkOes.github.io/tree/main/night-flight">source</a></div>
+          <p data-pl="Całe miasto powstaje w jednym pliku HTML. Bij rekordy w Neon Rush, omijaj ruch w Arcade albo wysiądź i zwiedzaj pieszo cztery dzielnice w Free Roam.">I built an endless neon city in a single HTML file. Chase a streak in Neon Rush, dodge traffic in Arcade or leave your ship and explore four districts on foot.</p>
+          <div class="facts"><span>3 <i data-pl="tryby">modes</i></span><span>90 s Neon Rush</span><span>GLSL</span></div>
+          <div class="acts"><a href="night-flight/" data-pl="zagraj ▸">play ▸</a><a class="ghost" href="night-flight/world/" data-pl="jak powstaje miasto">explore the city</a><a class="ghost" href="https://github.com/darkOes/darkOes.github.io/tree/main/night-flight" data-pl="kod ↗">source ↗</a></div>
         </div>
       </article>
-
-      <article class="proj wide reveal">
-        <div class="shot" aria-hidden="true" data-a="arena"><div class="pi"><div class="u" id="piU"></div><div class="a" id="piA"></div><div class="s" id="piS"></div></div></div>
-        <div class="body">
-          <span class="kind" style="color:var(--c)">AI · SECURITY · GAME</span>
-          <h3>Prompt Injection Arena</h3>
-          <p>Eight simulated AI guardians, each with a stronger defense: system prompt rules, a keyword firewall, output filters, a hardened model. Talk each one into leaking its key and learn the real attack classes — instruction override, jailbreaks, prompt leaks, filter evasion, indirect injection.</p>
-          <div class="acts"><a href="prompt-injection-arena/">break in ▸</a><a class="ghost" href="https://github.com/darkOes/darkOes.github.io/tree/main/prompt-injection-arena">source</a></div>
-        </div>
-      </article>
-
-      <article class="proj reveal">
-        <div class="shot"><div class="mx" id="mx"></div><div class="mxb" id="mxb">// CLICK A HIGHLIGHTED CODE</div></div>
-        <div class="body">
-          <span class="kind" style="color:var(--y)">WEB · GAME · CYBER</span>
-          <h3>Breach Protocol</h3>
-          <p>A Cyberpunk-style hacking minigame. Code matrix, buffer, daemons and a trace timer. Every puzzle is generated so a full breach is always possible.</p>
-          <div class="acts"><a href="breach-protocol/">play live ▸</a><a class="ghost" href="https://github.com/darkOes/breach-protocol">source</a></div>
-        </div>
-      </article>
-
-      <article class="proj reveal">
-        <div class="shot" data-a="ice"><div class="pw"><div class="in">••••••••••••••••</div><div class="bars"><i></i><i></i><i></i><i></i><i></i></div><b>BLACK ICE</b></div></div>
-        <div class="body">
-          <span class="kind" style="color:var(--r)">CYBER · SECURITY</span>
-          <h3>ICE Password Analyzer</h3>
-          <p>Offline password strength checker: entropy, crack-time estimates for 4 attack scenarios, pattern detection (leetspeak, keyboard walks, years) and a secure generator.</p>
-          <div class="acts"><a href="ice-password-analyzer/">try live ▸</a><a class="ghost" href="https://github.com/darkOes/ice-password-analyzer">source</a></div>
-        </div>
-      </article>
-
-      <article class="proj reveal">
-        <div class="shot" data-a="phish"><div class="ph"><span class="u">http://<em>paypa1-secure</em>.<u>account-verify.xyz</u>/login</span><span class="v">▲ DANGEROUS // 85</span><span style="color:var(--m);font-size:12px">lookalike domain · no https · high-abuse TLD</span></div></div>
-        <div class="body">
-          <span class="kind" style="color:var(--r)">CYBER · SECURITY</span>
-          <h3>Phishing URL Scanner</h3>
-          <p>Static link analysis: lookalike and homoglyph domains, the “@” trick, IP hosts, shorteners, risky TLDs and brand abuse in subdomains — with a URL anatomy view.</p>
-          <div class="acts"><a href="phishing-url-scanner/">scan live ▸</a><a class="ghost" href="https://github.com/darkOes/phishing-url-scanner">source</a></div>
-        </div>
-      </article>
-
-      <article class="proj reveal">
+    </div>
+  </div>
+</section>
+<div class="sep" data-k="wave" aria-hidden="true"><canvas></canvas></div>
+<section id="lab">
+  <div class="wrap">
+    <div class="section-head">
+      <h2><span>//</span> <b data-pl="LABORATORIUM">EXPERIMENTS</b></h2>
+      <div class="filters" role="group" aria-label="Filter projects" data-label="Filtr projektów" hidden>
+        <button data-filter="all" aria-pressed="true" data-pl="Wszystkie">All</button>
+        <button data-filter="ai" aria-pressed="false">AI / ML</button>
+        <button data-filter="security" aria-pressed="false" data-pl="Bezpieczeństwo">Security</button>
+        <button data-filter="games" aria-pressed="false" data-pl="Gry">Games</button>
+      </div>
+    </div>
+    <div class="projects">
+      <article class="proj reveal" id="playground" data-group="ai">
         <div class="shot" data-a="nn"><div class="nn"><canvas id="nn"></canvas></div></div>
         <div class="body">
           <span class="kind" style="color:var(--g)">AI · ML</span>
           <h3>Neural Net Playground</h3>
-          <p>Watch a neural network learn in real time. Backpropagation and Adam written from scratch, live decision boundary, loss curve and weight visualization.</p>
-          <div class="acts"><a href="neural-net-playground/">train live ▸</a><a class="ghost" href="https://github.com/darkOes/neural-net-playground">source</a></div>
+          <p data-pl="Wytrenuj sieć i obserwuj zmiany granicy decyzyjnej. Propagację wsteczną i optymalizator Adam napisałem w JavaScripcie.">Train a neural network and watch the decision boundary change. I implemented backpropagation and the Adam optimizer in JavaScript.</p>
+
+          <div class="acts"><a href="https://darkoes.github.io/neural-net-playground/" data-pl="trenuj sieć ▸">train a net ▸</a><a class="ghost" href="https://github.com/darkOes/neural-net-playground" data-pl="kod ↗">source ↗</a></div>
         </div>
       </article>
+      <article class="proj reveal" id="arena" data-group="ai security">
+        <div class="shot" aria-hidden="true" data-a="arena"><div class="pi"><div class="u" id="piU"></div><div class="a" id="piA"></div><div class="s" id="piS"></div></div></div>
+        <div class="body">
+          <span class="kind" style="color:var(--c)">AI · SECURITY</span>
+          <h3>Prompt Injection Arena</h3>
+          <p data-pl="Osiem symulowanych strażników AI. Porównaj ich reakcje i sprawdź po każdej rundzie, co zadziałało.">An interactive lab with eight simulated AI guards. Compare what each guard catches and read the explanation after each round.</p>
 
+          <div class="acts"><a href="prompt-injection-arena/" data-pl="wejdź na arenę ▸">open arena ▸</a><a class="ghost" href="https://github.com/darkOes/darkOes.github.io/tree/main/prompt-injection-arena" data-pl="kod ↗">source ↗</a></div>
+        </div>
+      </article>
+      <article class="proj reveal" id="ice" data-group="security">
+        <div class="shot" data-a="ice"><div class="pw"><div class="in">••••••••••••••••</div><div class="bars"><i></i><i></i><i></i><i></i><i></i></div><b>BLACK ICE</b></div></div>
+        <div class="body">
+          <span class="kind" style="color:var(--r)">SECURITY · OFFLINE</span>
+          <h3>ICE Password Analyzer</h3>
+          <p data-pl="Narzędzie offline pokazuje, jak popularne wzorce wpływają na siłę hasła. Wypróbuj fikcyjny przykład lub wygeneruj hasło.">An offline tool that shows how common patterns affect password strength. Try a made-up example or generate a new passphrase.</p>
+
+          <div class="acts"><a href="https://darkoes.github.io/ice-password-analyzer/" data-pl="wypróbuj ▸">try demo ▸</a><a class="ghost" href="https://github.com/darkOes/ice-password-analyzer" data-pl="kod ↗">source ↗</a></div>
+        </div>
+      </article>
+      <article class="proj reveal" id="scanner" data-group="security">
+        <div class="shot" data-a="phish"><div class="ph"><span class="u">http://<em>paypa1-secure</em>.<u>account-verify.xyz</u>/login</span><span class="v">▲ DANGEROUS // 85</span><span style="color:var(--m);font-size:12px">lookalike domain · no https · high-abuse TLD</span></div></div>
+        <div class="body">
+          <span class="kind" style="color:var(--r)">SECURITY · WEB</span>
+          <h3>Phishing URL Scanner</h3>
+          <p data-pl="Obejrzyj budowę linku, właściwą domenę, podobne znaki i sygnały ostrzegawcze bez otwierania strony docelowej.">A visual breakdown of a link. Inspect its actual domain, lookalike characters and warning signs without visiting the destination.</p>
+
+          <div class="acts"><a href="https://darkoes.github.io/phishing-url-scanner/" data-pl="otwórz skaner ▸">open scanner ▸</a><a class="ghost" href="https://github.com/darkOes/phishing-url-scanner" data-pl="kod ↗">source ↗</a></div>
+        </div>
+      </article>
+      <article class="proj reveal" id="breach" data-group="games">
+        <div class="shot"><div class="mx" id="mx"></div><div class="mxb" id="mxb">// CLICK A HIGHLIGHTED CODE</div></div>
+        <div class="body">
+          <span class="kind" style="color:var(--y)">WEB · PUZZLE</span>
+          <h3>Breach Protocol</h3>
+          <p data-pl="Gra logiczna na czas. Wybieraj na przemian z wierszy i kolumn, by znaleźć drogę przez planszę. Każdy układ ma rozwiązanie.">A timed logic puzzle. Alternate between rows and columns to find a path through the grid. Every board has a solution.</p>
+
+          <div class="acts"><a href="https://darkoes.github.io/breach-protocol/" data-pl="zagraj ▸">play ▸</a><a class="ghost" href="https://github.com/darkOes/breach-protocol" data-pl="kod ↗">source ↗</a></div>
+        </div>
+      </article>
     </div>
   </div>
 </section>
-
+<section id="about">
+  <div class="wrap">
+    <h2><span>//</span> <b data-pl="WARSZTAT">SKILLS &amp; ARCHITECTURE</b></h2>
+    <div class="pillars">
+      <div class="pill reveal">
+        <span class="ic">AI / ML</span>
+        <h3 data-pl="Od treningu do przeglądarki">Training to inference</h3>
+        <p data-pl="Model GHOST trenuję w PyTorch. Po kwantyzacji wagi zajmują 800 KiB i mieszczą się w zwykłej karcie przeglądarki.">I train GHOST in PyTorch and quantize its weights to 800 KiB so it can run inside a browser tab.</p>
+        <div class="chips"><span>Python</span><span>PyTorch</span><span>INT8</span><span>KV cache</span></div>
+      </div>
+      <div class="pill cy reveal">
+        <span class="ic">SECURITY</span>
+        <h3 data-pl="Analiza zagrożeń">Security tools</h3>
+        <p data-pl="Rozkładam linki na części i pokazuję, które znaki lub fragmenty adresu mogą zmylić odbiorcę.">My scanner breaks URLs down into parts, highlighting characters and domain names that might mislead a reader.</p>
+        <div class="chips"><span>URL</span><span>Unicode</span><span>OWASP</span></div>
+      </div>
+      <div class="pill web reveal">
+        <span class="ic">WEB / 3D</span>
+        <h3 data-pl="Grafika w czasie rzeczywistym">Real-time graphics</h3>
+        <p data-pl="W Night Flight generuję dzielnice ze współrzędnych, renderuję miasto shaderami i syntezuję dźwięk podczas lotu.">In Night Flight I generate districts from coordinates, render them with shaders and synthesize audio as you fly.</p>
+        <div class="chips"><span>WebGL2</span><span>GLSL</span><span>Web Audio</span></div>
+      </div>
+    </div>
+    <div class="monitor" aria-label="System monitor" hidden>
+      <span><i></i> SYSTEM MONITOR</span>
+      <span><b id="proj-count"></b> <span data-pl="projektów">projects</span></span>
+      <span><b id="code-count"></b> <span data-pl="linków do kodu">source links</span></span>
+      <span id="fps"></span>
+    </div>
+    <h2><span>//</span> <b data-pl="DZIENNIK INŻYNIERA">ENGINEERING LOGS</b></h2>
+    <div class="log-list">
+      <a href="logs/#ghost"><small>01 / GHOST</small><span data-pl="Co się dzieje przy 129. znaku?">What happens at character 129?</span><b>↗</b></a>
+      <a href="logs/#flight"><small>02 / NIGHT FLIGHT</small><span data-pl="Jak miasto zapamiętuje ulicę?">How does a city remember a street?</span><b>↗</b></a>
+    </div>
+  </div>
+</section>
 <div class="sep" data-k="data" aria-hidden="true"><canvas></canvas></div>
 
 <section id="jack">
   <div class="wrap">
     <h2 class="reveal"><span>//</span> JACK IN</h2>
-    <p class="lead reveal">Prefer the command line? There is a full interactive terminal with hidden commands.</p>
+    <p class="lead reveal" data-pl="Wolisz wiersz poleceń? Otwórz terminal i poszukaj ukrytych komend.">Prefer the command line? There is a full interactive terminal with hidden commands.</p>
     <div class="term reveal">
       <div class="l"><span class="p"><i>netrunner</i>@night-city:~$</span> whoami</div>
       <div class="l o">darkOes — AI &amp; ML Netrunner // Earth // Cyberspace</div>
       <div class="l"><span class="p"><i>netrunner</i>@night-city:~$</span> help</div>
-      <div class="l o">whoami  skills  projects  rewrite_fate  moon  ...  // some commands are hidden</div>
+      <div class="l o">whoami  skills  projects  rewrite_fate  moon  ...  // <span data-pl="część komend jest ukryta">some commands are hidden</span></div>
       <div class="l"><span class="p"><i>netrunner</i>@night-city:~$</span> <span style="color:var(--y)">█</span></div>
     </div>
-    <div class="cta"><a class="btn fill" href="terminal/">OPEN TERMINAL ▸</a><a class="btn" href="https://github.com/darkOes">GITHUB PROFILE ↗</a></div>
+    <div class="cta"><a class="btn fill" href="terminal/" data-pl="OTWÓRZ TERMINAL ▸">OPEN TERMINAL ▸</a><a class="btn" href="https://github.com/darkOes" data-pl="PROFIL GITHUB ↗">GITHUB PROFILE ↗</a></div>
   </div>
 </section>
 
@@ -211,49 +264,38 @@ try { if (!sessionStorage.getItem('booted') && !matchMedia('(prefers-reduced-mot
 <section id="contact">
   <div class="wrap">
     <h2 class="reveal"><span>//</span> WHOAMI</h2>
-    <p class="lead reveal">One handle, two channels. Pick your protocol.</p>
+    <p class="lead reveal" data-pl="Współpraca, pytania o kod albo pomysł na projekt? Napisz do mnie.">One handle, two channels. Pick your protocol.</p>
     <div class="who reveal">
     <canvas id="face" role="img" aria-label="Portrait drawn with text characters: a woman in profile looking up to the right, and above her a wolf in profile facing the same way, her hair flowing into its fur"></canvas>
     <div class="term">
       <div class="l"><span class="p"><i>netrunner</i>@night-city:~$</span> cat mission.txt</div>
-      <div class="l o">I'm darkOes. I build neural systems and security tools, and I ship them as things you can open in a browser.</div>
-      <div class="l o">Right now: AI that keeps young people safe online — turning data into possibilities, not into traps.</div>
+      <div class="l o" data-pl="Jestem darkOes. Tworzę sieci neuronowe i narzędzia bezpieczeństwa, które uruchomisz w przeglądarce.">I'm darkOes. I build neural systems and security tools, and I ship them as things you can open in a browser.</div>
+      <div class="l o" data-pl="Obecnie pracuję nad wykorzystaniem AI dla bezpieczeństwa młodych ludzi w sieci.">Right now: AI that keeps young people safe online — turning data into possibilities, not into traps.</div>
       <div class="l"><span class="p"><i>netrunner</i>@night-city:~$</span> ping darkOes</div>
-      <div class="l o">channel 1 → <a href="https://www.linkedin.com/in/patryk-mituta-701885220/" target="_blank" rel="noopener">LinkedIn</a> // work, offers, collabs</div>
-      <div class="l o">channel 2 → <a href="https://github.com/darkOes">github.com/darkOes</a> // code, issues, discussions</div>
+      <div class="l o"><span data-pl="kanał 1">channel 1</span> → <a href="https://www.linkedin.com/in/patryk-mituta-701885220/" target="_blank" rel="noopener">LinkedIn</a> // <span data-pl="praca i współpraca">work, offers, collabs</span></div>
+      <div class="l o"><span data-pl="kanał 2">channel 2</span> → <a href="https://github.com/darkOes">github.com/darkOes</a> // <span data-pl="kod, zgłoszenia i dyskusje">code, issues, discussions</span></div>
     </div>
     </div>
     <div class="cta"><a class="btn fill" href="https://www.linkedin.com/in/patryk-mituta-701885220/" target="_blank" rel="noopener">LINKEDIN ↗</a><a class="btn" href="https://github.com/darkOes">GITHUB ↗</a></div>
   </div>
 </section>
 
+</main>
 <footer>
-  <div class="wrap">built by darkOes // hand-written HTML, CSS &amp; JS // hosted on GitHub Pages</div>
+  <div class="wrap" data-pl="autor darkOes // HTML, CSS i JS // GitHub Pages">built by darkOes // hand-written HTML, CSS &amp; JS // hosted on GitHub Pages</div>
 </footer>
-
-<div id="gw">
-  <div id="gwP" role="dialog" aria-label="Chat with GHOST, a tiny language model">
-    <div class="hd"><span>GHOST // 819K-PARAM GPT</span><button type="button" id="gwX" aria-label="Close">×</button></div>
-    <div id="gwO" role="log" aria-live="polite" aria-label="Conversation"><div class="n">Ask about darkOes in English or Polish. For other prompts, GHOST generates a little sci-fi in English.</div></div>
-    <form id="gwF" autocomplete="off">
-      <input id="gwI" type="text" maxlength="240" placeholder="What projects did you build?" aria-label="Message" spellcheck="false">
-      <button id="gwG" type="submit">SEND</button>
-    </form>
-    <div class="ft"><span>Reply-shaped text, not understanding.</span><a href="ghost/">see it think ▸</a></div>
-  </div>
-  <button type="button" id="gwB" aria-expanded="false" aria-controls="gwP" aria-label="Wake GHOST, a tiny language model trained from scratch" title="GHOST: a tiny GPT trained from scratch">👻</button>
-</div>
 
 <script src="guide/model.js"></script>
 <script src="guide/classifier.js"></script>
 <script src="js/ascii.js"></script>
-<script src="js/core.js"></script>
-<script src="js/hero.js"></script>
+<script src="js/core.js?v=nc2"></script>
+<script src="js/hero.js?v=nc2"></script>
 <script src="js/dividers.js"></script>
 <script src="js/card-ascii.js"></script>
 <script src="js/portrait-data.js"></script>
 <script src="js/portrait.js"></script>
 <script src="js/cards.js"></script>
-<script src="js/guide-chat.js"></script>
+<script src="js/guide-chat.js?v=nc2"></script>
+<script src="js/ghost-demo.js"></script>
 </body>
 </html>

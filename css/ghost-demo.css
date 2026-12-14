@@ -1,0 +1,146 @@
+/* The live model is a native modal so focus, Escape and the return to the
+   launch button work even while the model weights are still downloading. */
+html:has(#ghost-demo[open]) { overflow: hidden }
+#ghost-demo {
+  --edge: #273842;
+  --hint: #adc2cc;
+  margin: auto;
+  width: min(700px, 100% - 24px);
+  max-width: none;
+  max-height: calc(100% - 24px);
+  padding: 0;
+  border: 1px solid #33737c;
+  background: #070e14;
+  color: var(--w);
+  font: inherit;
+  box-shadow: 0 0 50px #00f0ff16, 0 24px 80px #000b;
+  overscroll-behavior: contain;
+  scrollbar-color: var(--edge) #070e14;
+}
+#ghost-demo::backdrop { background: #010409d9 }
+#ghost-demo .gd-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-left: clamp(14px, 4vw, 26px);
+  background: linear-gradient(90deg, #0b2a32, #0b161f 76%);
+  border-bottom: 1px solid var(--edge);
+}
+#ghost-demo h2 {
+  font-size: 20px;
+  margin: 0;
+  letter-spacing: 3px;
+  color: var(--c);
+}
+#ghost-demo h2 span { color: var(--y) }
+#ghost-demo button, #ghost-demo input {
+  font: inherit;
+  min-width: 0;
+  border-radius: 0;
+  border: 0;
+}
+#ghost-demo button { cursor: pointer }
+#ghost-demo .gd-close {
+  color: var(--w);
+  background: none;
+  height: 50px;
+  width: 50px;
+  font-size: 24px;
+  border-left: 1px solid var(--edge);
+}
+#ghost-demo .gd-close:hover { background: #1c313d }
+#ghost-demo .gd-body { padding: clamp(14px, 4vw, 26px) }
+#gd-intro { margin: 0 0 22px; color: var(--fg); font-size: 14px }
+#ghost-demo form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+}
+#ghost-demo label, #ghost-demo .gd-status, #ghost-demo h3 {
+  color: var(--hint);
+  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 1.4px;
+  margin: 0;
+}
+#ghost-demo label { grid-column: 1 / -1 }
+#ghost-demo input {
+  padding: 9px 12px;
+  border: 1px solid #526c7c;
+  color: var(--w);
+  background: #03080d;
+  caret-color: var(--c);
+}
+#ghost-demo form button {
+  width: clamp(82px, 25vw, 116px);
+  padding: 10px 0;
+  background: var(--y);
+  color: #080d11;
+  font-size: 13px;
+  font-weight: bold;
+  text-transform: uppercase;
+  letter-spacing: .5px;
+}
+#ghost-demo form button:hover { background: var(--c) }
+#ghost-demo .gd-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 22px;
+  margin: 24px 0;
+}
+#ghost-demo .gd-status { color: var(--c) }
+#ghost-demo .gd-out {
+  font-size: 15px;
+  height: 8em;
+  overflow: auto;
+  margin: 10px 0 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  scrollbar-width: thin;
+}
+#ghost-demo .gd-out b { color: var(--y) }
+#ghost-demo .gd-out[aria-busy]::after {
+  content: '';
+  display: inline-block;
+  height: 1em;
+  width: .5em;
+  background: var(--c);
+  vertical-align: text-bottom;
+}
+#ghost-demo ol { list-style: none; margin: 10px 0 0; padding: 0 }
+#ghost-demo li {
+  display: grid;
+  grid-template-columns: 2ch 1fr 6ch;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  line-height: 24px;
+}
+#ghost-demo li b { color: var(--c); text-align: center }
+#ghost-demo li i {
+  height: 6px;
+  background: linear-gradient(to right, var(--c) var(--chance), #1b2b35 var(--chance));
+}
+#ghost-demo li span { text-align: right }
+#ghost-demo .gd-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  column-gap: 12px;
+  border-top: 1px solid var(--edge);
+  padding-top: 12px;
+}
+#ghost-demo a { font-size: 13px; padding: 8px 0; text-underline-offset: 4px }
+#ghost-demo a:hover { color: var(--y) }
+#ghost-demo :focus-visible { outline: 2px solid var(--c); outline-offset: 2px }
+#ghost-demo .gd-close:focus-visible { outline-offset: -5px }
+@media (max-width: 570px) {
+  #ghost-demo .gd-split { grid-template-columns: minmax(0, 1fr); gap: 16px; margin: 16px 0 }
+  #ghost-demo .gd-split > div:last-child { min-height: 137px }
+  #ghost-demo .gd-out { height: 6.4em; font-size: 14px }
+  #ghost-demo li { line-height: 21px }
+  #gd-intro { margin-bottom: 14px }
+  #ghost-demo .gd-links { padding-top: 6px }
+}
