@@ -69,7 +69,7 @@ body:has(#top.winter) .sg-form::after{
 @keyframes sg-beat{25%{transform:rotate(-6deg) translateY(-2px)}75%{transform:rotate(6deg) translateY(-2px)}}
 @keyframes sg-breathe{0%,100%{transform:scaleY(.7)}50%{transform:scaleY(.84)}}
 @keyframes sg-doze{from{transform:translate(-3px,3px);opacity:0}25%,65%{opacity:1}to{transform:translate(5px,-6px);opacity:0}}
-#sg-menu,#sg-note{
+#sg-menu,#sg-note,#sg-tour{
   position:absolute;padding:10px 12px;border:1px solid var(--sg-line);border-radius:11px;
   background:#07111ef7;color:var(--sg-ink);box-shadow:0 14px 36px #01061388;
 }
@@ -82,10 +82,10 @@ body:has(#top.winter) .sg-form::after{
   pointer-events:auto;width:min(264px,calc(100vw - 16px));max-height:calc(100dvh - 16px);overflow:auto;
   overscroll-behavior:contain;border-top:2px solid var(--sg-mint);animation:sg-appear .13s ease-out;
 }
-#sg-menu .sg-title{display:flex;align-items:center;gap:9px}
-#sg-menu strong{color:var(--sg-mint);letter-spacing:1px}
+#sg-menu .sg-title,#sg-tour .sg-title{display:flex;align-items:center;gap:9px}
+#sg-menu strong,#sg-topic{color:var(--sg-mint);letter-spacing:1px}
 #sg-state{font-size:11px;color:#a6bfe0}
-#sg-menu #sg-close{width:32px;height:32px;margin-left:auto;border-radius:5px;font-size:21px;line-height:1}
+#sg-menu #sg-close,#sg-tour #sg-leave{width:32px;height:32px;margin-left:auto;border-radius:5px;font-size:21px;line-height:1}
 #sg-context{font-size:12px;margin:4px 0 12px;line-height:1.5;color:#d6e5f4}
 #sg-menu .sg-actions{display:grid;grid-template-columns:1fr 1fr;gap:5px}
 #sg-menu .sg-actions button{
@@ -94,12 +94,44 @@ body:has(#top.winter) .sg-form::after{
 }
 #sg-menu .sg-actions i{font-style:normal;color:var(--sg-mint);font-size:11px;text-align:center;min-width:16px}
 #sg-menu .sg-actions button:is([aria-pressed=true],[data-action=hide]){color:#bccde1}
+#sg-menu .sg-actions [data-action=tour]{grid-column:1/-1;color:var(--sg-mint);background:#10302f}
 #sg-menu .sg-actions button:is(:hover,:focus-visible),#sg-menu #sg-close:hover{background:#1b3c4b;color:white}
+/* The guide uses the actual dock and search controls. No overlay intercepts a click. */
+#sg-marker{
+  position:absolute;pointer-events:none;border:2px solid var(--sg-gold);border-radius:8px;
+  background:#ffe98c0b;box-shadow:0 0 0 1px #171709aa,0 0 12px #ffe98c62;
+}
+#sg-tour{
+  pointer-events:auto;width:min(295px,calc(100vw - 16px));max-height:calc(100dvh - 16px);
+  overflow:auto;overscroll-behavior:contain;border-top:2px solid var(--sg-mint);padding:6px 12px 12px;
+  animation:sg-appear .16s ease-out;
+}
+#sg-tour.sg-invite{width:min(239px,calc(100vw - 16px))}
+#sg-progress{color:#aac9d9;font-size:11px;letter-spacing:.04em}
+#sg-hint{margin:2px 0 10px;color:#e3eff7;font-size:12px;line-height:1.55}
+#sg-tour .sg-steps{display:flex;gap:5px;align-items:center}
+#sg-tour .sg-steps button{
+  border-radius:5px;padding:4px 9px;min-height:34px;background:#102234;
+  font-size:12px;color:#d4e4f6;flex-grow:1;
+}
+#sg-tour .sg-steps #sg-prev{background:none;color:#b9ccdd}
+#sg-tour .sg-steps #sg-next{background:var(--sg-mint);color:#08231d;font-weight:bold}
+#sg-tour #sg-leave:hover,#sg-tour .sg-steps :is(#sg-prev,#sg-try):hover{background:#203b4d;color:white}
+#sg-tour .sg-steps #sg-next:hover{background:#bdffe6}
+#sg-tour.sg-small:not([hidden]){width:max-content;padding:2px;display:flex;flex-direction:row-reverse;gap:2px;align-items:center}
+#sg-tour.sg-small :is(#sg-hint,#sg-topic,#sg-progress,#sg-prev){display:none}
+#sg-tour.sg-small #sg-next{min-height:36px;font-weight:bold;white-space:nowrap}
+#sys-ghost:has(#sg-tour:not([hidden])) .sg-feet{animation-play-state:paused}
 @keyframes sg-appear{from{transform:translateY(3px);opacity:0}to{opacity:1}}
 @media(max-width:680px),(pointer:coarse){
   #sys-ghost #sg-agent{width:44px;height:44px}
   #sg-agent .sg-form{font-size:9px}
-  #sg-menu .sg-actions button{min-height:42px}
+  #sg-menu .sg-actions button,#sg-tour .sg-steps button{min-height:42px}
+}
+@media(max-height:460px){
+  #sg-tour{padding:3px 9px 7px}
+  #sg-hint{margin:0 0 6px}
+  #sg-tour .sg-steps button{min-height:32px}
 }
 html.lite #sys-ghost *{animation:none!important}
 @media(prefers-reduced-motion:reduce){#sys-ghost *{animation:none!important}}

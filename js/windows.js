@@ -95,6 +95,7 @@
     if(!origin.width||!origin.height)return;
     const W=origin.width,H=origin.height,rooms=view.windows();
     const desktop=document.body.classList.contains('os-live') && !view.expanded;
+    const handheld=desktop && W<760,touchPins=[];
     const old=document.activeElement?.dataset.skyId;
     layer.replaceChildren();catalogue.hidden=!view.expanded;
     const blocks=[];
@@ -109,7 +110,8 @@
       const sign=el.matches('#sky-ads b')?metric('--ad-height'):0;
       blocks.push([r.left-left,r.top-top,r.right-left,r.bottom-top+sign]);
     }
-    const free=({x,y},r)=>x>r+6&&x<W-r-6&&y>r+4&&y<H-r-4&&!blocks.some(([a,b,c,d])=>x+r>a&&y+r>b&&x-r<c&&y-r<d);
+    const free=({x,y},r,self)=>x>r+6&&x<W-r-6&&y>r+4&&y<H-r-4&&
+      !blocks.some(box=>box!==self && x+r>box[0]&&y+r>box[1]&&x-r<box[2]&&y-r<box[3]);
     function pin(key,p,label,kind,fn,size=36){
       const b=action('',fn);b.dataset.skyId=key;
       b.className='lit-pin '+kind;b.setAttribute('aria-label',label);b.setAttribute('aria-haspopup','dialog');
@@ -117,7 +119,9 @@
       b.classList.toggle('pin-right',p.x>W*.55);b.classList.toggle('pin-low',p.y<65);
       Object.assign(b.style,{left:p.x+'px',top:p.y+'px',width:size+'px',height:size+'px'});
       layer.append(b);
-      blocks.push([p.x-size/2,p.y-size/2,p.x+size/2,p.y+size/2]);
+      const box=[p.x-size/2,p.y-size/2,p.x+size/2,p.y+size/2];
+      blocks.push(box);
+      if(handheld)touchPins.push({b,p,box});
       return b;
     }
     const star=view.beacon();
@@ -127,7 +131,7 @@
       if(!p||!free(p,12))continue;
       const s=stories.find(item=>item[0]===id);
       const b=pin('room'+id,p,id===8?home:t('Window ','Okno ')+id+' · '+name(s),
-        id===8?'lit-home':'lit-room',id===8?apartment:()=>readStory(s),free(p,20)?40:free(p,15)?30:24);
+        id===8?'lit-home':'lit-room',id===8?apartment:()=>readStory(s),handheld?24:free(p,20)?40:free(p,15)?30:24);
       b.dataset.room=id;b.style.setProperty('--pw',Math.round(p.width+4)+'px');
       b.style.setProperty('--ph',Math.round(p.height+4)+'px');
     }
@@ -137,7 +141,7 @@
       if(!window.DKAdvent)return;
       const ideal=view.point(nx,ny);
       let best,score=Infinity,size=36;
-      for(const radius of desktop?[18,15]:[18]){
+      for(const radius of handheld?[18,15,12]:desktop?[18,15]:[18]){
         for(let x=.06;x<.99;x+=.025)for(let y=.43;y<.98;y+=.03){
           const p=view.point(x,y);
           if(!free(p,radius))continue;
@@ -151,6 +155,13 @@
       b.dataset.gift=index;b.style.color=giftNames[index];
       b.insertAdjacentHTML('afterbegin','<svg aria-hidden="true" viewBox="0 0 18 18"><path fill="currentColor" d="M1 6h16v4H1zM2 11h14v6H2zM4 2h3v2H4zM7 4h4v2H7zM11 2h3v2h-3z"/><path stroke="#27162c" stroke-width="2" d="M9 6v11"/></svg>');
     });
+    // Reserve all phone targets first. Grow neighbours evenly into the free
+    // space so one large button can't make an adjacent story disappear.
+    for(let r=13;handheld && r<=22;r++)for(const {p,box} of touchPins){
+      if(box[2]-box[0]>=2*r || !free(p,r+.5,box))continue;
+      box[0]=p.x-r;box[1]=p.y-r;box[2]=p.x+r;box[3]=p.y+r;
+    }
+    for(const {b,box} of touchPins)b.style.width=b.style.height=Math.round(box[2]-box[0])+'px';
     update();
     if(old)[...layer.children].find(b=>b.dataset.skyId===old)?.focus({preventScroll:true});
   }

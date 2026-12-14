@@ -42,7 +42,9 @@
     newyear:[t('Midnight Circuit','O północy'),'M12 2v5m0 10v5M2 12h5m10 0h5M5 5l4 4m6 6 4 4M5 19l4-4m6-6 4-4','#fdadd0'],
     ghost:['GHOST','M4 21V10a8 8 0 0 1 16 0v11l-4-3-4 3-4-3zM9 9v3m6-3v3','#f1e0ff'],
     chat:[t('Chat with GHOST','Czat z GHOST'),'M3 4h18v13H9l-6 4zM7 9h10M7 13h6','#81ffd5'],
-    contact:[t('Contact','Kontakt'),'M12 12a4 4 0 1 1 .01 0M5 21v-2a7 5 0 0 1 14 0v2','#7bf9ef'],
+    whoami:['WHOAMI','M12 12a4 4 0 1 1 .01 0M5 21v-2a7 5 0 0 1 14 0v2M3 7V3h3m12 0h3v4','#ffadd6'],
+    contact:[t('Contact','Kontakt'),'M2 12 22 3l-7 18-4-7zM11 14 22 3','#7bf9ef'],
+    arcade:['Arcade','M8 6h8c3 0 4 2 5 6l1 5c0 3-3 4-5 1l-2-2H9l-2 2c-2 3-5 2-5-1l1-5c1-4 2-6 5-6ZM6 11h4m-2-2v4m7-1h.1m2-2h.1','#88caff'],
     classic:[t('Classic portfolio','Klasyczne portfolio'),'M2 4h20v16H2ZM2 9h20M8 9v11','#acc5fc'],
     panorama:[t('Expand skyline','Powiększ panoramę'),'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6','#83e6f4'],
     lock:[t('Lock screen','Ekran blokady'),'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3M12 14v3','#ffcc7b'],
@@ -56,9 +58,9 @@
     moon:['Moon ASCII','M18 18A9 9 0 1 1 7 4q-3 14 11 14Z','#ffe7ad'],
     arena:['Prompt Injection Arena','M3 5h18v14H3zM7 9l3 3-3 3m6 0h4','#ff829b']
   };
-  const spaces=['city','files','lab','flight','ghost'];
-  const sizes={files:[600,497],terminal:[642,465],fm:[478,510],mail:[550,442],settings:[440,575],
-    contact:[940,627],about:[884,590],lab:[1030,700],flight:[1160,810],ghost:[920,675],playground:[960,690],
+  const spaces=['city','files','lab','arcade','flight','ghost'];
+  const sizes={files:[970,680],arcade:[878,650],terminal:[642,465],fm:[478,510],mail:[550,442],settings:[440,575],
+    whoami:[940,679],contact:[458,356],about:[884,590],lab:[1030,700],flight:[1160,810],ghost:[920,675],playground:[960,690],
     moon:[930,655],logs:[880,640],arena:[890,645]};
   const routes={terminal:'terminal/',lab:'engineering/',flight:'night-flight/',ghost:'ghost/',playground:'playground/',
     moon:'moon-ascii/',logs:'logs/',arena:'prompt-injection-arena/'};
@@ -99,7 +101,7 @@
     return b;
   }
   const brand=button('','os-brand',()=>toggleMenu(brand));
-  brand.append(el('b','','>_'),el('span','','darkOes OS'),el('span','os-caret','▾'));
+  brand.append(el('b','','>_'),el('span','','darkOes OS'),el('span','os-menu-name',apps.menu[0]),el('span','os-caret','▾'));
   brand.setAttribute('aria-label','darkOes OS · '+apps.menu[0]);
   const menu=el('div','os-drawer');menu.hidden=true;menu.id='os-apps';
   const launchGrid=el('div','os-grid');
@@ -108,32 +110,55 @@
     menu.hidden=!opening;
     for(const trigger of [brand,icons.get('menu')])trigger.setAttribute('aria-expanded',String(opening));
     relayFlight();
-    if(opening){prevMenu=source;launchGrid.querySelector('button').focus({preventScroll:true});}
+    if(opening){prevMenu=source;menu.scrollTop=0;launchGrid.querySelector('button').focus({preventScroll:true});}
   }
   function syncMenu(){
     for(const b of menu.querySelectorAll('button[data-app]'))b.classList.toggle('running',windows.has(b.dataset.app));
   }
   const group=el('div','os-recent');
-  for(const key of ['files','lab','flight','ghost','terminal','fm','mail','settings','home','journal','chat','panorama','advent','0203','newyear','silent','about','logs','playground','security','moon','contact','lock','classic']){
-    launchGrid.append(tile(key,'os-app'));
+  for(const [label,keys] of [
+    ['Portfolio',['whoami','files','about','logs','contact','classic']],
+    ['Arcade',['arcade','flight','0203','silent','newyear','moon']],
+    [t('Lab & tools','Lab i narzędzia'),['lab','playground','security','arena','terminal']],
+    ['GHOST',['ghost','chat','home','journal','mail']],
+    [t('City & system','Miasto i system'),['panorama','fm','advent','settings','lock']]
+  ]){
+    const category=el('div','os-category');
+    category.append(el('h3','',label));
+    for(const key of keys)category.append(tile(key,'os-app'));
+    launchGrid.append(category);
   }
   const menuTop=el('div','os-drawer-head');
   const dismiss=button('×','',()=>{toggleMenu();prevMenu?.focus();});
   dismiss.setAttribute('aria-label',t('Close menu','Zamknij menu'));
   menuTop.append(el('strong','',t('Applications','Aplikacje')),tile('search','os-tool',true),dismiss);
   menu.append(menuTop,group,launchGrid);
-  for(const key of spaces)nav.append(tile(key,'os-tab',true,false));
+  nav.setAttribute('role','group');
+  nav.setAttribute('aria-label',t('Workspaces','Pulpity'));
+  for(const key of spaces){
+    const tab=tile(key,'os-tab',false,false);
+    tab.setAttribute('aria-label',t('Workspace','Pulpit')+' · '+apps[key][0]);
+    nav.append(tab);
+  }
+  const currentSpace=el('span','os-current');currentSpace.setAttribute('aria-hidden','true');
+  nav.append(currentSpace);
   const contact=tile('contact','os-contact',true,false);
   contact.append(' ↗');
   const find=tile('search','os-tool',false);
   find.append(el('kbd','',/Mac|iPhone|iPad/.test(navigator.platform)?'⌘ K':'Ctrl K'));
   const language=button(DK.pl?'EN':'PL','os-language',()=>$('lang').click());
   language.setAttribute('aria-label',DK.pl?'English version':'Wersja polska');
-  tray.append(find,contact,language,tile('settings','os-tool',false),tile('lock','os-tool',false),time);
+  const mailIcon=tile('mail','os-tool',false);
+  icons.set('mail',mailIcon);
+  tray.append(find,contact,mailIcon,language,tile('settings','os-tool',false),tile('lock','os-tool',false),time);
   bar.append(brand,nav,tray);
-  const dockKeys=['city','files','lab','flight','ghost','terminal','mail','fm','menu'];
+  const dockKeys=['city','whoami','files','lab','arcade','ghost','terminal','fm','menu'];
   for(const key of dockKeys){
     const b=tile(key,'os-shortcut');icons.set(key,b);dock.append(b);
+    if(key==='menu'){
+      b.querySelector('span').textContent=t('Apps','Menu');
+      b.setAttribute('aria-label',t('Apps','Menu aplikacji'));
+    }
   }
   for(const b of [brand,icons.get('menu')]){
     b.setAttribute('aria-controls',menu.id);b.setAttribute('aria-expanded','false');
@@ -299,6 +324,7 @@
   function sync(){
     screen.classList.toggle('os-busy',!!active);
     screen.dataset.space=space;
+    currentSpace.textContent=apps[space][0];
     welcome.inert=!!active||expanded();
     for(const [key,w] of windows){
       w.box.hidden=w.min||w.space!==space||(compact()&&active!==w);
@@ -368,7 +394,7 @@
         }
         if(to.pathname==='/'){
           e.preventDefault();
-          launch(to.searchParams.get('boot')||({'#projects':'files','#contact':'contact','#lab':'security','#playground-ai':'lab'}[to.hash]||'city'));
+          launch(to.searchParams.get('boot')||({'#projects':'files','#contact':'whoami','#lab':'security','#playground-ai':'lab'}[to.hash]||'city'));
           return;
         }
         const target=Object.keys(routes).find(key=>'/'+routes[key]===to.pathname);
@@ -391,7 +417,7 @@
     const [w,h]=sizes[key],n=showing().length;
     const box=el('div','os-win'),head=el('div','os-head'),body=el('div','os-body');
     const win={key,w,h,body,box,space,path,max:key==='flight',
-      x:(work.clientWidth-w)*(spaces.includes(key)&&key!=='files'?.5:.23)+n*32,
+      x:(work.clientWidth-w)*(spaces.includes(key)||key==='whoami'||key==='contact'?.5:.23)+n*32,
       y:(work.clientHeight-h)*.41+n*22};
     windows.set(key,win);
     box.tabIndex=-1;box.dataset.window=key;
@@ -443,14 +469,15 @@
     head.onpointerup=()=>{if(drag?.snap){win.snap=drag.snap;place(win);}};
     head.onlostpointercapture=()=>{drag=null;delete work.dataset.snap;document.dispatchEvent(new Event('dk-window-move'));};
     focusWin(win);
-    if(key==='files')win.filter=files(body);
+    if(key==='files'||key==='arcade')win.filter=window.DKGallery(body,key,launch);
     if(key==='settings')window.DKControls?.mount(body);
     if(key==='fm')window.DKRadio?.mount(body);
     if(key==='mail')inbox(body);
-    if(key==='about'||key==='contact'){
+    if(key==='contact')showContact(body);
+    if(key==='about'||key==='whoami'){
       // Reuse the live sections, including the original WHOAMI canvas. No clone or duplicate IDs.
       win.marker=document.createComment('portfolio '+key);
-      win.section=$(key);win.section.replaceWith(win.marker);body.append(win.section);
+      win.section=$(key==='whoami'?'contact':key);win.section.replaceWith(win.marker);body.append(win.section);
     }
     if(path)attachFrame(win,path);
     if(spaces.includes(key))window.DKGhost?.record('os.'+key,
@@ -502,7 +529,7 @@
     if(win){
       win.space=space;focusWin(win);
     }else win=spawn(key,path);
-    if(security){win.filter('Web');win.security=true;}
+    if(security){win.filter('security');win.security=true;}
     else if(key==='files'&&win.security){win.filter('');win.security=false;}
   }
   window.addEventListener('message',e=>{
@@ -521,56 +548,22 @@
   new MutationObserver(relayFlight).observe(document.body,{subtree:true,attributes:true,attributeFilter:['open']});
   new MutationObserver(()=>{if(os.open)syncSky();relayFlight();})
     .observe(screen,{attributes:true,attributeFilter:['class']});
-  // Catalogue entries are explicit links, never derived from a repository or a user path.
-  function files(root){
-    const projects=[
-      ['lab','AI Engineering Lab','AI','engineering/','GHOST · 819K'],
-      ['flight','Night Flight','City','night-flight/','WebGL'],
-      ['newyear',t('Midnight Circuit','O północy'),'City','night-flight/?story=newyear','31.12'],
-      ['0203','PROJECT 02:03','City','night-flight/?story=0203','0+2=1'],
-      ['silent','Silent Night','City','night-flight/?story=silent','24.12'],
-      ['ghost','GHOST','AI','ghost/','GPT'],
-      ['moon','Moon ASCII','City','moon-ascii/','ASCII'],
-      ['playground','AI Playground','AI','playground/','5 demos'],
-      ['arena','Prompt Injection Arena','Web','prompt-injection-arena/','Arena'],
-      ['security','ICE Password Analyzer','Web','https://darkoes.github.io/ice-password-analyzer/','Web'],
-      ['security','Phishing URL Scanner','Web','https://darkoes.github.io/phishing-url-scanner/','Web'],
-      ['lab','Neural Net Playground','AI','https://darkoes.github.io/neural-net-playground/','AI'],
-      ['city','Breach Protocol','Web','https://darkoes.github.io/breach-protocol/','Puzzle'],
-      ['logs','Engineering logs','Web','logs/','Notes']
-    ];
-    const tools=el('div','os-tools'),search=el('input'),filters=el('div','os-filters'),list=el('div','os-list');
-    const count=el('span','os-count');count.setAttribute('role','status');
-    tools.append(el('strong','',t('/public','/public')),search,count);
-    search.type='search';search.placeholder=t('Find a project','Znajdź projekt');search.setAttribute('aria-label',search.placeholder);
-    root.append(tools,filters,list);
-    let category='';
-    function render(){
-      const term=search.value.trim().toLowerCase();
-      list.replaceChildren();
-      for(const [key,name,cat,href,kind] of projects){
-        if(category&&category!==cat||!(name+' '+kind+' '+cat).toLowerCase().includes(term))continue;
-        const row=el('a','os-row');
-        row.href=href;
-        if(!href.startsWith('https:'))row.onclick=e=>{
-          if(e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
-          e.preventDefault();launch(key);
-        };
-        else {row.target='_blank';row.rel='noopener';}
-        row.append(glyph(key),el('b','',name),el('small','',kind),el('span','','↗'));list.append(row);
-      }
-      count.textContent=list.childElementCount+' / '+projects.length;
-      if(!list.childElementCount)list.append(el('p','os-empty',t('No matching projects.','Brak pasujących projektów.')));
+  function showContact(root){
+    const panel=el('div','os-reach');
+    panel.append(el('strong','','darkOes.exe'),el('p','',t('Where would you like to connect?','Gdzie chcesz się odezwać?')));
+    const channels=$('contact').querySelectorAll('.cta a');
+    for(const source of channels){
+      const professional=source.href.includes('linkedin.com');
+      const link=el('a','os-channel');
+      link.href=source.href;link.target='_blank';link.rel='noopener';
+      link.append(glyph(professional?'contact':'about'),el('b','',professional?'LinkedIn':'GitHub'),
+        el('span','',professional?t('Work and collaborations','Praca i współpraca'):t('Code and discussions','Kod i dyskusje')),el('i','','↗'));
+      panel.append(link);
     }
-    for(const cat of ['','AI','City','Web']){
-      const item=button(cat==='City'?t('City','Miasto'):cat||t('All','Wszystkie'),'',()=>{
-        category=cat;for(const b of filters.children)b.setAttribute('aria-pressed',String(b===item));
-        render();
-      });
-      item.setAttribute('aria-pressed',String(!cat));item.dataset.cat=cat;filters.append(item);
-    }
-    search.oninput=render;render();
-    return cat=>{search.value='';[...filters.children].find(b=>b.dataset.cat===cat)?.click();};
+    const profile=button('','os-profile',()=>launch('whoami'));
+    profile.append(glyph('whoami'),el('b','','WHOAMI'));
+    profile.append(el('span','',t('About me','O mnie')+' →'));
+    panel.append(profile);root.append(panel);
   }
   const opened=read('read',[]), seen=new Set(Array.isArray(opened)?opened:[]);
   function messages(){
@@ -586,6 +579,7 @@
     const n=messages().filter(m=>!seen.has(m.id)).length;
     icons.get('mail').dataset.count=n?String(n):'';
     icons.get('mail').title=apps.mail[0]+(n?' · '+n+' '+t('unread','nieprzeczytane'):'');
+    icons.get('mail').setAttribute('aria-label',icons.get('mail').title);
   }
   function inbox(root){
     const list=el('div','os-letters');

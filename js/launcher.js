@@ -12,6 +12,8 @@
   };
   const catalog=[
     ['files','app','Projects','Projekty','folder browser pliki katalog repos projekty'],
+    ['whoami','profile','WHOAMI · About me','WHOAMI · O mnie','darkoes author profile autor portret girl wolf dziewczyna wilk ascii'],
+    ['arcade','app','Arcade · Games and missions','Arcade · Gry i misje','games gry misje missions play zagraj puzzle'],
     ['terminal','app','Terminal','Terminal','shell console konsola polecenia komendy neural link'],
     ['ghost','project','GHOST','GHOST','model gpt neural tower run uruchom jezykowy llm 819k'],
     ['fm','app','Skyline FM','Skyline FM','radio player odtwarzacz music muzyka'],
@@ -25,7 +27,7 @@
     ['chat','app','Chat with GHOST','Czat z GHOST','ask rozmowa pytanie guide pomoc zapytaj asystent'],
     ['home','app','GHOST’s flat','Dom GHOST','ghost home apartment room mieszkanie pokoj'],
     ['journal','app','Journal','Dziennik','diary notatki wspomnienia ghost'],
-    ['about','profile','About me','O mnie','autor author darkoes skills umiejetnosci whoami'],
+    ['about','profile','Skills','Warsztat','skills stack technologie architecture umiejetnosci'],
     ['contact','profile','Contact','Kontakt','email linkedin github napisz'],
     ['logs','profile','Build logs','Notatki techniczne','devlog tech logi artykuly jak to dziala'],
     ['panorama','system','Full-screen skyline','Panorama miasta','city fullscreen pelny ekran ascii'],

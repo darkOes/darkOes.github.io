@@ -190,3 +190,28 @@ body.os-live:not(.city-open) #sky-map .sky-active b{background:#10273d;box-shado
 body.os-live:not(.city-open) #sky-map a:is(:hover,:focus-visible) b{color:#031324;background:#fff2a1;border-color:#fff;text-shadow:none}
 body.os-live:not(.city-open) .sky-tight #sky-map .sky-target b{min-height:24px;padding:4px 5px;letter-spacing:.04em}
 body.os-live:not(.city-open) .sky-tight #sky-map [data-sky-app="flight"] b{white-space:normal;width:4.15em;padding:3px 1px;letter-spacing:0}
+
+/* In the phone desktop the whole sign is the link. Leave the walls below it
+   available to the residents, even when the skyline is very short. */
+.city.sky-handheld :is(#sky-map a,#sky-ads [data-sign],#tree-link,.lit-pin){touch-action:manipulation}
+.city.sky-handheld #sky-map a{transform:translate(calc(-50% + var(--pan)),calc(-50% + var(--tilt)));padding:0}
+body.os-live:not(.city-open) .city.sky-handheld #sky-map a b{
+  position:static;transform:none;width:100%;height:100%;min-height:0;padding:0 1px;
+  letter-spacing:0;line-height:1.04;white-space:normal
+}
+.city.sky-handheld #sky-map .sky-word{font-size:var(--tower-size)}
+.city.sky-handheld #sky-map svg{width:19px;height:19px}
+.city.sky-handheld #sky-ads [data-sign]{
+  transform:translate(calc(-50% + var(--pan)),calc(var(--tilt) - var(--ad-top)));
+  height:calc(2 * var(--ad-top) + var(--ad-height));align-content:start;
+  font-size:clamp(12px,3.2vw,15px);line-height:1.12
+}
+.city.sky-handheld #sky-ads b{height:calc(2 * var(--ad-top));padding:0;display:grid;place-items:center;letter-spacing:.015em}
+.city.sky-handheld #sky-ads [data-sign]::after{content:none}
+.city.sky-handheld .lit-gift svg{width:20px;height:20px}
+.city.sky-handheld .lit-room::before{box-shadow:0 0 0 1px #ffcf8055,0 0 8px #fbb65955}
+.city.sky-handheld .lit-beacon::before{width:11px;height:14px}
+.city.sky-handheld .lit-pin:active{filter:brightness(1.35)}
+@media(hover:none){
+  .city.sky-handheld :is(#sky-map a,#sky-ads [data-sign],#tree-link,.lit-pin):hover:not(:focus-visible) span{display:none}
+}

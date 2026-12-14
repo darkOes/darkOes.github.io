@@ -10,7 +10,8 @@
   let W, H, D, dx, dy, horizon, unit, left, mx, my, radius;
   const city=canvas.parentElement;
   let target=0, targetY=0, pan=0, pitch=0, tilt=0, pointer=null, last=-Infinity;
-  let expanded=false, opener, adWidth, adHeight, glyph;
+  let expanded=false, opener, adWidth, adHeight, adTop, glyph;
+  const adCenters=[];
   const xAt = t => Math.round(left + unit * t);
   const yAt = t => Math.round(horizon * t);
   function layer() {
@@ -44,6 +45,7 @@
     files:{tone:'#ffb45f',offset:-.72,stars:[[-1,-.55],[-.3,-.55],[0,-.28],[1,-.28],[.82,.64],[-.94,.64],[-1,-.55]]},
     lab:{tone:'#86ffb7',offset:.47,stars:[[-.33,-.94],[.33,-.94],[.33,-.35],[.88,.8],[-.88,.8],[-.33,-.35],[-.33,-.94]]},
     flight:{tone:'#88b6ff',offset:-.38,stars:[[0,-1],[.9,.78],[0,.36],[-.9,.78],[0,-1]]},
+    arcade:{tone:'#ff709c',offset:.18,stars:[[-1,.66],[-.78,-.46],[-.52,-.72],[.52,-.72],[.78,-.46],[1,.66],[.6,.64],[.32,.24],[-.32,.24],[-.6,.64],[-1,.66]]},
     ghost:{tone:'#cc92ff',offset:.91,stars:[[-.78,.76],[-.78,-.29],[-.48,-.77],[0,-.92],[.48,-.77],[.78,-.29],[.78,.76],[.38,.47],[0,.76],[-.38,.47],[-.78,.76]]}
   };
   let live=false, space='city', drift=0, trip=null;
@@ -87,6 +89,7 @@
     }
     if(key==='ghost')letters(ctx,'o o',0,-dy*.66,'#fff2ff',amount);
     if(key==='lab')letters(ctx,'~',0,0,'#e1fff1',amount);
+    if(key==='arcade')letters(ctx,'+ o',0,-dy*.68,'#fff6b8',amount);
     ctx.restore();
   }
   // Coordinates use the same normalized frame as data-site. Hotspots inherit
@@ -517,17 +520,24 @@
     if(!near)return;
     if(depth===2 && [46,7,8,12,19,11,66].includes(seed)){
       const span=Math.min(5,colCount-3);
-      const desk=inDesktop(), short=desk && horizon<205;
-      const high=seed===66 || (seed===12 && desk && horizon<310 && (W>=640 || short && unit<450));
+      const desk=inDesktop(), short=desk && horizon<205, phone=desk && W<760;
+      const high=seed===66 || (seed===12 && desk && horizon<310 && (W>=640 || short));
       const row=high?2:seed===8?2+Math.ceil(40/dy):3+seed%3;
       // Leave space for both the window hotspot and the sign below it, even in landscape.
       const limit=seed===7?yAt(.57):seed===19?yAt(.53):horizon;
-      const margin=desk && seed===8?22:37;
+      const margin=desk && seed===8?(phone?18:22):37;
       const roofRows=desk && horizon<218 && (seed===7 || seed===19)?1:2;
       const lower=desk?Math.max(yAt(.779),yAt(.53)+adHeight+29):yAt(.766);
-      const roomY=seed===11?lower-.91*dy:Math.max(y+roofRows*dy,Math.min(y+row*dy,limit-margin-.91*dy));
-      const right=(seed%2===0 && (seed!==12 || short)) || (desk && seed===19 && unit<450);
-      homes.push({x,y,seed,width:colCount*dx,roomX:right?edge-(span+1)*dx:x+dx,roomY,span});
+      let roomY=seed===11?lower-.91*dy:Math.max(y+roofRows*dy,Math.min(y+row*dy,limit-margin-.91*dy));
+      // Allow for the signs and, in landscape, the controls at the bottom corners.
+      if(phone && seed===7)roomY=Math.max(roomY,yAt(.22)+phoneIcon()/2+14-.91*dy);
+      if(phone && seed===46 && H<185)roomY=Math.min(roomY,H-53-.91*dy);
+      if(phone && seed===19 && horizon>=254 && W<360)roomY=Math.max(roomY,yAt(.295)+30-.91*dy);
+      const right=seed===12?short && W>=450:seed===46?!phone:
+        seed%2===0 || (desk && seed===19 && unit<450);
+      let roomX=right?edge-(span+1)*dx:x+dx;
+      if(phone && seed===12)roomX=Math.min(roomX,Math.floor(xAt(.87)-adWidth/2-13-span*dx/2));
+      homes.push({x,y,seed,width:colCount*dx,roomX,roomY,span});
     }
     const stripe=seed%2===0?x+dx:edge-dx*2;
     const high=Math.min(rows-4,Math.max(3,Math.round(rows*.4)));
@@ -575,11 +585,15 @@
     // Two floors on the same facade. Keep the lamp clear of the moon and the apartment below.
     const short=inDesktop() && horizon<205;
     const moonEdge=short && xAt(.705)-mx-radius>=22?0:my+radius+(short?19:26);
-    const litFloor=Math.ceil(Math.max(moonEdge,yAt(short?.56:.54))/dy)*dy;
+    const adjacent=short && W<760 && homes.find(h=>h.seed===12);
+    const clearance=adjacent?adjacent.roomY+dy+30:0;
+    const litFloor=Math.ceil(Math.max(clearance,moonEdge,yAt(short?.56:.54))/dy)*dy;
     block(.705,(litFloor-3*dy)/horizon,.077,rose,8);
     block(.865,.165,.058,rose,18);
     block(.87,.244,.092,rose,19,'NEURAL');
-    block(.929,.388,.096,cyan,11);
+    // Keep the left window of this tower beside the panorama button on short screens.
+    const corner=inDesktop() && W<760 && H<185?Math.min(.929,1+.096/2-72/unit):.929;
+    block(corner,.388,.096,cyan,11);
     block(1.05,.51,.12,gold,5);
     // The upper line is occasionally occluded by a roof on the quay.
     const viaduct=yAt(.818);
@@ -603,6 +617,11 @@
       letters(quay,'=',x,horizon-dy,hs(x,1)>.55?gold:cyan,.76);
     }
   }
+  const phoneIcon=()=>horizon<210?30:34;
+  function treeTarget(){
+    const w=Math.round(Math.round(Math.min(horizon*.4,unit*.29))*.66);
+    return inDesktop() && unit<450?Math.max(34,w*.61):Math.max(37,w*.67);
+  }
   function resize(){
     // Five cached depth layers share a pixel budget on high-density monitors.
     const area=Math.max(1,canvas.clientWidth*canvas.clientHeight);
@@ -615,7 +634,9 @@
     dx=W<640 || inDesktop() && H<285?4:W<1100?5:6;dy=2*dx;
     const cw=Math.round(dx*D),ch=cw*2;
     DK.grid={cw,ch,font:'bold '+Math.round(ch*.88)+'px '+Ascii.FAM};
+    const phone=inDesktop() && W<760;
     horizon=Math.ceil(H*(expanded && H<450?.76:inDesktop() && H<243?.87:.825));
+    if(phone)horizon=Math.max(horizon,Math.min(161,H-8));
     unit=expanded?Math.min(W,Math.max(W*.74,H*2.35)):W<760?Math.min(W,720):Math.min(W*.582,H*1.8);
     if(inDesktop() && W>=760){
       unit=W-Math.min(W*.49,Math.max(630,(W-1800)*.5+690));
@@ -623,17 +644,28 @@
     }
     left=expanded?(W-unit)*.5:W-unit; mx=xAt(.547);my=yAt(.324);
     city.classList.toggle('sky-tight',inDesktop() && unit<715);
-    city.style.setProperty('--tower-size',Math.max(10,Math.min(14,unit*.014))+'px');
+    city.classList.toggle('sky-handheld',phone);
+    const type=W<352?11:W<410?12:13;
+    city.style.setProperty('--tower-size',(phone?type:Math.max(10,Math.min(14,unit*.014)))+'px');
     radius=Math.min(.147*unit,horizon*.199);
     ctx.font='bold '+(dy*.94)+'px '+Ascii.FAM;
     glyph=ctx.measureText('M').width;
-    adWidth=Math.round(Math.max(46,Math.min(unit*.14,130)));
+    adWidth=Math.round(Math.max(phone?52:46,Math.min(unit*(phone?.15:.14),130)));
     adHeight=Math.min(adWidth*.62,horizon*.108);
+    adTop=phone?(horizon<212?12:14):Math.min(14,Math.max(9,adWidth*.15));
     city.style.setProperty('--ad-width',adWidth+'px');
     city.style.setProperty('--ad-height',adHeight+'px');
+    city.style.setProperty('--ad-top',adTop+'px');
     Object.assign(countdown.style,{left:mx+'px',top:Math.max(expanded && W<520?64:7,my-radius-32)+'px'});
     Object.assign(moon.style,{width:2*radius+'px',height:2*radius+'px',left:mx-radius+'px',top:canvas.offsetTop+my-radius+'px'});
     map.hidden=byId('sky-settings').hidden=false;
+    // On phones size the signs and their links together. Leave a narrow gutter
+    // on either side of Night Flight, between the hologram and the winter tree.
+    const plate=horizon<190?26:horizon<230?30:34, flightH=Math.max(34,plate+2);
+    const widths={flight:4*type+2,ghost:type===11?42:type===12?46:54,lab:4*type+12};
+    const flightX=Math.min(xAt(.444),Math.floor(xAt(.576)-treeTarget()/2-widths.flight/2-2));
+    const signX=Math.min(xAt(.306),Math.floor(flightX-(widths.flight+adWidth)/2-2));
+    const labY=Math.max(plate/2+4,Math.min(yAt(.15),yAt(.295)-plate-3));
     for(const a of map.children){
       const [x,y]=a.dataset.site.split(',').map(Number);
       const app=inDesktop()?a.dataset.skyApp:null;
@@ -643,11 +675,25 @@
       let tx=xAt(x);
       if(app==='flight')tx=xAt(unit<450?.447:.444);
       if(app==='ghost' && unit<450)tx=Math.round(Math.max(xAt(.754),mx+radius+23));
-      Object.assign(a.style,{left:tx+'px',top:yAt(at)+'px',height:Math.max(42,yAt(.78-at))+'px'});
+      let ty=yAt(at),height=Math.max(42,yAt(.78-at)),width='';
+      if(phone){
+        const icon=phoneIcon();
+        width=(widths[app]||icon)+'px';
+        height=app==='flight'?flightH:widths[app]?plate:icon;
+        if(app==='terminal')ty=Math.min(ty,yAt(.57)-adTop-icon/2-2);
+        if(app==='lab')ty=labY;
+        if(app==='ghost'){
+          tx=Math.max(xAt(.754),Math.ceil(mx+radius+widths.ghost/2+2));
+          ty=Math.max(ty,labY+plate+3);
+        }
+        if(app==='flight'){tx=flightX;ty=Math.max(ty,Math.ceil(my+radius+flightH/2+2));}
+      }
+      Object.assign(a.style,{left:tx+'px',top:ty+'px',width,height:height+'px'});
     }
-    for(const a of signs.children){
+    for(const [i,a] of Array.from(signs.children).entries()){
       const [x,y]=a.dataset.sign.split(',').map(Number);
-      Object.assign(a.style,{left:xAt(x)+'px',top:yAt(y)+'px'});
+      adCenters[i]=phone && !i?signX:xAt(x);
+      Object.assign(a.style,{left:adCenters[i]+'px',top:yAt(y)+'px'});
     }
     signs.hidden=false;
     layers.length=lights.length=stars.length=homes.length=0;
@@ -808,7 +854,7 @@
     const w=adWidth,h=adHeight;
     for(let i=0;i<2;i++){
       const col=i?rose:cyan, art=i?flightAd:ghostAd;
-      const x=xAt(i?.87:.306)+shift,y=yAt(i?.53:.57)+tilt+Math.min(14,Math.max(9,w*.15));
+      const x=adCenters[i]+shift,y=yAt(i?.53:.57)+tilt+adTop;
       ctx.save();ctx.translate(x,y);
       glow(ctx,0,h*.45,w*.72,col+'48');
       // Transparent wedge, edge rails, base projector and a scan line.
@@ -861,8 +907,8 @@
   function buildPine(){
     trunk=xAt(.576);treeH=Math.round(Math.min(horizon*.4,unit*.29));
     treeW=Math.round(treeH*.66);topOfTree=horizon-treeH-dy*1.35;
-    const treeTarget=inDesktop() && unit<450?Math.max(34,treeW*.61):Math.max(37,treeW*.67);
-    Object.assign(treeLink.style,{left:trunk+'px',top:topOfTree-4+'px',width:treeTarget+'px',height:treeH+'px'});
+    const top=inDesktop() && W<760?Math.max(my+radius+2,topOfTree-4):topOfTree-4;
+    Object.assign(treeLink.style,{left:trunk+'px',top:top+'px',width:treeTarget()+'px',height:treeH+'px'});
     tree.width=treeW*D;tree.height=treeH*D;
     const g=tree.getContext('2d');
     g.setTransform(D,0,0,D,treeW*.5*D,0);

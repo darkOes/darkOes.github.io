@@ -280,7 +280,7 @@
     const bottom = scrollY + innerHeight >= document.documentElement.scrollHeight - 2;
     let index = 0;
     if(document.body?.classList?.contains('os-live')){
-      const area={files:'projects',lab:'playground-ai',flight:'projects',ghost:'top',contact:'contact',terminal:'jack',about:'about'};
+      const area={files:'projects',arcade:'projects',lab:'playground-ai',flight:'projects',ghost:'top',contact:'contact',whoami:'contact',terminal:'jack',about:'about'};
       const key=area[window.DKOS?.active]||area[window.DKOS?.space]||'top';
       index=Number.isInteger(stop)&&stop>=0&&stop<sections.length?stop:Math.max(0,sections.findIndex(s=>s.id===key));
     }else for (let i = 1; i < sections.length; i++) {
