@@ -33,6 +33,58 @@
   // Local time drives the skyline. Weather is procedural, never geolocated.
   const byId=id=>document.getElementById(id);
   const map=byId('sky-map'), clock=byId('sky-hour'), wx=byId('sky-wx');
+  // The game owns progress. The skyline only mirrors its latest checkpoint.
+  const mission=byId('silent-link'), signs=byId('sky-ads');
+  const station=byId('ad-ghost').querySelector('b'), poster=byId('ad-silent').querySelector('b');
+  let stage, lastAd=-1, tuned=-Infinity;
+  function updatePosters(frame){
+    if(frame===lastAd)return;
+    lastAd=frame;
+    station.textContent=frame%2?'24.12':'GHOST';
+    poster.textContent=['SILENT','NIGHT',stage===6?'AURORA':DK.pl?'GRAJ ↗':'PLAY ↗'][frame%3];
+  }
+  function syncStory(){
+    stage=0;
+    try {
+      const saved=JSON.parse(localStorage.getItem('nf_silent_v1'))?.stage;
+      if(Number.isInteger(saved) && saved>=1 && saved<=6)stage=saved;
+    } catch {}
+    mission.dataset.stage=String(stage);
+    mission.classList.toggle('complete',stage===6);
+    mission.querySelector('b').textContent=stage===6?'Aurora ✓':stage?
+      (DK.pl?'Wznów':'Resume')+' '+stage+'/5 ↗':(DK.pl?'Graj ↗':'Play ↗');
+    lastAd=-1;updatePosters(0);
+  }
+  syncStory();
+  addEventListener('storage',e=>{if(!e.key || e.key==='nf_silent_v1')syncStory();});
+  addEventListener('pageshow',syncStory);
+  // The occasional call from the dark star can also be replayed on demand.
+  function tune(){if(!RM)tuned=performance.now()/1000;}
+  for(const a of [byId('ad-ghost'),byId('silent-radio')]){
+    a.addEventListener('focus',tune);
+    a.addEventListener('click',tune);
+  }
+  function transmission(t){
+    if(RM)return;
+    updatePosters(Math.floor(t/5));
+    const elapsed=Math.min((t+65)%83,t>=tuned?t-tuned:Infinity);
+    const receiving=elapsed<3.8;
+    if(receiving!==hero.classList.contains('receiving'))hero.classList.toggle('receiving',receiving);
+    if(!receiving)return;
+    // Narrow bands of displaced type on the disk, never a full-screen flash.
+    const pulse=Math.sin(Math.PI*elapsed/3.8);
+    ctx.save();
+    ctx.textAlign='center';
+    const cx=mx+shift*.08, note=stage===6?'AURORA':'TUNE 24.12';
+    for(let i=-2;i<=2;i++){
+      const offset=dx*1.6*Math.sin(elapsed*3+i*5), y=my+(i-.5)*dy;
+      const glyphs=i===0?note:i%2?' ~~ // ### // ~~ ':'**--__::--__**';
+      ctx.globalAlpha=pulse*(i?.46:.93);
+      ctx.fillStyle='#061024';ctx.fillRect(cx+offset-dx*8,y,dx*16,dy);
+      letters(ctx,glyphs,cx+offset,y,i?(i<0?cyan:rose):'#ffffcb',pulse);
+    }
+    ctx.restore();
+  }
   const times=DK.pl?['AUTO','NOC','ŚWIT','DZIEŃ','ZMIERZCH']:['AUTO','NIGHT','DAWN','DAY','DUSK'];
   const skies=[null,['#050914','#07172a','#11314b','#394568','#793e69'],
     ['#101734','#514675','#c17793','#ffb67a','#fde09a'],
@@ -236,6 +288,11 @@
       const [x,y]=a.dataset.site.split(',').map(Number);
       Object.assign(a.style,{left:xAt(x)+'px',top:yAt(y)+'px',height:Math.max(42,yAt(.78-y))+'px'});
     }
+    for(const a of signs.children){
+      const [x,y]=a.dataset.sign.split(',').map(Number);
+      Object.assign(a.style,{left:xAt(x)+'px',top:yAt(y)+'px'});
+    }
+    signs.hidden=false;
     layers.length=lights.length=stars.length=0;
     skyLayer(layer());
     skyline();
@@ -429,6 +486,7 @@
     }
     if(winter)festive(t);
     atmosphere(t,ms);
+    transmission(t);
   }
   // Draw the same skyline full-window for the approach, with nearer buildings
   // moving out of the way faster. The game takes over with a real WebGL camera.

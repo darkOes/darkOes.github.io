@@ -83,3 +83,46 @@
 #tree-link span{display:none;position:absolute;bottom:100%;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:12px;background:#06111df5;padding:6px 10px;color:#ffef95;border-left:2px solid #ffef95}
 #tree-link:is(:hover,:focus-visible) span{display:block}
 #tree-link:is(:hover,:focus-visible){box-shadow:0 0 42px #fff3ac36}
+
+/* Silent Night is always reachable, even with no JS, no snow or no saved game. */
+.silent-line{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:19px}
+#silent-link,#silent-radio{display:inline-flex;align-items:center;gap:9px;min-height:40px;font-size:12px;white-space:nowrap}
+#silent-link{padding:5px 12px;color:#edebff;letter-spacing:.045em;font-weight:700;text-decoration:none;
+  background:linear-gradient(100deg,#262245,#0e1228);border:1px solid #6c64a2;border-left:3px solid #bea5ff}
+#silent-link span{font-size:19px;color:#fff4af;line-height:1;text-shadow:0 0 10px #ffe356}
+#silent-link b{color:#c7c0ff;letter-spacing:0;font-weight:400}
+#silent-link:is(:hover,:focus-visible){border-color:#e3ddff;background:#262345}
+#silent-link.complete{border-color:#71fcd3;background:linear-gradient(110deg,#174040,#1f2141)}
+#silent-link.complete b{color:#7dffdb}
+#silent-radio{padding:2px 6px;border:0;background:transparent;color:#9ad5e2}
+#silent-radio i{width:3px;height:14px;background:currentColor;box-shadow:-5px 0 0 -1px,5px 0 0 -1px;transform:scaleX(1.25)}
+#silent-radio:is(:hover,:focus-visible),.receiving #silent-radio{color:#fcee0a}
+#sky-ads{position:absolute;inset:0;pointer-events:none;z-index:3}
+#sky-ads [data-sign]{display:grid;place-items:center;position:absolute;transform:translate(calc(-50% + var(--pan)),-50%);
+  min-height:36px;width:clamp(48px,5vw,82px);padding:0;pointer-events:auto;font:bold clamp(10px,1vw,14px)/1.35 'JetBrains Mono',monospace;
+  background:none;color:#94fbff;border:0;text-decoration:none}
+#sky-ads #ad-silent{color:#ff98b7}
+#sky-ads b{display:block;width:100%;text-align:center;letter-spacing:.04em;padding:3px 0;
+  background:#060b1e;border:1px solid currentColor;box-shadow:0 0 0 2px #030816,0 0 11px #43bcff63;text-shadow:0 0 6px currentColor}
+#sky-ads #ad-silent b{box-shadow:0 0 0 2px #0e0511,0 0 10px #ff286e8a}
+#sky-ads span{display:none;position:absolute;bottom:100%;font-size:12px;font-weight:400;
+  background:#020b1a;border-left:2px solid currentColor;white-space:nowrap;padding:6px 9px}
+#ad-silent span{right:0}
+#sky-ads :is(:hover,:focus-visible) span{display:block}
+#sky-ads :is(:hover,:focus-visible) b{background:#ffed65;color:#090a18;border-color:#fff8bb}
+@media(max-width:415px){
+  .silent-line{margin-top:13px;gap:8px}
+  #silent-link,#silent-radio{font-size:11px;gap:7px}
+  #silent-link{padding-inline:7px}
+  #silent-radio{padding-inline:5px 0}
+}
+@media(max-width:355px){
+  #silent-link,#silent-radio{font-size:10px;letter-spacing:0}
+  #ad-ghost span{left:-6px}
+}
+
+/* The original signature links to the same hidden terminal command. */
+#signature{color:var(--y);font-weight:bold;font-size:14px;letter-spacing:.085em;text-underline-offset:5px;text-decoration:underline dotted #918f32;text-shadow:0 0 11px #fcee0a55}
+#signature:is(:hover,:focus-visible){color:#fff;text-decoration-color:var(--c);text-shadow:2px 0 #f42a73,-2px 0 #008aa1}
+@media(max-width:405px){.hero .tag{font-size:10px;letter-spacing:.06em;gap:7px}#signature{font-size:12px}}
+@media(max-width:334px){.hero .tag{gap:5px;letter-spacing:.015em}}

@@ -40,6 +40,9 @@
   .w{color:#e6edf3} .b{font-weight:700}
   .glow{text-shadow:0 0 8px currentColor}
   a{color:var(--c);text-underline-offset:.2em}
+  .line a.trip{display:inline-flex;align-items:center;min-height:44px;max-width:100%}
+  .episode-log summary{width:fit-content;padding:9px 0;color:var(--y);cursor:pointer}
+  .episode-log summary:is(:hover,:focus-visible){color:#fff;text-decoration:underline}
   :is(a,button):focus-visible{outline:2px solid var(--y);outline-offset:2px}
   .shortcuts{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 18px}
   .shortcuts button{font:inherit;font-size:14px;color:var(--c);background:#091319;border:1px solid #335463;padding:7px 12px;cursor:pointer}
@@ -81,6 +84,8 @@
   html.lite *{animation:none!important;transition:none!important}
   html.lite .crt,html.lite .vignette{display:none}
   @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+  .line.motto-print{font:700 clamp(12px,2.2vw,21px)/1.08 Consolas,"Courier New",monospace;white-space:pre;margin:12px 0;color:var(--y);text-shadow:-1px 0 #37bdc0,0 0 12px #fefc6588}
+  @media(max-width:380px){.line.motto-print{font-size:11px}}
 </style>
 </head>
 <body>
@@ -93,6 +98,11 @@
 
 <script src="../guide/model.js"></script>
 <script src="../guide/classifier.js"></script>
+<template id="motto"><div class="line motto-print" role="img" aria-label="0+2=1">╭──╮        ───╮          ╷
+│  │   ╷       │   ───   ╱│
+│  │  ─┼─   ╭──╯          │
+│  │   ╵    │      ───    │
+╰──╯        ╰───         ─┴─</div></template>
 <script>
 (() => {
   const term = document.getElementById('term');
@@ -228,7 +238,7 @@
   }
 
   term.addEventListener('click', e => {
-    if (e.target.closest('a,button,input') || window.getSelection().toString()) return;
+    if (e.target.closest('a,button,input,summary') || window.getSelection().toString()) return;
     const i = document.getElementById('cmd'); if (i) i.focus();
   });
 
@@ -371,7 +381,25 @@
   }
 
   // ---------- commands ----------
+  // An optional radio trail from the two signs on the portfolio skyline.
+  const mottoEntry = location.hash === '#motto';
+  const radioEntry = location.hash === '#24.12';
+  let radioPL = false;
+  try { radioPL = localStorage.getItem('dk-lang') === 'pl'; } catch {}
+  const radioText = (en, pl) => radioPL ? pl : en;
+  function radioStage() {
+    try {
+      const saved = JSON.parse(localStorage.getItem('nf_silent_v1'))?.stage;
+      if (Number.isInteger(saved) && saved >= 1 && saved <= 6) return saved;
+    } catch {}
+    return 0;
+  }
+  function silentLink(stage) {
+    const action = stage === 6 ? 'Aurora ✓' : stage ? radioText('Resume', 'Wznów') + ' ' + stage + '/5' : radioText('Play', 'Graj');
+    return '<a class="trip" href="../night-flight/?story=silent">✦ Silent Night · ' + action + ' ↗</a>';
+  }
   const HIDDEN = ['0+2=1', 'sudo', 'david', 'lucy', 'rebecca', 'smasher', 'rm', 'sudo kill adam_smasher', 'jack', 'neofetch', 'matrix', 'decode'];
+  HIDDEN.push('tune', 'silent', 'aurora');
   const CMDS = {
     help: async () => out([
       '<span class="y b">AVAILABLE COMMANDS</span>',
@@ -564,10 +592,50 @@
       location.href = '/';
     },
     // ---- hidden ----
+    tune: async arg => {
+      if (arg !== '24.12') return out(['<span class="m">~...~~...~</span>  <span class="c">tune 24.12</span>']);
+      const stage = radioStage();
+      await out([
+        '<span class="c glow">((( 24.12 )))</span>  <span class="y b">GHOST</span>  //  WINTER SQUARE',
+        stage === 6 ? radioText('I can see the star again. One last word for you.', 'Znowu widzę gwiazdę. Mam dla ciebie ostatnie słowo.') :
+          radioText('The tree has lost its star. Hear the gaps in the melody?', 'Na choince zgasła gwiazda. Słyszysz przerwy w melodii?'),
+        '<span class="m">>_</span>  <span class="y">' + (stage === 6 ? 'aurora' : 'silent') + '</span>',
+        silentLink(stage)
+      ]);
+    },
+    silent: async () => {
+      const stage = radioStage();
+      await out([
+        '<span class="y b">SILENT NIGHT</span>  //  <span class="c">GHOST · 24.12</span>',
+        radioText('One note under the rails. One at the port. The last in Studio 808.',
+          'Jedna nuta pod torami metra. Druga w porcie. Ostatnia w Studio 808.'),
+        radioText('Once Winter Square lights up, type ', 'Kiedy Winter Square znów rozbłyśnie, wpisz ') + '<span class="y">aurora</span>.',
+        silentLink(stage)
+      ]);
+    },
+    aurora: async () => {
+      const stage = radioStage();
+      await out(stage === 6 ? [
+        '<span class="g">   ~~/~~</span><span class="c">~~/~~~~/~~</span><span class="g">~~~</span>',
+        '<span class="c">     ~~/~</span><span class="y glow"> ✦ </span><span class="g">~/~~~</span>',
+        '<span class="y b">AURORA</span>  //  <span class="g">' + radioText('UNLOCKED', 'ODBLOKOWANO') + '</span>',
+        radioText('GHOST · The whole square is singing. I owe you a song.', 'GHOST · Cały plac śpiewa. Wiszę ci piosenkę.'),
+        silentLink(stage)
+      ] : [
+        '<span class="m">AURORA  //  ' + radioText('WAITING FOR THE STAR', 'CZEKAM NA GWIAZDĘ') + '</span>',
+        '<span class="y">tune 24.12</span>',
+        silentLink(stage)
+      ]);
+    },
     '0+2=1': async () => {
       glitch();
-      await out(['<span class="y b">0 + 2 = 1</span>', '', 'weak + talia → <span class="r">rescue failed</span>',
-        '<span class="m">some equations are not math. they are a promise.</span>'], 20);
+      line('<span class="c">CYBERPUNK: EDGERUNNERS</span>  <span class="m">//</span>  <span class="y b">S02E03</span>');
+      term.appendChild(document.getElementById('motto').content.cloneNode(true));
+      line('<details class="episode-log"><summary>'+radioText('Episode log · spoiler','Zapis odcinka · spoiler')+
+        '</summary>weak + talia → <span class="r">rescue failed</span></details>');
+      await typeLine('<span class="m">'+radioText('some equations are not math. they are a promise.',
+        'Niektóre równania są obietnicą.')+'</span>', 16);
+      line('<a class="trip" href="../night-flight/?entry=city&amp;stop=0203">02.03  //  '+radioText('Signal from Neural Tower','Sygnał z Neural Tower')+' ↗</a>');
     },
     neofetch: async () => out([
       '<span class="y">   ▄▄▄▄▄▄▄   </span>  <span class="y b">darkOes</span>@<span class="c">night-city</span>',
@@ -648,8 +716,11 @@
     line('');
     await typeLine('<span class="y b">[ NEURAL LINK ESTABLISHED // WELCOME TO NIGHT CITY ]</span>', fast ? 0 : 8);
     line('<span class="m">Type a command or pick one below. Tab completes a prefix. ↑↓ history.</span>');
+    if (radioEntry) line('<span class="c">((( 24.12 )))</span> GHOST  //  <span class="y">WINTER SQUARE</span>');
     const shortcuts = line('', 'shortcuts');
-    for (const action of ['help', 'skills', 'projects', 'open flight', 'contact']) {
+    const actions = ['help', 'skills', 'projects', 'open flight', 'contact'];
+    if (radioEntry) actions.unshift('tune 24.12');
+    for (const action of actions) {
       const button = document.createElement('button');
       button.type = 'button';
       button.textContent = action;
@@ -659,7 +730,15 @@
     }
   }
 
-  boot(reducedMotion()).then(newPrompt);
+  boot(reducedMotion() || radioEntry || mottoEntry).then(async()=>{
+    if(mottoEntry) {
+      const controls=term.querySelectorAll('.shortcuts button');
+      controls.forEach(button=>button.disabled=true);
+      try { await CMDS['0+2=1'](); }
+      finally { controls.forEach(button=>button.disabled=false); }
+    }
+    newPrompt('',!mottoEntry);
+  });
 })();
 </script>
 </body>
