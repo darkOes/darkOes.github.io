@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#05080c">
+  <meta name="description" content="Explore attention in a tiny transformer, train a network, teach a car to drive, evolve flight plans and steer a flock. Five interactive experiments by darkOes.">
+  <title>AI Playground // darkOes.exe</title>
+  <link rel="canonical" href="https://darkoes.github.io/playground/">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2305080c'/%3E%3Cpolyline points='9,8 17,16 9,24' fill='none' stroke='%23FCEE0A' stroke-width='4'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="playground.css">
+  <script defer src="../ghost/ghost.js"></script>
+  <script defer src="models.js"></script>
+  <script defer src="attention.js"></script>
+  <script defer src="optimizers.js"></script>
+  <script defer src="simulations.js"></script>
+  <script defer src="playground.js"></script>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <a class="brand" href="../#projects">&lt; darkOes.exe</a>
+      <a id="notes" href="../logs/">Engineering logs</a>
+      <button id="lang" type="button" lang="pl" aria-label="Zmień język na polski">PL</button>
+    </div>
+  </header>
+  <main class="wrap">
+    <h1>AI <span>Playground</span></h1>
+    <nav id="picker" aria-label="Experiments">
+      <a href="#transformer">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 4h6v6H3zM3 13h6v6H3zM3 22h6v6H3zM13 13h6v6h-6zM13 22h6v6h-6zM23 22h6v6h-6z"/></svg>
+        <span>Transformer</span>
+      </a>
+      <a href="#optimizers">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 4v24h26M5 8q7 1 9 10t15 5M6 17l7-6 7 11 8-7"/></svg>
+        <span>Optimizers</span>
+      </a>
+      <a href="#driving">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 28 11 4M29 28 21 4M16 4v4m0 4v6m0 4v6"/></svg>
+        <span>Driving</span>
+      </a>
+      <a href="#evolution">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 2c0 14 20 14 20 28M26 2C26 16 6 16 6 30M7 6h18M10 11h12M9 22h14M7 27h18"/></svg>
+        <span>Evolution</span>
+      </a>
+      <a href="#swarm">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><path d="m3 13 9-9-2 12-2-5zM20 9l9-5-5 10 0-5zM12 24l9-6-4 11-1-6z"/></svg>
+        <span>Swarm</span>
+      </a>
+    </nav>
+    <section aria-labelledby="name">
+      <h2 id="name"></h2>
+      <p id="intro"></p>
+      <div id="experiment"></div>
+      <noscript>These experiments need JavaScript. <a href="../logs/">Read the engineering logs instead.</a></noscript>
+    </section>
+  </main>
+  <footer class="wrap">
+    <a id="back" href="../#projects">← Projects</a>
+    <a id="source" href="https://github.com/darkOes/darkOes.github.io/tree/main/playground">Source ↗</a>
+  </footer>
+</body>
+</html>

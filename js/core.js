@@ -40,7 +40,7 @@ window.DK = (() => {
   });
   document.addEventListener('focusin',e=>{ if(!e.target.closest('nav')) toggle(false); });
   // Put the dropdown after the controls in keyboard order on a small screen.
-  const compact = matchMedia('(max-width:850px)');
+  const compact = matchMedia('(max-width:990px)');
   function placeLinks() {
     toggle(false);
     const controls = menu.parentElement;
@@ -59,6 +59,7 @@ window.DK = (() => {
     const shown=cards.filter(c=>!c.hidden);
     if(shown.length%2)shown[shown.length-1].classList.add('wide');
   }
+  $('sky-security').addEventListener('click',()=>filter('security'));
   filters.hidden=false;
   filter('all');
   filters.addEventListener('click',e=>{if(e.target.dataset.filter)filter(e.target.dataset.filter);});

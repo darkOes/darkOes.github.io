@@ -24,8 +24,10 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700;800&display=swap">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2305080c'/%3E%3Cpolyline points='9,8 17,16 9,24' fill='none' stroke='%23FCEE0A' stroke-width='4'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/site.css?v=nc2">
-<link rel="stylesheet" href="css/ghost-demo.css">
+<link rel="stylesheet" href="css/site.css?v=nc3">
+<link rel="stylesheet" href="css/ghost-demo.css?v=nc3">
+<link rel="stylesheet" href="css/guide.css?v=nc3">
+<link rel="stylesheet" href="css/city.css?v=nc3">
 <script>
   const preference = key => {
     const value = new URLSearchParams(location.search).get(key);
@@ -43,6 +45,7 @@
     <a class="logo" href="#top"><span aria-hidden="true">&gt;_</span> darkOes.exe</a>
     <div class="links" id="nav-links">
       <a href="#projects" data-pl="projekty">projects</a>
+      <a href="#playground-ai">AI Lab</a>
       <a href="#about" data-pl="warsztat">skills</a>
       <a href="logs/" data-pl="dziennik">logs</a>
       <a href="terminal/">terminal</a>
@@ -69,21 +72,34 @@
   </div>
 </nav>
 <header class="hero" id="top">
-  <div class="city" aria-hidden="true"><canvas id="city"></canvas></div>
   <div class="wrap">
     <div class="tag"><i></i><span data-pl="SYSTEM ONLINE">SYSTEM ONLINE</span><em>//</em>NIGHT CITY</div>
     <h1 class="title">darkOes.exe</h1>
     <div class="role">AI ENGINEER <b>//</b> NETRUNNER</div>
     <p class="intro" data-pl="Trenuję modele językowe od podstaw, tworzę narzędzia bezpieczeństwa i buduję światy 3D w przeglądarce.">I train language models from scratch, build security tools and create 3D worlds for the web.</p>
     <div class="cta">
-      <button type="button" class="btn fill" id="run-ghost" aria-haspopup="dialog" hidden><span class="play" aria-hidden="true"></span><span data-pl="URUCHOM GHOST">RUN GHOST</span></button>
+      <a class="btn fill" id="enter-city" href="night-flight/?entry=city">ENTER CITY <span aria-hidden="true">»</span></a>
+      <button type="button" class="btn" id="run-ghost" aria-haspopup="dialog" hidden><span class="play" aria-hidden="true"></span><span data-pl="URUCHOM GHOST">RUN GHOST</span></button>
       <noscript><a class="btn fill" href="ghost/">GHOST ↗</a></noscript>
       <a class="btn project-link" href="#projects"><span data-pl="PROJEKTY">PROJECTS</span> ↓</a>
-      <a class="shell-link" href="terminal/"><b>&gt;_</b> Terminal</a>
     </div>
     <div class="model-info"><span data-pl="GHOST · 819 328 parametrów · działa lokalnie">GHOST · 819,328 parameters · runs locally</span></div>
   </div>
-  <a id="moon-link" href="moon-ascii/" aria-label="Fly to the moon in ASCII" data-label="Lot na Księżyc w ASCII"></a>
+  <div class="city">
+    <canvas id="city" aria-hidden="true"></canvas>
+    <a id="moon-link" href="moon-ascii/" aria-label="Fly to the moon in ASCII" data-label="Lot na Księżyc w ASCII"></a>
+    <div id="sky-map" hidden>
+      <a href="terminal/" data-site=".17,.45" aria-label="Terminal HQ → Terminal"><b>&gt;_</b><span>Terminal HQ → Terminal</span></a>
+      <a href="#lab" id="sky-security" data-site=".305,.22" aria-label="Security Center → Security Lab"><b><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2 3 5v4q0 5 7 9 7-4 7-9V5Z M7 9l2 2 4-4"/></svg></b><span>Security Center → Security Lab</span></a>
+      <a href="night-flight/?entry=city" data-site=".45,.62" aria-label="Central Station → Night Flight"><b><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 17 10 2l8 15-8-4Z"/></svg></b><span>Central Station → Night Flight</span></a>
+      <a href="ghost/" data-site=".76,.315" aria-label="Neural Tower → GHOST"><b><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17V9a7 7 0 0 1 14 0v8l-3-2-2 2-2-2-2 2-2-2Z M8 8v3 M12 8v3"/></svg></b><span>Neural Tower → GHOST</span></a>
+      <a href="https://darkoes.github.io/neural-net-playground/" data-site=".87,.15" aria-label="Research Facility → Neural Net Playground"><b><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 3h8M8 3v6l-5 8h14l-5-8V3M6 13h8"/></svg></b><span>Research Facility → Neural Net Playground</span></a>
+    </div>
+    <a hidden id="tree-link" href="night-flight/?entry=city&amp;stop=winter" aria-label="Visit Winter Square in 3D" data-label="Odwiedź świąteczny plac w 3D"><span data-pl="Jarmark w 3D ↗">Winter Square ↗</span></a>
+    <div id="sky-settings" hidden>
+      <button id="sky-winter" type="button" aria-pressed="false">❄</button><button id="sky-hour" type="button"></button><button id="sky-wx" type="button"></button>
+    </div>
+  </div>
   <a class="flight-link" href="night-flight/"><span aria-hidden="true" class="locator">⌖</span> NIGHT FLIGHT <span>↗</span></a>
 </header>
 
@@ -132,7 +148,7 @@
         <div class="body">
           <span class="kind" style="color:var(--r)">WEBGL2 &nbsp; · &nbsp; PROCEDURAL</span>
           <h3>Night Flight</h3>
-          <p data-pl="Całe miasto powstaje w jednym pliku HTML. Bij rekordy w Neon Rush, omijaj ruch w Arcade albo wysiądź i zwiedzaj pieszo cztery dzielnice w Free Roam.">I built an endless neon city in a single HTML file. Chase a streak in Neon Rush, dodge traffic in Arcade or leave your ship and explore four districts on foot.</p>
+          <p data-pl="Zajrzyj do hangarów, ścigaj się nad portem albo zaparkuj na dachu i wejdź do studia. Całe miasto powstaje w jednym pliku HTML.">Fly past the hangars, explore the port or park on a rooftop and head to the studio. I built this neon city in a single HTML file.</p>
           <div class="facts"><span>3 <i data-pl="tryby">modes</i></span><span>90 s Neon Rush</span><span>GLSL</span></div>
           <div class="acts"><a href="night-flight/" data-pl="zagraj ▸">play ▸</a><a class="ghost" href="night-flight/world/" data-pl="jak powstaje miasto">explore the city</a><a class="ghost" href="https://github.com/darkOes/darkOes.github.io/tree/main/night-flight" data-pl="kod ↗">source ↗</a></div>
         </div>
@@ -141,6 +157,32 @@
   </div>
 </section>
 <div class="sep" data-k="wave" aria-hidden="true"><canvas></canvas></div>
+<section id="playground-ai">
+  <div class="wrap">
+    <div class="section-head">
+      <h2><span>//</span> AI PLAYGROUND</h2>
+      <a class="lab-open" href="playground/" data-pl="Otwórz laboratorium ↗">Open the lab ↗</a>
+    </div>
+    <p class="lead" data-pl="Zmieniaj parametry i obserwuj, jak reaguje model. Wszystkie pięć eksperymentów działa w przeglądarce.">Change a parameter and watch the model respond. All five experiments run in your browser.</p>
+    <div class="lab-bench reveal">
+      <a href="playground/#transformer">
+        <svg viewBox="0 0 140 70" aria-hidden="true"><path d="M13 18 Q43 60 70 18 Q90 60 127 18 M13 18Q69 105 127 18 M42 18Q73 80 99 18"/><text x="5" y="13">01  10  11  01  00</text></svg>
+        <b>Transformer</b><span data-pl="Podejrzyj mechanizm uwagi">Inspect attention</span></a>
+      <a href="playground/#driving">
+        <svg viewBox="0 0 140 70" aria-hidden="true"><path d="M24 64C24 10 87 28 87 5M116 64C116 30 110 37 110 5"/><path stroke-dasharray="4 4" d="M70 64C70 25 99 37 99 5"/><path d="M61 58l16 4 4-16-16-4ZM73 44 60 29M73 44l9-21M73 44l26-12"/></svg>
+        <b data-pl="Autopilot">Self-driving</b><span data-pl="Naucz auto pokonać zakręt">Teach a car to steer</span></a>
+      <a href="playground/#evolution">
+        <svg viewBox="0 0 140 70" aria-hidden="true"><path d="M8 12C45 12 50 58 76 58S109 12 132 12M8 58C45 58 50 12 76 12S109 58 132 58M15 13V57M24 16V54M33 21V49M42 29V41M57 25V45M66 16V54M75 12V58M84 14V56M93 22V48M102 32V38M120 15V55M129 12V58"/></svg>
+        <b data-pl="Ewolucja">Evolution</b><span data-pl="Porównaj pokolenia">Compare generations</span></a>
+      <a href="playground/#swarm">
+        <svg viewBox="0 0 140 70" aria-hidden="true"><path d="M7 39l7-1-3 6M22 18l7 3-7 3M41 39l6-4v7M34 53l6-4v7M48 13l7 3-7 3M62 27l7 3-7 3M53 53l6-5v7M68 45l7-2-3 7M86 34l7-1-4 6M77 12l6 4-7 2M90 53l5-6 2 7M98 22l7 2-5 4M110 36l7-2-3 7M122 22l7-1-4 6"/></svg>
+        <b data-pl="Rój">Swarm</b><span data-pl="Zmień zasady ruchu">Change the flocking rules</span></a>
+      <a href="playground/#optimizers">
+        <svg viewBox="0 0 140 70" aria-hidden="true"><path opacity=".6" d="M5 6Q66 115 135 6M6 61h128"/><path d="M12 12 117 28 37 42 95 51 59 56 70 58"/><path stroke-dasharray="3 3" d="M12 12 43 40 58 51 70 58"/></svg>
+        <b data-pl="Optymalizatory">Optimizers</b><span data-pl="Porównaj tempo uczenia">Compare learning speeds</span></a>
+    </div>
+  </div>
+</section>
 <section id="lab">
   <div class="wrap">
     <div class="section-head">
@@ -266,16 +308,26 @@
     <h2 class="reveal"><span>//</span> WHOAMI</h2>
     <p class="lead reveal" data-pl="Współpraca, pytania o kod albo pomysł na projekt? Napisz do mnie.">One handle, two channels. Pick your protocol.</p>
     <div class="who reveal">
+    <div class="portrait-frame">
     <canvas id="face" role="img" aria-label="Portrait drawn with text characters: a woman in profile looking up to the right, and above her a wolf in profile facing the same way, her hair flowing into its fur"></canvas>
+    </div>
     <div class="term">
       <div class="l"><span class="p"><i>netrunner</i>@night-city:~$</span> cat mission.txt</div>
       <div class="l o" data-pl="Jestem darkOes. Tworzę sieci neuronowe i narzędzia bezpieczeństwa, które uruchomisz w przeglądarce.">I'm darkOes. I build neural systems and security tools, and I ship them as things you can open in a browser.</div>
       <div class="l o" data-pl="Obecnie pracuję nad wykorzystaniem AI dla bezpieczeństwa młodych ludzi w sieci.">Right now: AI that keeps young people safe online — turning data into possibilities, not into traps.</div>
+      <div class="l"><span class="p"><i>netrunner</i>@night-city:~$</span> git log --oneline</div>
+      <div class="build-log">
+        <a href="playground/"><time datetime="2026-12-14">14.12.26</time> AI Playground</a>
+        <a href="night-flight/world/"><time datetime="2026-12-02">02.12.26</time> Night Flight</a>
+        <a href="ghost/"><time datetime="2026-11-29">29.11.26</time> GHOST</a>
+        <a href="terminal/"><time datetime="2026-11-25">25.11.26</time> Terminal</a>
+      </div>
       <div class="l"><span class="p"><i>netrunner</i>@night-city:~$</span> ping darkOes</div>
       <div class="l o"><span data-pl="kanał 1">channel 1</span> → <a href="https://www.linkedin.com/in/patryk-mituta-701885220/" target="_blank" rel="noopener">LinkedIn</a> // <span data-pl="praca i współpraca">work, offers, collabs</span></div>
       <div class="l o"><span data-pl="kanał 2">channel 2</span> → <a href="https://github.com/darkOes">github.com/darkOes</a> // <span data-pl="kod, zgłoszenia i dyskusje">code, issues, discussions</span></div>
     </div>
     </div>
+    <div class="stack"><span data-pl="Teraz używam">Current stack</span><span>JavaScript</span><span>WebGL 2</span><span>GLSL</span><span>Web Audio</span><span>Canvas 2D</span></div>
     <div class="cta"><a class="btn fill" href="https://www.linkedin.com/in/patryk-mituta-701885220/" target="_blank" rel="noopener">LINKEDIN ↗</a><a class="btn" href="https://github.com/darkOes">GITHUB ↗</a></div>
   </div>
 </section>
@@ -288,14 +340,14 @@
 <script src="guide/model.js"></script>
 <script src="guide/classifier.js"></script>
 <script src="js/ascii.js"></script>
-<script src="js/core.js?v=nc2"></script>
-<script src="js/hero.js?v=nc2"></script>
+<script src="js/core.js?v=nc3"></script>
+<script src="js/hero.js?v=nc3"></script>
 <script src="js/dividers.js"></script>
 <script src="js/card-ascii.js"></script>
 <script src="js/portrait-data.js"></script>
 <script src="js/portrait.js"></script>
 <script src="js/cards.js"></script>
-<script src="js/guide-chat.js?v=nc2"></script>
-<script src="js/ghost-demo.js"></script>
+<script src="js/guide-chat.js?v=nc3"></script>
+<script src="js/ghost-demo.js?v=nc3"></script>
 </body>
 </html>

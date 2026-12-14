@@ -30,15 +30,69 @@
   function letters(g,text,x,y,color,opacity=1) {
     g.globalAlpha=opacity; g.fillStyle=color; g.fillText(text,x,y); g.globalAlpha=1;
   }
+  // Local time drives the skyline. Weather is procedural, never geolocated.
+  const byId=id=>document.getElementById(id);
+  const map=byId('sky-map'), clock=byId('sky-hour'), wx=byId('sky-wx');
+  const times=DK.pl?['AUTO','NOC','ŚWIT','DZIEŃ','ZMIERZCH']:['AUTO','NIGHT','DAWN','DAY','DUSK'];
+  const skies=[null,['#050914','#07172a','#11314b','#394568','#793e69'],
+    ['#101734','#514675','#c17793','#ffb67a','#fde09a'],
+    ['#0d365e','#166d9a','#44a1be','#87ccdc','#ffdfb4'],
+    ['#1a1139','#512766','#b13d75','#ff7654','#ffcb70']];
+  const snowSwitch=byId('sky-winter'), treeLink=byId('tree-link'), tree=document.createElement('canvas');
+  function winterMode(){
+    const d=new Date();
+    let enabled=d.getMonth()===11 || (d.getMonth()===0 && d.getDate()<=6);
+    try {const saved=localStorage.getItem('dk-winter'); if(saved!==null)enabled=saved==='1';}catch{}
+    return enabled;
+  }
+  let winter=winterMode();
+  function season(){
+    snowSwitch.title=DK.pl?'Świąteczna zima':'Winter lights & snow';
+    snowSwitch.setAttribute('aria-label',snowSwitch.title);
+    snowSwitch.setAttribute('aria-pressed',String(winter));
+    hero.classList.toggle('winter',winter);
+    treeLink.hidden=!winter;
+  }
+  season();
+  snowSwitch.onclick=()=>{
+    winter=!winter;forecast=0;
+    try{localStorage.setItem('dk-winter',winter?'1':'0');}catch{}
+    season();W=0;resize();changeSky();
+  };
+  const weather=DK.pl?['AUTO','DESZCZ','MGŁA','BURZA','POGODNIE','ŚNIEG']:['AUTO','RAIN','FOG','STORM','CLEAR','SNOW'];
+  let cycle=0,forecast=0, phase, conditions, lastMinute=-1, shift;
+  const nextChoice=(option,current,states)=>option===0&&current===1?2:(option+1)%states.length;
+  function label(button,action,states,option,current){
+    const value=states[current];
+    button.textContent=value;
+    button.title=action+' · '+(option?states[current]:'AUTO / '+states[current])+' → '+states[nextChoice(option,current,states)];
+    button.setAttribute('aria-label',button.title);
+  }
+  function climate(){
+    const hour=new Date().getHours();
+    phase=cycle||(hour<5||hour>=21?1:hour<8?2:hour<18?3:4);
+    conditions=forecast||(winter?5:[1,2,4,3,1,4][Math.floor(Date.now()/90000)%6]);
+    label(clock,DK.pl?'Zmień porę dnia':'Change time of day',times,cycle,phase);
+    label(wx,DK.pl?'Zmień pogodę':'Change weather',weather,forecast,conditions);
+  }
+  function changeSky(){
+    const prev=phase;
+    climate();
+    if(prev!==phase){ W=0; resize(); } else draw(0);
+  }
+  clock.onclick=()=>{cycle=nextChoice(cycle,phase,times);changeSky();};
+  wx.onclick=()=>{forecast=nextChoice(forecast,conditions,weather);changeSky();};
+  climate();
   function skyLayer(g) {
     const grad=g.createLinearGradient(0,0,0,horizon);
-    ['#050914','#07172a','#11314b','#394568','#793e69'].forEach((col,i)=>grad.addColorStop(i*.25,col));
+    skies[phase].forEach((col,i)=>grad.addColorStop(i*.25,col));
     g.fillStyle=grad; g.fillRect(-24,0,W+48,horizon);
     glow(g,mx,my,radius*3.1,'#ff994651');
     glow(g,mx,my,radius*1.6,'#ffd56e66');
     glow(g,mx,my,radius*1.14,'#ffcb7aaf');
     for(let i=0;i<140;i++){
       const x=hs(i,33)*W,y=hs(i,34)*horizon*.7;
+      if(phase===3)break;
       if(hs(i,35)>.96) stars.push({x,y});
       letters(g, i%11 ? '.' : '+', x,y, '#aae4ff',.2+.65*hs(i,39));
     }
@@ -50,7 +104,7 @@
         if(u*u+v*v>1) continue;
         const x=mx+i*dx-dx/2,y=my+j*dy-dy/2;
         const b=hs(Math.floor(i/3),Math.floor(j/2))*.34+hs(i,j)*.4+(1-v)*.18;
-        g.fillStyle=v>.38?'#ff8b67':'#ffc767';g.globalAlpha=.72;g.fillRect(x,y,dx+.5,dy+.5);
+        g.fillStyle=phase===3?'#ffe593':v>.38?'#ff8b67':'#ffc767';g.globalAlpha=.72;g.fillRect(x,y,dx+.5,dy+.5);
         letters(g,'/1OX%8#@'[Math.min(7,b*8|0)],x,y, v>.5?'#ffdc8a':'#ffffce');
       }
     }
@@ -98,6 +152,12 @@
         letters(g,l,xx,yy,ink,power*[.33,.68,1,.91][depth]);
       }
     }
+    if(winter && !far){
+      for(let j=1;j<colCount-1;j++){
+        const d=near && (j<2 || j>=colCount-2)?2:0;
+        letters(g,hs(seed,j)>.48?'_':'=',x+j*dx,y+(d-.85)*dy,'#d7f8ff',near?.85:.42);
+      }
+    }
     if(!near)return;
     const stripe=seed%2===0?x+dx:edge-dx*2;
     const high=Math.min(rows-4,Math.max(3,Math.round(rows*.4)));
@@ -135,16 +195,16 @@
       tower(front,xAt(t),yAt(h),Math.max(w*unit,4*dx),col,s,2,sign);
     }
     block(.035,.38,.095,rose,66);
-    block(.17,.48,.12,cyan,46);
+    block(.17,.48,.12,cyan,46,'CMD');
     block(.305,.247,.057,cyan,6);
-    block(.306,.305,.092,cyan,7,'NIGHT');
+    block(.306,.305,.092,cyan,7,'SEC');
     block(.36,.455,.049,gold,37);
     block(.251,.535,.061,rose,35);
     block(.45,.626,.08,cyan,9);
     block(.67,.51,.077,rose,8);
     block(.76,.344,.072,cyan,12,'GHOST');
     block(.865,.165,.058,rose,18);
-    block(.87,.244,.092,rose,19,'FLIGHT');
+    block(.87,.244,.092,rose,19,'NEURAL');
     block(.962,.388,.096,cyan,11);
     block(1.05,.51,.12,gold,5);
     const quay=layer();
@@ -171,9 +231,15 @@
     left=W-unit; mx=xAt(.547);my=yAt(.324);
     radius=Math.min(.147*unit,horizon*.199);
     Object.assign(moon.style,{width:2*radius+'px',height:2*radius+'px',left:mx-radius+'px',top:canvas.offsetTop+my-radius+'px'});
+    map.hidden=byId('sky-settings').hidden=false;
+    for(const a of map.children){
+      const [x,y]=a.dataset.site.split(',').map(Number);
+      Object.assign(a.style,{left:xAt(x)+'px',top:yAt(y)+'px',height:Math.max(42,yAt(.78-y))+'px'});
+    }
     layers.length=lights.length=stars.length=0;
     skyLayer(layer());
     skyline();
+    if(winter) buildPine();
     // Keep a narrow copy of the shore so sampling many strips never copies
     // the whole main canvas or reads back from the active draw target.
     reflection.width=canvas.width;
@@ -181,11 +247,139 @@
     for(const layer of layers) water.drawImage(layer,-24*D,reflection.height-layer.height);
     draw(0);
   }
+  function airTraffic(t){
+    // Dirigible, escort drones and a scrolling projection above the station.
+    const x=xAt(1.27-((t/93+.17)%1)*2),y=yAt(.23)+5*Math.sin(t*.41);
+    letters(ctx,'  .-=======-.',x,y-dy,'#adfaff',.85);
+    letters(ctx,'><[  GHOST  ]>',x,y,'#ffc079');
+    letters(ctx,'  \\___[=]__/',x,y+dy,'#d1e8ff');
+    glow(ctx,x+6*dx,y+dy,dy*2,'#ffb13450');
+    for(let i=0;i<3;i++){
+      const tx=xAt(((t*.027+.56)%1)*1.6-.53)-i*dx*6, ty=yAt(.38)+Math.sin(t*1.1-i)*dy+i*dy;
+      glow(ctx,tx,ty,13,'#36f8ff66');letters(ctx,'-v-',tx-dx,ty-dy/2,'#a5efff');
+    }
+  }
+  function transit(t){
+    const y=horizon-dy*1.8;
+    ctx.fillStyle='#061322';ctx.fillRect(0,y+dy*.82,W,dy*.4);
+    for(let x=0;x<W;x+=dx*9){
+      letters(ctx,'====-====',x,y+dy*.7,'#4ba5c3',.78);
+      letters(ctx,'\\|/',x,y+dy*1.1,gold,.67);
+    }
+    const tx=(1-((t/19+.23)%1))*(W+dx*57)-dx*54;
+    ctx.fillRect(tx,y,dx*50,dy);
+    ctx.shadowColor=cyan;ctx.shadowBlur=6;
+    letters(ctx,'/==[••••]===|=[•••••]==|==[•••••]=|==[••••]===\\',tx,y,'#86ffff');
+    ctx.shadowBlur=0;glow(ctx,tx,y+dy/2,18,'#fff5baba');
+    const words=['GHOST','AI LAB','FLIGHT'], ix=Math.floor(t/6)%3;
+    const ax=xAt(winter?.704:.575)-dx*5, ay=yAt(.71), col=[cyan,gold,rose][ix];
+    glow(ctx,ax+dx*5,ay,5*dx,col+'55');
+    ctx.fillStyle='#061420ea';ctx.fillRect(ax,ay-dy*.25,dx*10,dy*1.5);
+    ctx.shadowColor=col;ctx.shadowBlur=6;
+    letters(ctx,'[ '+words[ix]+' ]',ax,ay,col,.88+.1*Math.sin(t*8));ctx.shadowBlur=0;
+  }
+  // A printed fir with four tiers and a garland. Cache the tiny branches.
+  let trunk,topOfTree,treeH,treeW;
+  const bulbs=['#ff5781','#fff195','#43ffdf','#ffac49','#a89eff'];
+  function buildPine(){
+    trunk=xAt(.576);treeH=Math.round(Math.min(horizon*.4,unit*.29));
+    treeW=Math.round(treeH*.66);topOfTree=horizon-treeH-dy*1.35;
+    Object.assign(treeLink.style,{left:trunk+'px',top:topOfTree-4+'px',width:Math.max(37,treeW*.85)+'px',height:treeH+'px'});
+    tree.width=treeW*D;tree.height=treeH*D;
+    const g=tree.getContext('2d');
+    g.setTransform(D,0,0,D,treeW*.5*D,0);
+    const step=treeW/32,row=treeH*.027;
+    g.font='bold '+(row*1.27)+'px '+Ascii.FAM;
+    g.textBaseline='top';
+    g.fillStyle='#45283a';g.fillRect(-step*2,treeH*.89,step*4,treeH*.11);
+    for(let i=0;i<4;i++){
+      const n=6+i*3;
+      for(let j=0;j<=n;j++){
+        const width=(j+.6)*step, y=treeH*(.04+i*.154)+j*row*.93;
+        g.fillStyle='#04282c';g.fillRect(-width,y,width*2,row);
+        for(let l=-j;l<=j;l++){
+          const v=hs(i*51+j,l),edge=Math.abs(l)===j;
+          const c=edge?'#d1ffff':v>.75?'#77feda':v>.38?'#21c695':'#07897d';
+          letters(g,edge?(l<0?'/':'\\'):v>.75?'*':'A',l*step-step*.5,y,c);
+        }
+        if(j>2 && j%5===0){
+          for(let l=-j+1;l<j;l+=3){
+            const r=hs(i*77+j,l), c=bulbs[Math.floor(r*5)];
+            const x=l*step,ty=y+row*(1.15-(l/j)**2);
+            glow(g,x,ty,step*3.1,c+'bb');
+            g.fillStyle=c;g.beginPath();g.arc(x,ty,step*.68,0,Math.PI*2);g.fill();
+          }
+        }
+      }
+    }
+  }
+  function festive(t){
+    const x=trunk+shift, y=topOfTree;
+    for(const [a,b,low,high] of [[.078,.305,.61,.41],[.305,.472,.41,.69],[.689,.865,.66,.34],[.865,1.08,.34,.52]]){
+      const count=Math.ceil(unit*(b-a)/(dx*1.9));
+      for(let i=0;i<count;i++){
+        const f=i/count, bx=xAt(a+(b-a)*f)+shift,by=yAt(low+(high-low)*f+.065*Math.sin(Math.PI*f));
+        const c=bulbs[i%5];
+        glow(ctx,bx,by,dx*(1.5+.45*Math.sin(t*2+i)),c+'b0');
+        ctx.fillStyle=c;ctx.fillRect(bx-1.5,by-1.5,3,3);
+      }
+    }
+    glow(ctx,x,y+treeH*.6,treeH*.53,'#10ffb55a');
+    ctx.drawImage(tree,x-treeW/2,y,treeW,treeH);
+    glow(ctx,x,y,dy*(2.45+.22*Math.sin(t*2)), '#ffb500e6');
+    ctx.save();ctx.translate(x,y);ctx.fillStyle='#fff5a8';ctx.beginPath();
+    for(let i=0;i<10;i++){
+      const r=dy*(i%2?.42:1.04);ctx.lineTo(Math.sin(i*Math.PI/5)*r,-Math.cos(i*Math.PI/5)*r);
+    }
+    ctx.fill();ctx.restore();
+    for(let i=0;i<18;i++)letters(ctx,'=',x+Math.sin(i*12+t)*dx*(.4+i*.12),horizon+i*2,i%3?gold:cyan,.52-i*.022);
+  }
+  function atmosphere(t,ms){
+    if(conditions===5){
+      for(let i=0;i<W*.165;i++){
+        const p=hs(i,33), x=(W+hs(i,88)*W+t*8+9*Math.sin(i+t*(.4+p)))%W;
+        const y=(hs(i,17)*H+t*(12+p*38))%H;
+        if(p>.935)letters(ctx,'*',x,y,'#ffffff',.9);
+        else {ctx.fillStyle=p>.44?'#e7fcffcb':'#cae5ff78';ctx.fillRect(x,y,1+p*1.35,1+p*1.35);}
+      }
+    }
+    if(conditions===2||conditions===3){
+      const fog=conditions===2;
+      for(let j=0;j<(fog?3:1);j++){
+        const w=j*2.7+t*.19,x=xAt(.56+Math.cos(w)*.4),y=yAt(.60+Math.sin(w)*.18);
+        ctx.save();ctx.translate(x,y);ctx.scale(1,.26);
+        glow(ctx,0,0,Math.max(unit*.72,240),fog?'#a1cbff7a':'#5f58a36a');ctx.restore();
+      }
+      // A slow, local cloud glow avoids full-frame lightning flashes.
+      const k=t%13;
+      if(!RM&&!fog&&k<2.6){
+        const x=xAt(.22+.55*hs(3,Math.floor(t/13)));
+        ctx.globalAlpha=Math.sin(k/2.6*Math.PI)**4;
+        glow(ctx,x,yAt(.22),unit*.38,'#cccaff95');
+        ctx.globalAlpha=1;
+      }
+    }
+    if(!RM && (conditions===1||conditions===3)){
+      const storm=conditions===3;
+      for(let i=0;i<W*(storm?.19:.075);i++){
+        const y=(hs(i,30)*H+ms*(storm?.48:.14+.15*hs(i,7)))%H;
+        letters(ctx,'/',(hs(i,8)*W-y*.29+W)%W,y,'#afecff',.1+.2*hs(i,3));
+      }
+    }
+  }
   function draw(ms){
     if(ms-last<32 && ms)return;
     last=ms;
     const t=ms*.001;
+    const minute=Math.floor(Date.now()/30000);
+    if(minute!==lastMinute){
+      lastMinute=minute;
+      const before=phase;climate();
+      if(before!==phase){W=0;resize();return;}
+    }
     pan+=(target-pan)*.12;
+    const offsetX=Math.round(-pan*13);
+    if(shift!==offsetX){shift=offsetX;canvas.parentElement.style.setProperty('--pan',shift+'px');}
     ctx.setTransform(D,0,0,D,0,0);
     ctx.font='bold '+(dy*.94)+'px '+Ascii.FAM;ctx.textBaseline='top';
     const offset=i=>Math.round(-pan*(i*4+1))-24;
@@ -193,6 +387,15 @@
       const layer=layers[i];
       ctx.drawImage(layer,offset(i),0,layer.width/D,layer.height/D);
       if(!i)for(const {x,y} of stars)letters(ctx,'+',x,y,'#ddfaff',.5+.45*Math.sin(t*2+x));
+      if(i===1)airTraffic(t);
+      if(i===3 && !RM && t%41>36){
+        const k=t%41-36, x=xAt([.17,.305,.76,.87][Math.floor(t/41)%4])+shift;
+        const w=unit*.115;
+        const shade=ctx.createLinearGradient(x-w*.5,0,x+w*.5,0);
+        for(const [u,c] of [[0,'00'],[.18,'ed'],[.82,'ed'],[1,'00']])shade.addColorStop(u,'#030913'+c);
+        ctx.globalAlpha=Math.min(1,k*3,5-k);
+        ctx.fillStyle=shade;ctx.fillRect(x-w*.5,yAt(.45),w,yAt(.55));ctx.globalAlpha=1;
+      }
       if(i===2 || i===3){
         const way=i===2?1:-1;
         const p=(t*.045+(i===2?.37:.16))%1;
@@ -207,6 +410,7 @@
         if(pointer && Math.hypot(x-pointer.x,y-pointer.y)<74)glow(ctx,x,y,37,'#63f9ff88');
       }
     }
+    transit(t);
     // Mirror horizontal strips of the rendered letters. The ripples grow towards the viewer.
     const sea=H-horizon;
     ctx.fillStyle='#030d19';ctx.fillRect(0,horizon,W,sea+1);
@@ -223,13 +427,60 @@
       const x=mx+unit*(hs(9,i)-.5)*.24+9*Math.sin(t+i);
       letters(ctx,i%3?'-':'=',x,y,gold,(.4+.3*Math.sin(i+3*t))*(H-y)/sea);
     }
-    if(!RM){
-      for(let i=0;i<W*.08;i++){
-        const y=(hs(i,30)*H+ms*(.14+.15*hs(i,7)))%H;
-        letters(ctx,'/',(hs(i,8)*W-y*.17+W)%W,y,'#75e4ff',.11+.18*hs(i,3));
-      }
-    }
+    if(winter)festive(t);
+    atmosphere(t,ms);
   }
+  // Draw the same skyline full-window for the approach, with nearer buildings
+  // moving out of the way faster. The game takes over with a real WebGL camera.
+  let flight;
+  function cancelFlight(){
+    if(!flight)return;
+    cancelAnimationFrame(flight.frame);
+    clearTimeout(flight.timer);
+    flight.screen.remove();flight=null;
+  }
+  function enter(event){
+    if(RM||event.button||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey||!W||!H)return;
+    event.preventDefault();
+    if(flight)return;
+    const screen=document.createElement('canvas'), g=screen.getContext('2d');
+    const href=event.currentTarget.href, rect=canvas.getBoundingClientRect();
+    const market=event.currentTarget===treeLink;
+    const fx=market?trunk:mx,fy=market?topOfTree+treeH*.43:horizon*.55;
+    const w=innerWidth,h=innerHeight, duration=870;
+    screen.width=w*D;screen.height=h*D;
+    screen.setAttribute('aria-hidden','true');
+    screen.style.cssText='position:fixed;inset:0;width:100%;height:100%;z-index:500;background:#030610';
+    document.body.append(screen);
+    flight={screen,timer:setTimeout(()=>location.assign(href),duration)};
+    screen.style.opacity='0';
+    const start=performance.now();
+    function fly(now){
+      const f=Math.min(1,(now-start)/duration), k=f*f*(3-2*f);
+      g.setTransform(D,0,0,D,0,0);
+      g.fillStyle='#030610';g.fillRect(0,0,w,h);
+      const x=(rect.left+fx)*(1-k)+w*.5*k, y=(rect.top+fy)*(1-k)+h*.5*k;
+      for(let i=0;i<layers.length;i++){
+        const s=1+f*f*(Math.max(1.8,h/H)+i*i*.49);
+        g.drawImage(layers[i],x-(fx+24+pan*(i*4+1))*s,y-fy*s,layers[i].width/D*s,layers[i].height/D*s);
+      }
+      if(market){
+        const s=1+f*f*3.1;
+        g.drawImage(tree,x-treeW*.5*s,y-treeH*.43*s,treeW*s,treeH*s);
+      }
+      g.setTransform(1,0,0,1,0,0);
+      screen.style.opacity=String(Math.min(1,f*6));
+      g.fillStyle='rgba(3,6,16,'+Math.max(0,(k-.7)/.3)+')';g.fillRect(0,0,screen.width,screen.height);
+      if(f<1)flight.frame=requestAnimationFrame(fly);
+    }
+    flight.frame=requestAnimationFrame(fly);
+  }
+  for(const a of hero.querySelectorAll('a[href*="entry=city"]'))a.addEventListener('click',enter);
+  addEventListener('pageshow',e=>{
+    cancelFlight();
+    if(e.persisted && winter!==winterMode()){winter=winterMode();season();forecast=0;W=0;climate();resize();}
+  });
+  addEventListener('keydown',e=>{if(e.key==='Escape')cancelFlight();});
   if(!RM){
     hero.addEventListener('pointermove',e=>{
       if(e.pointerType!=='mouse')return;
@@ -239,6 +490,7 @@
     });
     hero.addEventListener('pointerleave',()=>{target=0;pointer=null;});
   }
+  if(RM)for(const a of hero.querySelectorAll('a[href*="entry=city"]'))a.href+='&lite=1';
   resize(); DK.onResize(resize);
   if (window.ResizeObserver) new ResizeObserver(resize).observe(canvas);
   DK.loop(canvas,draw);

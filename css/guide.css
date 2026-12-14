@@ -1,0 +1,74 @@
+/* Keep the guide in the navigation. Its map follows the page underneath. */
+#gwP {
+  --mint:#72ffb2;
+  width:min(418px,calc(100vw - 32px));
+  border-color:#296651;
+  box-shadow:0 12px 50px #000b;
+  background:#070e14;
+}
+#gw .gw-sprite {
+  display:inline-block;
+  white-space:pre;
+  color:#72ffb2;
+  text-align:left;
+  font:bold 8px/.9 Consolas, monospace;
+  letter-spacing:0;
+  text-shadow:0 0 7px #72ffb259;
+  animation:gw-float 3s ease-in-out infinite;
+}
+#gw .gw-sprite b {display:inline-block;animation:gw-blink 4.5s infinite;color:var(--y)}
+#gw .gw-sprite i {font-style:normal}
+#gw.generating .gw-sprite i {display:inline-block;animation:gw-talk .45s steps(2) infinite}
+@keyframes gw-blink {0%,92%,98%,100%{transform:scaleY(1)}95%{transform:scaleY(.13)}}
+@keyframes gw-talk {50%{transform:scaleY(3)}}
+@keyframes gw-float {50%{transform:translateY(-1.5px)}}
+#gwP .hd {gap:8px;color:var(--mint);padding:10px 12px;font-size:14px}
+#gwP .hd .gw-sprite {font-size:11px}
+#gwP .hd #gwMode {
+  margin-left:auto;
+  width:auto;
+  padding:0 10px;
+  border:1px solid #296651;
+  background:#0b211e;
+  color:var(--mint);
+  font-size:12px;
+}
+#gwP .hd #gwMode:hover,#gwTour button:not(:disabled):hover {border-color:var(--mint)}
+#gwP .gw-location {
+  display:flex;
+  justify-content:space-between;
+  gap:8px;
+  background:#0f1b24;
+  color:#bed1da;
+  padding:7px 14px;
+  font-size:12px;
+  line-height:1.55;
+}
+#gwSpot::before {content:'// ';color:var(--c)}
+#gwTour {padding:14px}
+#gwTip {margin:0 0 10px;color:var(--w);min-height:4.8em}
+#gwVisit {text-underline-offset:3px}
+#gwP .gw-steps {display:flex;justify-content:space-between;gap:12px;margin-top:16px}
+#gwTour button {background:none;border:1px solid #365667;min-height:38px;padding:4px 12px}
+#gwTour button:disabled {opacity:.5;cursor:default}
+#gwNext {color:var(--mint)}
+#gwO {height:clamp(115px,34dvh,250px);padding:14px;overscroll-behavior:contain}
+#gwO .a::before {content:none}
+#gwO .a a {display:block;width:fit-content;margin-top:4px;text-underline-offset:3px}
+#gwO .n,#gwP .ft {color:#b4c3cd}
+#gwO .n {padding-bottom:10px;border-bottom:1px solid var(--line)}
+#gwO strong {display:block;color:var(--mint);font-size:11px;letter-spacing:.5px}
+#gwO .story strong {color:var(--c)}
+#gwO .u {padding-top:7px}
+#gwP .ft {gap:4px 9px;align-items:center;font-size:11.5px}
+#gwClear {color:#c1d1da;background:none;padding:6px 0;border:none;text-decoration:underline;text-underline-offset:3px}
+#gwClear:disabled {color:var(--m);cursor:default;text-decoration:none}
+@media(max-width:360px) {
+  #gwP .hd {padding:8px;gap:5px;font-size:12px}
+  #gwP .hd .gw-sprite {font-size:9px}
+  #gwP .hd #gwMode {padding:0 6px}
+  #gwB .gw-sprite {font-size:7px}
+}
+@media(max-width:850px) {
+  #gwP:has(#gwMode[aria-expanded="true"]) {bottom:10px;top:auto}
+}

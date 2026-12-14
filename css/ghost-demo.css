@@ -136,7 +136,28 @@ html:has(#ghost-demo[open]) { overflow: hidden }
 #ghost-demo a:hover { color: var(--y) }
 #ghost-demo :focus-visible { outline: 2px solid var(--c); outline-offset: 2px }
 #ghost-demo .gd-close:focus-visible { outline-offset: -5px }
+#ghost-demo .gd-settings { margin-top: 12px; color: var(--c); font-size: 13px }
+#ghost-demo summary { cursor: pointer; padding: 5px 0 }
+#ghost-demo .gd-settings > div {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 5px 16px;
+}
+#ghost-demo .gd-settings label { grid-column: 1 }
+#ghost-demo input[type=range] { accent-color: var(--c); padding: 0; height: 24px; width: 100%; margin: 0 }
+#ghost-demo output { color: var(--y) }
+#ghost-demo .gd-attention { margin-bottom: 20px }
+#ghost-demo small { display: block; color: var(--hint); font-size: 12px; margin-top: 6px }
+#gd-heat { display: grid; grid-template-columns: repeat(24,minmax(0,1fr)); gap: 2px; margin-top: 9px }
+#gd-heat span {
+  font: bold 14px/26px 'JetBrains Mono', monospace;
+  text-align: center;
+  background: rgba(0,240,255,var(--weight));
+}
 @media (max-width: 570px) {
+  #gd-heat { grid-template-columns: repeat(12,minmax(0,1fr)) }
+  #ghost-demo .gd-settings label { letter-spacing: 0 }
   #ghost-demo .gd-split { grid-template-columns: minmax(0, 1fr); gap: 16px; margin: 16px 0 }
   #ghost-demo .gd-split > div:last-child { min-height: 137px }
   #ghost-demo .gd-out { height: 6.4em; font-size: 14px }

@@ -33,7 +33,7 @@ nav .links a:hover,.controls>button:hover{color:var(--y)}
 #menu[aria-expanded=true] span{background:none}
 #menu[aria-expanded=true] span:before{top:0;transform:rotate(45deg)}
 #menu[aria-expanded=true] span:after{top:0;transform:rotate(-45deg)}
-@media(max-width:850px){
+@media(max-width:990px){
   .bar{min-height:56px;gap:8px;flex-wrap:wrap}
   .controls{border:none;padding:0;gap:0}
   .links{width:100%;order:3;flex-wrap:wrap}

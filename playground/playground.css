@@ -1,0 +1,123 @@
+:root {
+  color-scheme: dark;
+  --bg: #05080c;
+  --line: #283746;
+  --fg: #d1deeb;
+  --dim: #a3b3c2;
+  --c: #00f0ff;
+  --r: #ff4d80;
+  --y: #fcee0a;
+  font: 16px/1.5 'JetBrains Mono', 'Cascadia Mono', Consolas, monospace;
+  color: var(--fg);
+  background: var(--bg);
+}
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+body, p, h1, h2, h3 { margin: 0 }
+.wrap { width: min(1120px, 92%); margin: 0 auto }
+::selection { color: #000; background: var(--y) }
+:focus-visible { outline: 2px solid white; outline-offset: 3px }
+a { text-decoration: none; color: var(--c) }
+a:hover { color: var(--y); text-decoration: underline; text-underline-offset: .3em }
+header { border-bottom: 1px solid var(--line) }
+header .wrap, footer { display: flex; align-items: center; gap: 18px; font-size: 13px }
+header .wrap { min-height: 56px }
+header a, footer a { padding-block: 10px }
+.brand { color: var(--y); font-weight: bold; margin-right: auto }
+#lang { min-width: 40px; padding: 6px; color: var(--c) }
+footer { border-top: 1px solid var(--line); padding: 15px 0 34px; justify-content: space-between }
+h1 { color: var(--y); font-size: clamp(30px, 4.5vw, 56px); letter-spacing: -.05em; line-height: 1.1; padding: 26px 0 22px }
+h1 span { color: white }
+#picker { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 26px }
+#picker a {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: center;
+  padding: 14px 5px;
+  border: 1px solid var(--line);
+  background: #0a1119;
+  color: var(--fg);
+  font-size: clamp(13px, 1.5vw, 16px);
+}
+#picker svg { width: 23px; height: 23px; flex-shrink: 0; stroke: var(--c); fill: none; stroke-width: 2; stroke-linejoin: round }
+#picker a[aria-current] { border-color: var(--y); color: var(--y); box-shadow: inset 0 -2px var(--y); background: #191a0e }
+#picker a[aria-current] svg { stroke: var(--y) }
+#picker a:hover { border-color: var(--c); text-decoration: none }
+h2 { color: white; font-size: clamp(22px, 3vw, 31px); letter-spacing: -.025em; line-height: 1.25; text-wrap: balance }
+#intro { margin: 10px 0 20px; font-size: 15px; color: var(--dim); max-width: 95ch }
+#experiment { margin-bottom: 32px }
+button, select, input, textarea { color: var(--fg); font: inherit; max-width: 100%; min-width: 0 }
+button, select, textarea, input[type=text] {
+  border: 1px solid #405669;
+  background: #0f1b27;
+  padding: 9px 13px;
+  min-height: 42px;
+  cursor: pointer;
+  border-radius: 0;
+  font-size: 14px;
+}
+button.primary { background: var(--y); color: #000; border-color: var(--y); font-weight: bold }
+button[aria-pressed=true] { border-color: var(--c); background: #003135; color: var(--c) }
+button:hover:enabled, select:hover { border-color: var(--c) }
+button.primary:hover:enabled { background: var(--c) }
+button:disabled, input:disabled { cursor: default; opacity: .48 }
+input[type=range] { width: 100%; cursor: ew-resize; height: 28px; accent-color: var(--y); margin: 0 }
+textarea { background: #040a11; color: white; resize: vertical; cursor: text; font-size: 16px }
+select { width: 100% }
+canvas { width: 100%; height: auto; display: block }
+.bench { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 16px; align-items: start }
+.stage, .controls { background: #091019; border: 1px solid var(--line); padding: 18px; min-width: 0 }
+.controls { display: grid; grid-template-columns: minmax(0, 1fr); gap: 15px; box-shadow: inset 0 2px var(--c); font-size: 14px }
+.stage { background: radial-gradient(ellipse at 75% 14%, #0c202a, #080f17 72%) }
+.buttons { display: flex; gap: 8px; flex-wrap: wrap }
+.buttons button { flex: auto }
+.label { color: var(--c); font-size: 12px; font-weight: bold; letter-spacing: .11em; text-transform: uppercase }
+.hint { color: var(--dim); font-size: 13px; line-height: 1.55 }
+.stat { display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap; font-size: 14px }
+.stat output { color: var(--y); font-variant-numeric: tabular-nums }
+.lab-notes { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; padding-top: 22px; color: var(--dim); font-size: 14px }
+.lab-notes p { border-left: 2px solid var(--line); padding-left: 16px }
+.lab-notes b { color: var(--fg) }
+.prompt { display: flex; gap: 10px; align-items: start; margin: 8px 0 }
+.prompt textarea { flex: 1; height: 44px; white-space: pre; overflow-wrap: normal }
+.matrix { height: clamp(255px, 32vw, 385px); cursor: crosshair; margin: 12px 0 }
+.key { display: inline-block; vertical-align: middle; width: 64px; height: 10px; background: linear-gradient(90deg, #10232c, #068b95 25%, #04b2bd 50%, var(--c)) }
+.predictions { display: grid; gap: 4px; margin: 8px 0 }
+.predictions button { padding: 5px 10px; display: grid; grid-template-columns: 2ch 1fr 7ch; gap: 8px; align-items: center; text-align: right }
+.predictions b { color: white; text-align: center; font-size: 17px }
+.predictions i { height: 7px; background: linear-gradient(to right, var(--c) var(--pct), #293745 var(--pct)) }
+.controls label { display: block }
+.controls .label { display: block; margin-bottom: 6px }
+.fit { height: clamp(215px, 23vw, 285px) }
+.loss { height: 160px }
+.legend { display: grid; gap: 5px }
+.legend .stat { border-left: 3px solid; padding-left: 8px }
+.legend output { color: var(--fg) }
+.error { border: 1px solid var(--r); padding: 20px }
+.error button { margin-top: 14px }
+@media (max-width: 850px) {
+  .bench, .lab-notes { grid-template-columns: minmax(0, 1fr) }
+  #picker a { flex-direction: column; padding: 9px 2px; gap: 5px }
+  [data-lab=transformer] .controls, [data-lab=optimizers] .controls { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start }
+  .controls > *:only-child, .controls > .hint, .controls > .buttons { grid-column: 1 / -1 }
+}
+@media (max-width: 620px) {
+  #picker { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 5px; margin-bottom: 18px }
+  #picker a { grid-column: span 2; font-size: 12px; padding: 7px 0 }
+  #picker a:nth-child(n+4) { grid-column: span 3; flex-direction: row }
+  #picker svg { width: 19px; height: 19px }
+  header .wrap { gap: 10px; font-size: 12px }
+  h1 { padding: 18px 0 16px }
+  #intro { font-size: 14px; margin: 8px 0 14px }
+  .stage, .controls { padding: 12px }
+  [data-lab] .controls { grid-template-columns: minmax(0, 1fr) }
+  .matrix { height: clamp(235px, 70vw, 310px) }
+  .prompt { flex-wrap: wrap }
+  .prompt textarea { flex-basis: 100%; height: 60px; white-space: pre-wrap }
+  .prompt button { flex: 1 }
+}
+@media (max-width: 370px) {
+  #notes { font-size: 11px }
+  #picker a { font-size: 11px }
+}
