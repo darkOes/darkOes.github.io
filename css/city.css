@@ -14,7 +14,7 @@
 #sky-map a:is(:hover,:focus-visible){z-index:2}
 #sky-map a:is(:hover,:focus-visible) span{display:block}
 #sky-map a:is(:hover,:focus-visible) b{color:#071623;background:var(--y);border-color:var(--y);transform:scale(1.14)}
-#sky-settings{position:absolute;bottom:24px;left:54%;z-index:2;display:flex;gap:2px}
+#sky-settings{position:absolute;bottom:24px;left:min(54%,50% + 70px);z-index:2;display:flex;gap:2px}
 #sky-settings button{border:0;color:#e5f4ff;background:#050910cf;padding:6px 11px;font-size:12px;min-height:37px;letter-spacing:.08em}
 #sky-settings button:hover{color:var(--y)}
 #sky-settings button:before{content:"↻ ";color:var(--c)}
@@ -74,8 +74,26 @@
 #sky-settings #sky-winter{color:#c6ecff;font-size:19px;line-height:1;min-width:37px;padding:2px}
 #sky-winter[aria-pressed=true]{color:#fff;background:#123d56;box-shadow:inset 0 -2px #84fffa;text-shadow:0 0 7px cyan}
 #sky-settings #sky-winter:before{content:none}
+#sky-settings #sky-fireworks{display:grid;place-items:center;min-width:37px;padding:2px;color:#ffdd88}
+#sky-settings #sky-fireworks:before{content:none}
+#sky-fireworks svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round}
+#sky-fireworks[aria-pressed=true]{background:#4b2744;box-shadow:inset 0 -2px #ffcd84}
+#sky-settings button:is(:hover,:focus-visible){background:#133451;color:#fff4aa}
+#sky-countdown{position:absolute;z-index:2;pointer-events:none;transform:translateX(-50%);white-space:nowrap;
+  background:#060f20e8;color:#ffe9ac;border:1px solid #ffc87582;letter-spacing:.07em;
+  font:bold clamp(11px,1vw,15px)/1.35 Consolas,"Courier New",monospace;padding:4px 9px}
+.hero :is(#sky-ads,#sky-map,#sky-countdown){transition:opacity 1.5s}
+.hero.city-offline :is(#sky-ads,#sky-map,#sky-countdown):not(:hover,:focus-within){opacity:0;transition-duration:.65s}
+@media(max-width:1180px){#sky-settings button:before{content:none}}
+@media(max-width:415px){
+  .hero .flight-link .locator{display:none}
+  .hero #sky-settings #sky-fireworks{min-width:31px}
+  #sky-countdown{padding:3px 6px;letter-spacing:.02em}
+}
+@media(max-width:340px){.hero .flight-link{padding-inline:3px}.hero #sky-settings button{padding-inline:3px}}
 .hero.winter .tag i{background:#d6fbff;box-shadow:0 0 10px #50dfff}
 @media(min-width:760px) and (max-width:935px){#sky-settings{left:43%}#sky-settings button{padding-inline:6px;letter-spacing:0}}
+@media(min-width:760px) and (max-width:835px){.hero .flight-link{letter-spacing:.06em;padding-inline:8px;gap:7px}}
 @media(max-width:480px){#sky-settings button:before{content:none}#sky-settings{left:10px}.hero .flight-link{right:10px}}
 @media(max-width:385px){.hero .flight-link .locator{display:none}.hero .flight-link{gap:4px;letter-spacing:0;font-size:10px}.hero #sky-settings button{font-size:10px;padding-inline:5px}.hero #sky-settings #sky-winter{font-size:16px;min-width:31px}}
 

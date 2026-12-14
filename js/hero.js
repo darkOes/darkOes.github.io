@@ -4,7 +4,7 @@
   const {RM, hs} = DK;
   const canvas = document.getElementById('city'), ctx = canvas.getContext('2d');
   const hero = document.getElementById('top'), moon = document.getElementById('moon-link');
-  const layers = [], lights = [], stars = [];
+  const layers = [], lights = [], stars = [], homes = [];
   const cyan = '#36f8ff', rose = '#ff397c', gold = '#ffda73';
   const reflection = document.createElement('canvas'), water = reflection.getContext('2d');
   let W, H, D, dx, dy, horizon, unit, left, mx, my, radius;
@@ -36,7 +36,7 @@
   // The game owns progress. The skyline only mirrors its latest checkpoint.
   const mission=byId('silent-link'), signs=byId('sky-ads');
   const station=byId('ad-ghost').querySelector('b'), poster=byId('ad-silent').querySelector('b');
-  let stage, lastAd=-1, tuned=-Infinity;
+  let stage, beacon, lastAd=-1, tuned=-Infinity;
   function updatePosters(frame){
     if(frame===lastAd)return;
     lastAd=frame;
@@ -44,19 +44,26 @@
     poster.textContent=['SILENT','NIGHT',stage===6?'AURORA':DK.pl?'GRAJ ↗':'PLAY ↗'][frame%3];
   }
   function syncStory(){
-    stage=0;
+    const previous=stage, previousBeacon=beacon;
+    stage=0;beacon=false;
     try {
       const saved=JSON.parse(localStorage.getItem('nf_silent_v1'))?.stage;
       if(Number.isInteger(saved) && saved>=1 && saved<=6)stage=saved;
     } catch {}
+    try {beacon=JSON.parse(localStorage.getItem('nf_0203_v1'))?.stage===5;} catch {}
+    hero.classList.toggle('beacon',beacon);
     mission.dataset.stage=String(stage);
     mission.classList.toggle('complete',stage===6);
     mission.querySelector('b').textContent=stage===6?'Aurora ✓':stage?
       (DK.pl?'Wznów':'Resume')+' '+stage+'/5 ↗':(DK.pl?'Graj ↗':'Play ↗');
     lastAd=-1;updatePosters(0);
+    if(W && (previous!==stage || previousBeacon!==beacon)){W=0;resize();}
   }
   syncStory();
-  addEventListener('storage',e=>{if(!e.key || e.key==='nf_silent_v1')syncStory();});
+  addEventListener('storage',e=>{
+    if(!e.key || e.key==='nf_silent_v1' || e.key==='nf_0203_v1')syncStory();
+    if(!e.key || e.key==='dk-winter')syncSeason();
+  });
   addEventListener('pageshow',syncStory);
   // The occasional call from the dark star can also be replayed on demand.
   function tune(){if(!RM)tuned=performance.now()/1000;}
@@ -98,6 +105,11 @@
     return enabled;
   }
   let winter=winterMode();
+  function syncSeason(){
+    const enabled=winterMode();
+    if(winter===enabled)return;
+    winter=enabled;season();forecast=0;W=0;climate();resize();
+  }
   function season(){
     snowSwitch.title=DK.pl?'Świąteczna zima':'Winter lights & snow';
     snowSwitch.setAttribute('aria-label',snowSwitch.title);
@@ -135,10 +147,117 @@
   clock.onclick=()=>{cycle=nextChoice(cycle,phase,times);changeSky();};
   wx.onclick=()=>{forecast=nextChoice(forecast,conditions,weather);changeSky();};
   climate();
+  // The clock is local. Previewing midnight never changes the chosen sky or date.
+  const party=document.createElement('button'), countdown=document.createElement('span');
+  party.id='sky-fireworks';party.type='button';
+  party.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17v4M12 15v-3M12 7V2M6 9H2M18 9h4M8 5 5 2m11 3 3-3M8 13l-4 4m12-4 4 4"/><circle cx="12" cy="9" r="1"/></svg>';
+  party.title=DK.pl?'Podgląd sylwestra i fajerwerków':'Preview New Year’s Eve fireworks';
+  party.setAttribute('aria-label',party.title);
+  party.setAttribute('aria-pressed','false');
+  byId('sky-settings').append(party);
+  countdown.id='sky-countdown';countdown.hidden=true;
+  countdown.setAttribute('role','timer');
+  canvas.parentElement.append(countdown);
+  let preview=null, midnight=0, clockSecond=-1, skyTimer;
+  let darkAt=-Infinity;
+  const reported=new Map();
+  function cityEvent(type,pass){
+    if(RM || document.hidden || reported.get(type)===pass)return;
+    reported.set(type,pass);
+    document.dispatchEvent(new CustomEvent('city-event',{detail:{type}}));
+  }
+  document.addEventListener('project-0203',()=>{
+    if(!RM && performance.now()-darkAt>4500)darkAt=performance.now();
+  });
+  party.onclick=()=>{
+    preview=preview===null?Date.now():null;
+    party.setAttribute('aria-pressed',String(preview!==null));
+    clockSecond=-1;draw(0);
+  };
+  function festival(now){
+    const second=Math.floor((now-(preview??0))/1000);
+    if(clockSecond!==second){
+      clockSecond=second;
+      const d=new Date(now), january=d.getMonth()===0 && d.getDate()===1;
+      const newYear=d.getFullYear()+(january?0:1);
+      midnight=new Date(newYear,0,1).getTime();
+      if(preview!==null && !RM && now-preview>=17000){
+        preview=null;party.setAttribute('aria-pressed','false');
+      }
+      const delta=preview===null ? midnight-now : RM?-1000:preview+4000-now;
+      const active=preview!==null || (delta<=86400000 && delta>-60000);
+      countdown.hidden=!active;
+      if(active){
+        const n=Math.ceil(delta/1000), pad=v=>String(v).padStart(2,'0');
+        const remaining=[Math.floor(n/3600),Math.floor(n/60)%60,n%60].map(pad).join(':');
+        countdown.textContent=n>0?newYear+(DK.pl?' ZA ':' IN ')+remaining:
+          (DK.pl?'DOBREGO ':'HAPPY ')+newYear+'!';
+      }
+      // In Lite only the digits change. Repaint the canvas at midnight and at the end.
+      if(RM){
+        clearTimeout(skyTimer);
+        if(preview===null && delta>-60000 && delta<=172800000){
+          const delay=delta>86400000?delta-86400000+10:delta>0?1010-now%1000:60010+delta;
+          skyTimer=setTimeout(()=>{
+            const current=Date.now();
+            if(current<midnight && !countdown.hidden)festival(current);
+            else draw(0);
+          },delay);
+        }
+      }
+    }
+    if(countdown.hidden)return -Infinity;
+    const age=(now-(preview===null?midnight:preview+4000))*.001;
+    return RM && (preview!==null || age>=0)?1:age;
+  }
+  function fireworks(age){
+    if(age<-4)return;
+    // Let the sky deepen behind the type, leaving the selected weather and time intact.
+    const show=Math.max(0,Math.min(1,age+4,((preview===null?60:13)-age)/1.5));
+    ctx.globalAlpha=show*(phase===1?.08:.54);ctx.fillStyle='#061027';ctx.fillRect(0,0,W,horizon);
+    ctx.globalAlpha=1;
+    if(age<0)return;
+    cityEvent('fireworks',preview??midnight);
+    const period=W<640?1.32:1.04, n=W<640?16:24, size=Math.min(unit*.123,horizon*.176);
+    const latest=Math.floor(age/period);
+    for(let i=latest-2;i<=latest;i++){
+      if(i<0 && !RM)continue;
+      const dt=RM?1.14+(latest-i)*.23:age-i*period;
+      if(dt>2.65)continue;
+      const x=xAt([.42,.71,.22,.59,.79][(i+5)%5]+.05*(hs(i,44)-.5)), y=yAt(.15+.15*hs(i,45));
+      const color=bulbs[(i+5)%5];
+      if(dt<.5){
+        const ry=y+(horizon-y)*.57*(1-dt*2)**2;
+        letters(ctx,'+',x,ry,color);letters(ctx,':',x,ry+dy,gold,.64);
+        continue;
+      }
+      const f=(dt-.5)/2.15, fade=show*Math.sin(Math.PI*Math.pow(f,.69))**1.25;
+      const radius=size*(.87+.2*hs(i,50))*(1-(1-f)**4);
+      ctx.globalAlpha=fade*.56;glow(ctx,x,y,radius+1,color+'64');ctx.globalAlpha=1;
+      for(let j=0;j<n;j++){
+        const angle=j*2*Math.PI/n+hs(i,81), r=radius*(.75+hs(j,i)*.32);
+        const sx=Math.cos(angle)*r,sy=Math.sin(angle)*r,fall=f*f*size*.86;
+        letters(ctx,j%3?'+':'*',x+sx,y+sy+fall,j%4?color:'#fff4d5',fade);
+        letters(ctx,'.',x+sx*.7,y+sy*.7+fall*.8,gold,fade*.9);
+      }
+    }
+  }
+  function aurora(g){
+    // A cached ribbon of coloured type, earned by completing Silent Night.
+    for(let x=-18;x<W+18;x+=dx){
+      const u=(x-left)/unit, y=horizon*(.18+.08*Math.sin(u*9)+.035*Math.sin(u*22));
+      const h=horizon*(.09+.13*hs(x,48)), tint=Math.sin(u*13)>.26?'#a281ff':'#55ffd1';
+      const curtain=g.createLinearGradient(0,y-h,0,y+dy);
+      curtain.addColorStop(0,tint+'00');curtain.addColorStop(.85,tint+'44');curtain.addColorStop(1,tint+'00');
+      g.fillStyle=curtain;g.fillRect(x,y-h,dx,h+dy);
+      letters(g,hs(49,x)>.35?'|':':',x,y-dy,tint,.28);
+    }
+  }
   function skyLayer(g) {
     const grad=g.createLinearGradient(0,0,0,horizon);
     skies[phase].forEach((col,i)=>grad.addColorStop(i*.25,col));
     g.fillStyle=grad; g.fillRect(-24,0,W+48,horizon);
+    if(stage===6)aurora(g);
     glow(g,mx,my,radius*3.1,'#ff994651');
     glow(g,mx,my,radius*1.6,'#ffd56e66');
     glow(g,mx,my,radius*1.14,'#ffcb7aaf');
@@ -211,6 +330,11 @@
       }
     }
     if(!near)return;
+    if(depth===2 && [46,7,8,12,19,11,66].includes(seed)){
+      const span=Math.min(5,colCount-3), row=3+seed%3;
+      homes.push({x,y,seed,width:colCount*dx,
+        roomX:seed%2===0?edge-(span+1)*dx:x+dx,roomY:y+row*dy,span});
+    }
     const stripe=seed%2===0?x+dx:edge-dx*2;
     const high=Math.min(rows-4,Math.max(3,Math.round(rows*.4)));
     for(let j=0;j<high;j++){
@@ -282,6 +406,7 @@
     horizon=Math.ceil(H*.825);unit=W<760?Math.min(W,720):Math.min(W*.582,H*1.8);
     left=W-unit; mx=xAt(.547);my=yAt(.324);
     radius=Math.min(.147*unit,horizon*.199);
+    Object.assign(countdown.style,{left:mx+'px',top:Math.max(7,my-radius-32)+'px'});
     Object.assign(moon.style,{width:2*radius+'px',height:2*radius+'px',left:mx-radius+'px',top:canvas.offsetTop+my-radius+'px'});
     map.hidden=byId('sky-settings').hidden=false;
     for(const a of map.children){
@@ -293,7 +418,7 @@
       Object.assign(a.style,{left:xAt(x)+'px',top:yAt(y)+'px'});
     }
     signs.hidden=false;
-    layers.length=lights.length=stars.length=0;
+    layers.length=lights.length=stars.length=homes.length=0;
     skyLayer(layer());
     skyline();
     if(winter) buildPine();
@@ -304,17 +429,120 @@
     for(const layer of layers) water.drawImage(layer,-24*D,reflection.height-layer.height);
     draw(0);
   }
-  function airTraffic(t){
-    // Dirigible, escort drones and a scrolling projection above the station.
-    const x=xAt(1.27-((t/93+.17)%1)*2),y=yAt(.23)+5*Math.sin(t*.41);
-    letters(ctx,'  .-=======-.',x,y-dy,'#adfaff',.85);
-    letters(ctx,'><[  GHOST  ]>',x,y,'#ffc079');
-    letters(ctx,'  \\___[=]__/',x,y+dy,'#d1e8ff');
-    glow(ctx,x+6*dx,y+dy,dy*2,'#ffb13450');
+  // The antlers, red coat and gold runners use separate inks on one type grid.
+  function sleigh(t,pass){
+    ctx.save();
+    const size=Math.max(7.5,Math.min(14,unit/51,horizon/31));
+    ctx.font='bold '+size+'px '+Ascii.FAM;
+    const cell=ctx.measureText('M').width, row=size*.82;
+    const x=xAt(-.25+1.49*pass)-cell*11, y=yAt(.168-.062*Math.sin(pass*Math.PI))+Math.sin(t*1.25)*2;
+    const ink=(str,a,b,c)=>letters(ctx,str,x+cell*a,y+row*b,c);
+    for(let i=1;i<=13;i++){
+      const u=(i/13+t*.48)%1;
+      letters(ctx,i%4?'.':'+',x-cell*u*18,y+row*(1.9+Math.sin(i*12)*u),gold,1-u);
+    }
+    ctx.shadowColor='#080819';ctx.shadowBlur=2;
+    ink('o_',4,-1.7,'#fff');ink('/^\\',5,-1.7,'#ff3b52');
+    ink('_+_ (o>',1,-.8,'#fff6dc');ink('[#] /@\\_',1,.04,'#ff4260');
+    ink('\\________)',0,.9,'#fe5277');ink(' -=======~',0,1.58,gold);
+    for(let i=0;i<2;i++){
+      const a=12+i*9, beat=t*4.4+i*1.4, b=.32*Math.sin(beat)-i*.42;
+      ink('--',a-2,b+.46,gold);ink('YvY',a+3,b-1.6,'#ffe7a0');
+      ink('/^>',a+3,b-.8,'#fff1c8');ink('~(__/',a,b,'#ffd28c');
+      ink(Math.cos(beat)>0?'/  \\':' \\ /',a+1,b+.8,'#ffe8cd');
+      if(i){
+        const tx=x+(a+6.3)*cell,ty=y+(b-.25)*row;
+        glow(ctx,tx,ty,cell*2,'#ff2849e6');ink('*',a+6,b-.8,'#ff6573');
+      }
+    }
+    ctx.restore();
+  }
+  function airship(t,pass){
+    ctx.save();
+    ctx.font='bold '+Math.min(14,Math.max(8,unit/49))+'px '+Ascii.FAM;
+    const cell=ctx.measureText('M').width,row=cell*1.46;
+    const x=xAt(1.2-1.35*pass)-cell*11,y=yAt(.205)+4*Math.sin(t*.52);
+    const ink=(str,a,b,c)=>letters(ctx,str,x+cell*a,y+row*b,c);
+    glow(ctx,x+10*cell,y,cell*12,'#213366a0');
+    ctx.shadowColor='#031120';ctx.shadowBlur=3;
+    ink('.-==========-.',3,-1.5,'#baf4ff');
+    ink('/  :        :  \\  /|',2,-.77,cyan);
+    ink('<===  GHOST  ====[==|',1,0,'#fff4c4');
+    ink('\\__:________:__/  \\|',2,.74,'#a1ceff');
+    ink('\\[:::]/',7,1.47,gold);
+    if(winter)for(let i=0;i<7;i++){
+      const col=bulbs[i%5], bx=x+cell*(3.45+i*2.35),by=y+row*(1.12+.39*Math.sin(i*Math.PI/3));
+      glow(ctx,bx+cell*.5,by+cell*.4,cell*1.4,col+'88');letters(ctx,'*',bx,by,col);
+    }
+    glow(ctx,x+cell,y+row*.36,cell*2.2,'#ff6165cc');ctx.restore();
+  }
+  function airTraffic(t,events){
+    const round=Math.floor((t+8)/62), p=(t+8)%62;
+    if(winter && p<19){
+      sleigh(t,p/19);
+      if(events && p>.75)cityEvent('sleigh',round);
+    }
+    const flightTime=p-(winter?21:-4);
+    if(flightTime>=0 && flightTime<28){
+      airship(t,flightTime/28);
+      if(events && p>.75 && flightTime>3)cityEvent('airship',round);
+    }
     for(let i=0;i<3;i++){
       const tx=xAt(((t*.027+.56)%1)*1.6-.53)-i*dx*6, ty=yAt(.38)+Math.sin(t*1.1-i)*dy+i*dy;
       glow(ctx,tx,ty,13,'#36f8ff66');letters(ctx,'-v-',tx-dx,ty-dy/2,'#a5efff');
     }
+  }
+  function residents(t,offset,events){
+    const cycle=Math.floor(t/51), age=t%51-35, block=[8,7,46,19,12][cycle%5];
+    const shade=RM?0:Math.min(1,Math.max(0,age/1.6),Math.max(0,(8-age)/2.8));
+    if(shade && events)cityEvent('blackout',cycle);
+    for(const home of homes){
+      const {roomX,roomY,span,seed}=home;
+      if(span>=3 && roomY+2*dy<horizon){
+        const x=roomX+offset,y=roomY,w=span*dx;
+        const evening=phase===3?.67:1;
+        const light=evening*(.82+.18*Math.sin(t*.43+seed));
+        ctx.fillStyle='#061328';ctx.fillRect(x-1,y-1,w+2,dy*2+2);
+        ctx.globalAlpha=light;ctx.fillStyle=seed%3?'#ffc18a':'#82e5ee';
+        ctx.fillRect(x,y,w,dy*1.82);ctx.globalAlpha=1;
+        const pace=Math.max(-1,Math.min(1,Math.sin(t*.65+seed)*1.6));
+        const person=x+(w-dx)/2+pace*(w-2.6*dx)*.36;
+        letters(ctx,'o',person,y,'#151c36');
+        letters(ctx,pace>.65?'/|/':'/|\\',person-dx,y+dy*.8,'#151c36');
+        ctx.fillStyle='#10203988';ctx.fillRect(x+w*.23,y,1,dy*1.82);
+        ctx.fillRect(x,y+dy*1.62,w,dy*.2);
+      }
+      if(shade && (seed===block || block===19 && seed===11)){
+        // Follow each building's outline instead of darkening a rectangle of sky.
+        const x=home.x+offset, y=home.y,w=home.width,inset=Math.min(2,Math.floor(w/dx*.18))*dx;
+        ctx.globalAlpha=.92*shade*shade*(3-2*shade);ctx.fillStyle='#030a18';
+        ctx.fillRect(x+inset,y,w-2*inset,2*dy);
+        ctx.fillRect(x,y+2*dy,w,horizon-y-2*dy);
+        ctx.globalAlpha=1;
+      }
+    }
+  }
+  function signal(t,blackout){
+    if(blackout){
+      ctx.globalAlpha=blackout;ctx.fillStyle='#01040c';ctx.fillRect(0,0,W,H);ctx.globalAlpha=1;
+    }
+    if(!beacon && !blackout)return;
+    const home=homes.find(h=>h.seed===8);
+    if(!home)return;
+    const x=home.x+Math.round(-pan*13)+Math.floor(home.width/dx*.62)*dx+dx*.5;
+    const y=home.y-dy*(3+Math.floor(hs(8,44)*5));
+    const strength=beacon?1:blackout;
+    ctx.save();ctx.globalAlpha=strength;
+    const beam=ctx.createLinearGradient(0,0,0,y);
+    beam.addColorStop(0,'#52ffd600');beam.addColorStop(1,'#52ffd646');
+    ctx.fillStyle=beam;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-3*dx,0);ctx.lineTo(x+3*dx,0);ctx.fill();
+    glow(ctx,x,y,dx*(4.4+.55*Math.sin(t*1.7)),'#42ffbfbe');
+    ctx.textAlign='center';letters(ctx,'*',x,y-dy*.48,'#ecffff',strength);
+    if(blackout>.01){
+      ctx.font='bold '+Math.max(11,dy*1.25)+'px '+Ascii.FAM;
+      letters(ctx,'02:03',x,y-dy*2.7,'#77ffcd',blackout);
+    }
+    ctx.restore();
   }
   function transit(t){
     const y=horizon-dy*1.8;
@@ -426,9 +654,15 @@
   }
   function draw(ms){
     if(ms-last<32 && ms)return;
+    const events=!!ms && !RM;
     last=ms;
-    const t=ms*.001;
-    const minute=Math.floor(Date.now()/30000);
+    ms=RM?0:ms||performance.now();
+    const t=ms*.001,now=Date.now(), age=festival(now);
+    const dark=(ms-darkAt)*.001, fade=Math.max(0,Math.min(1,dark/.7,(3.7-dark)/1.8));
+    const blackout=fade*fade*(3-2*fade);
+    const offline=dark<2.6;
+    if(hero.classList.contains('city-offline')!==offline)hero.classList.toggle('city-offline',offline);
+    const minute=Math.floor(now/30000);
     if(minute!==lastMinute){
       lastMinute=minute;
       const before=phase;climate();
@@ -443,16 +677,12 @@
     for(let i=0;i<layers.length;i++){
       const layer=layers[i];
       ctx.drawImage(layer,offset(i),0,layer.width/D,layer.height/D);
-      if(!i)for(const {x,y} of stars)letters(ctx,'+',x,y,'#ddfaff',.5+.45*Math.sin(t*2+x));
-      if(i===1)airTraffic(t);
-      if(i===3 && !RM && t%41>36){
-        const k=t%41-36, x=xAt([.17,.305,.76,.87][Math.floor(t/41)%4])+shift;
-        const w=unit*.115;
-        const shade=ctx.createLinearGradient(x-w*.5,0,x+w*.5,0);
-        for(const [u,c] of [[0,'00'],[.18,'ed'],[.82,'ed'],[1,'00']])shade.addColorStop(u,'#030913'+c);
-        ctx.globalAlpha=Math.min(1,k*3,5-k);
-        ctx.fillStyle=shade;ctx.fillRect(x-w*.5,yAt(.45),w,yAt(.55));ctx.globalAlpha=1;
+      if(!i){
+        for(const {x,y} of stars)letters(ctx,'+',x,y,'#ddfaff',.5+.45*Math.sin(t*2+x));
+        if(!blackout)fireworks(age);
       }
+      if(i===1 && age<-4)airTraffic(t,events && t>.45 && !blackout);
+      if(i===3)residents(t,offset(i)+24,events && !blackout && age<-4);
       if(i===2 || i===3){
         const way=i===2?1:-1;
         const p=(t*.045+(i===2?.37:.16))%1;
@@ -487,6 +717,7 @@
     if(winter)festive(t);
     atmosphere(t,ms);
     transmission(t);
+    signal(t,blackout);
   }
   // Draw the same skyline full-window for the approach, with nearer buildings
   // moving out of the way faster. The game takes over with a real WebGL camera.
@@ -536,7 +767,7 @@
   for(const a of hero.querySelectorAll('a[href*="entry=city"]'))a.addEventListener('click',enter);
   addEventListener('pageshow',e=>{
     cancelFlight();
-    if(e.persisted && winter!==winterMode()){winter=winterMode();season();forecast=0;W=0;climate();resize();}
+    if(e.persisted){syncSeason();draw(0);}
   });
   addEventListener('keydown',e=>{if(e.key==='Escape')cancelFlight();});
   if(!RM){

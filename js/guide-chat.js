@@ -22,12 +22,45 @@
   trigger.setAttribute('aria-label', chatName);
   trigger.setAttribute('aria-haspopup', 'dialog');
   panel.setAttribute('aria-label', chatName);
-  title.textContent = 'GHOST';
+  title.innerHTML = 'GHOST <small>2.0</small><span id="gwMood"></span>';
   header.prepend(avatar());
+  const faces = {
+    curious: ['o o', '-', t('Curious', 'Ciekawość')],
+    cheerful: ['^ ^', 'u', t('Happy', 'Radość')],
+    surprised: ['O O', 'o', t('Surprised', 'Zdziwienie')],
+    worried: ['o O', '~', t('Uneasy', 'Niepokój')],
+    focused: ['- -', '.', t('Thinking', 'Skupienie')],
+    asleep: ['- -', 'z', t('Sleepy', 'Senność')]
+  };
+  function mood(name) {
+    if (widget.dataset.mood === name) return;
+    widget.dataset.mood = name;
+    const [eyes, mouth, caption] = faces[name];
+    for (const sprite of widget.querySelectorAll('.gw-sprite')) {
+      sprite.querySelector('b').textContent = ' ' + eyes + ' ';
+      sprite.querySelector('i').textContent = mouth;
+    }
+    $('gwMood').textContent = caption;
+    trigger.title = chatName + ' · ' + caption;
+  }
   $('gwX').insertAdjacentHTML('beforebegin',
     `<button id="gwMode" type="button" aria-controls="gwTour" aria-expanded="false">${t('Guide me', 'Oprowadź mnie')}</button>`);
   header.insertAdjacentHTML('afterend', `
     <div class="gw-location"><span id="gwSpot"></span><span id="gwCount"></span></div>
+    <div id="gwProfile">
+      <details id="gwMemory">
+        <summary><span id="gwSummary"></span></summary>
+        <div id="gwFlight">
+          <p id="gwGreeting"></p>
+          <a href="night-flight/?story=0203">PROJECT 02:03 <b id="gwProject"></b></a>
+          <a href="night-flight/?story=silent">Silent Night <b id="gwSilent"></b></a>
+          <p id="gwStats"></p>
+          <p id="gwSignal" hidden></p>
+          <button type="button" id="gwForget">${t('Forget my visits', 'Zapomnij wizyty')}</button>
+        </div>
+      </details>
+      <button id="gwMute" type="button" aria-label="${t('Mute GHOST hints', 'Wycisz podpowiedzi GHOST')}"></button>
+    </div>
     <div id="gwTour" hidden>
       <p id="gwTip" aria-live="polite"></p>
       <a id="gwVisit"></a>
@@ -35,6 +68,12 @@
         <button id="gwPrev" type="button">← ${t('Back', 'Wstecz')}</button>
         <button id="gwNext" type="button"></button>
       </div>
+    </div>`);
+  widget.insertAdjacentHTML('beforeend', `
+    <div id="gwAside" hidden>
+      <span id="gwWhisper"></span>
+      <button type="button" id="gwHush">${t('Mute', 'Wycisz')}</button>
+      <button type="button" id="gwDismiss" aria-label="${t('Dismiss hint', 'Zamknij podpowiedź')}">×</button>
     </div>`);
   intro.textContent = t(
     'Ask about the portfolio in English or Polish. Other prompts start a sci-fi scene in English, generated on this device.',
@@ -44,6 +83,125 @@
     `<button type="button" id="gwClear">${t('Clear chat', 'Wyczyść czat')}</button>`);
   const tour = $('gwTour'), mode = $('gwMode'), clear = $('gwClear');
   const prev = $('gwPrev'), next = $('gwNext'), visit = $('gwVisit');
+
+  // Keep the conversation in sessionStorage. Across visits, remember only two
+  // counters. Night Flight is the sole writer of the player's saves.
+  const memoryKey = 'dk-ghost-visits-v2', muteKey = 'dk-ghost-muted';
+  const read = key => { try { return JSON.parse(localStorage.getItem(key)) || {}; } catch { return {}; } };
+  const number = (v, max = 10000000) => Number.isInteger(v) && v >= 0 && v <= max ? v : 0;
+  const bits = n => number(n).toString(2).split('1').length - 1;
+  const memory = read(memoryKey), profile = $('gwProfile'), aside = $('gwAside');
+  let visits = number(memory.visits), previousBadges = number(memory.badges), muted = read(muteKey) === 1;
+  let silent = 0, project = 0, badges = 0, latest = '', remembered = false;
+  const stageLabel = (n, end) => n === end ? t('Complete ✓', 'Ukończono ✓')
+    : n ? t('Resume ', 'Wznów ') + n + '/' + (end - 1) : t('Play ↗', 'Graj ↗');
+  function readProgress() {
+    const up = read('nf_up'), rep = read('nf_rep_v1');
+    silent = number(read('nf_silent_v1').stage, 6);
+    project = number(read('nf_0203_v1').stage, 5);
+    badges = bits(up.badges);
+    const rank = ['Rookie', 'Courier', 'Local', 'Headliner', 'Legend'].includes(rep.rank) ? rep.rank : '';
+    const stats = [t('Badges ', 'Odznaki ') + badges, t('Signals ', 'Sygnały ') + bits(up.relics)];
+    if (rank) stats.push(rank + ' · ' + number(rep.xp) + ' REP');
+    if (rep.jobs || rep.wins) stats.push(t('Jobs ', 'Zlecenia ') + number(rep.jobs), t('Wins ', 'Wygrane ') + number(rep.wins));
+    $('gwStats').textContent = stats.join('  /  ');
+    $('gwSilent').textContent = stageLabel(silent, 6);
+    $('gwProject').textContent = stageLabel(project, 5);
+    $('gwSummary').textContent = project && project < 5 ? '02:03 · ' + stageLabel(project, 5)
+      : silent && silent < 6 ? 'Silent Night · ' + stageLabel(silent, 6)
+      : t('Flight log', 'Dziennik lotów') + (badges ? ' · ' + badges + ' ✦' : '');
+    $('gwGreeting').textContent = visits > 1
+      ? t('Welcome back, pilot. Visit ', 'Miło cię znów widzieć. Wizyta ') + '#' + visits + '.'
+      : t('Your progress on this device', 'Twoje postępy na tym urządzeniu');
+    $('gwForget').hidden = !remembered;
+    if (!pending) mood(badges > previousBadges || visits > 1 ? 'cheerful' : idleFace());
+  }
+  function idleFace() {
+    const hour = new Date().getHours();
+    return hour < 6 ? 'asleep' : 'curious';
+  }
+  function arrive(resume = false) {
+    const previous = read(memoryKey);
+    previousBadges = number(previous.badges);
+    const reload = performance.getEntriesByType?.('navigation')[0]?.type === 'reload';
+    visits = number(previous.visits) + (resume || !reload || !previous.visits ? 1 : 0);
+    try {
+      localStorage.setItem(memoryKey, JSON.stringify({visits, badges:bits(read('nf_up').badges)}));
+      remembered = true;
+    } catch { visits = 0; remembered = false; }
+    readProgress();
+  }
+  $('gwForget').onclick = () => {
+    try { localStorage.removeItem(memoryKey); } catch {}
+    visits = 0; previousBadges = badges; remembered = false;
+    readProgress();
+    $('gwMemory').querySelector('summary').focus();
+  };
+
+  // City comments never open the chat, interrupt a modal or move focus.
+  const news = {
+    sleigh: ['cheerful', t('No engine. Just bells. Look up!', 'Nie słyszę silnika. Tylko dzwonki. Spójrz w górę!')],
+    airship: ['curious', t('I can see the whole city from that airship.', 'Z tego sterowca widzę całe miasto.')],
+    blackout: ['worried', t('The grid went dark. I can still hear you.', 'Zgasły światła. Nadal cię słyszę.')],
+    fireworks: ['surprised', t('That burst lit up every window!', 'Ten rozbłysk rozświetlił wszystkie okna!')],
+    '0203': ['worried', t('02:03. Two signals from Ashfall. Are you listening?', '02:03. Dwa sygnały z Popieliska. Słuchasz?')]
+  };
+  let hintTimer, moodTimer, arrivalHint, lastHint = -Infinity, hints = 0;
+  function dismiss() {
+    clearTimeout(hintTimer);
+    clearTimeout(arrivalHint);
+    aside.hidden = true;
+  }
+  function silence(on, persist = true) {
+    muted = on;
+    if (persist) try { localStorage.setItem(muteKey, on ? '1' : '0'); } catch {}
+    if (on) dismiss();
+    $('gwMute').setAttribute('aria-pressed', String(muted));
+    $('gwMute').textContent = muted ? t('Hints off', 'Dymki wył.') : t('Hints on', 'Dymki wł.');
+  }
+  function whisper(text) {
+    if (muted || document.hidden || !aside.hidden || widget.classList.contains('on') || hints >= 3
+      || Date.now() - lastHint < 55000 || document.querySelector('dialog[open], #nav-links.open, input:focus, textarea:focus')) return;
+    lastHint = Date.now();
+    hints++;
+    $('gwWhisper').textContent = text;
+    aside.hidden = false;
+    hintTimer = setTimeout(() => { if (!aside.matches(':focus-within,:hover')) dismiss(); }, 9500);
+  }
+  aside.onpointerleave = () => { if (!aside.matches(':focus-within')) dismiss(); };
+  aside.onfocusout = e => { if (!aside.contains(e.relatedTarget)) dismiss(); };
+  $('gwDismiss').onclick = dismiss;
+  $('gwMute').onclick = () => silence(!muted);
+  $('gwHush').onclick = () => silence(true);
+  silence(muted, false);
+  document.addEventListener('city-event', e => {
+    const key = e.detail?.type;
+    if (!Object.hasOwn(news, key)) return;
+    const [face, text] = news[key];
+    latest = text;
+    $('gwSignal').textContent = text;
+    $('gwSignal').hidden = false;
+    if (!pending) {
+      mood(face);
+      clearTimeout(moodTimer);
+      moodTimer = setTimeout(() => { if (!pending) mood(idleFace()); }, 12000);
+    }
+    if (key === '0203') { dismiss(); lastHint = Date.now(); }
+    else if (!RM && !muted) {
+      // The first skyline frame can already contain a vehicle. Leave the
+      // opening screen undisturbed before calling attention to it.
+      const announce = () => {
+        if (latest === text && $('top').getBoundingClientRect().bottom > 120) whisper(text);
+      };
+      const delay = 4500 - performance.now();
+      if (delay > 0) arrivalHint = setTimeout(announce, delay);
+      else announce();
+    }
+  });
+  addEventListener('storage', e => {
+    if (!e.key || e.key === muteKey) silence(read(muteKey) === 1, false);
+    if (!e.key || e.key.startsWith('nf_')) readProgress();
+  });
 
   // Follow the page while the panel is open. Manual scrolling and tour buttons
   // both use the same section geometry, including the end of a short last section.
@@ -80,9 +238,29 @@
   const sections = [...document.querySelectorAll(Object.keys(stops).map(id => '#' + id).join(','))];
   // The broadcast is opt-in. It is an authored clue, separate from GPT output.
   const broadcast = ['GHOST 24.12', '', 'night-flight/?story=silent', 'Silent Night'];
-  const routeFor = place => place === 'silent' ? broadcast : Object.hasOwn(stops, place) ? stops[place] : null;
+  const projectRoute = ['PROJECT 02:03', '', 'night-flight/?story=0203', 'PROJECT 02:03'];
+  const routeFor = place => place === 'silent' ? broadcast : place === '0203' ? projectRoute
+    : Object.hasOwn(stops, place) ? stops[place] : null;
+  function ashfall() {
+    const ending = read('nf_0203_v1').ending;
+    if (project === 5 && ending === 'city') return t(
+      'I remember that roof. You put both voices on Skyline FM. Listen for Ashfall in the city news.',
+      'Pamiętam ten dach. Dzięki tobie oba głosy trafiły do Skyline FM. W wiadomościach z miasta pojawiła się wzmianka o Popielisku.');
+    if (project === 5 && ending === 'roof') return t(
+      'The recording stayed on the roof, just as you asked. The lights are still on in Ashfall.',
+      'Nagranie zostało na dachu, zgodnie z twoją decyzją. W Popielisku wciąż świeci nasza lampa.');
+    if (project === 5) return t(
+      'I remember the rooftop. You chose who got to hear the final recording. PROJECT 02:03 is complete.',
+      'Pamiętam ten dach. To ty decydujesz, kto usłyszy ostatnie nagranie. Misja PROJECT 02:03 ukończona.');
+    if (project) return 'PROJECT 02:03 · ' + stageLabel(project, 5) + '. ' + t(
+      'Two signals, one recording. I kept your place in Ashfall.',
+      'Dwa sygnały, jedno nagranie. Pamiętam, gdzie skończyliśmy na Popielisku.');
+    return t(
+      'At 02:03 two signals reach me from Ashfall. Join them, then decide on the rooftop who gets to hear the last recording. Or type 0203 in the terminal.',
+      'O 02:03 docierają do mnie dwa sygnały z Popieliska. Połącz je i zdecyduj na dachu, kto usłyszy ostatnie nagranie. Możesz też wpisać 0203 w terminalu.');
+  }
   function transmission() {
-    const stage = Number($('silent-link').dataset.stage);
+    const stage = silent || Number($('silent-link').dataset.stage);
     if (stage === 6) return t(
       'The star over Winter Square is shining again. Aurora is yours. One last echo waits in the terminal.',
       'Gwiazda nad Winter Square znów świeci. Aurora należy do ciebie. W terminalu czeka ostatnie echo.');
@@ -118,7 +296,8 @@
   function showTour(enabled) {
     if (enabled) stop();
     tour.hidden = !enabled;
-    log.hidden = form.hidden = footer.hidden = enabled;
+    log.hidden = form.hidden = footer.hidden = profile.hidden = enabled;
+    if (enabled) mood('curious');
     mode.setAttribute('aria-expanded', String(enabled));
     mode.textContent = enabled ? t('Back to chat', 'Wróć do czatu') : t('Guide me', 'Oprowadź mnie');
     panel.setAttribute('aria-label', enabled ? guideName : chatName);
@@ -149,7 +328,8 @@
     row.className = kind;
     if (kind !== 'u') {
       const label = document.createElement('strong');
-      label.textContent = kind === 'story' ? t('Generated by GHOST', 'Tekst modelu GHOST') : place === 'silent' ? 'GHOST // 24.12' : guideName;
+      label.textContent = kind === 'story' ? t('Generated by GHOST', 'Tekst modelu GHOST')
+        : place === 'silent' ? 'GHOST // 24.12' : place === '0203' ? 'GHOST // 02:03' : guideName;
       row.append(label);
     }
     content.lang = lang;
@@ -186,6 +366,23 @@
   clear.disabled = !messages.length;
 
   let loading, run = 0, pending, opener = trigger;
+  arrive();
+  addEventListener('pageshow', event => {
+    if (!event.persisted) return;
+    // A player can change the shared setting in Night Flight, then use Back.
+    silence(read(muteKey) === 1, false);
+    arrive(true);
+  });
+  addEventListener('pagehide', dismiss);
+  if (!RM) setTimeout(() => {
+    if (badges > previousBadges && visits > 1) {
+      whisper(t('A new badge! I updated your flight log.', 'Nowa odznaka! Jest już w dzienniku lotów.'));
+    } else if (visits > 1 && $('top').getBoundingClientRect().bottom > 120) {
+      if (project && project < 5) whisper(t('Welcome back. Resume PROJECT 02:03?', 'Miło cię widzieć. Wracamy do PROJECT 02:03?'));
+      else if (silent && silent < 6) whisper(t('I remember your melody from Silent Night.', 'Pamiętam twoją melodię z Silent Night.'));
+      else whisper(t('Welcome back. I saved you the window seat.', 'Miło cię widzieć. Zostawiłem ci miejsce przy oknie.'));
+    }
+  }, 18000);
   async function load() {
     if (!window.Ghost) await import('../ghost/ghost.js');
     return window.Ghost.load('ghost/');
@@ -201,6 +398,7 @@
     log.removeAttribute('aria-busy');
     widget.classList.remove('generating');
     send.textContent = t('SEND', 'WYŚLIJ');
+    mood(idleFace());
   }
   clear.onclick = () => {
     stop();
@@ -216,6 +414,7 @@
     const q = text.toLowerCase().replace(/[?!. ]+$/, '');
     if (/^(where am i|what is here|what is this section|gdzie jestem|co tu jest|co to za sekcja)$/.test(q)) return sections[at].id;
     if (/^(what's next|what is next|next|co dalej|dalej)$/.test(q)) return sections[(at + 1) % sections.length].id;
+    if (/\b(02[.:]?03|ashfall|popielisk[oaue])\b/.test(q)) return '0203';
     if (/\b(silent night|cicha noc|24\.12|aurora|winter square)\b/.test(q)) return 'silent';
     if (/\b(night flight|neon rush)\b/.test(q)) return 'projects';
     if (/\bai playground\b/.test(q)) return 'playground-ai';
@@ -228,14 +427,22 @@
     line('u', text, language);
     remember('u', text, language);
     const place = destination(text);
-    if (place || result.reply) {
-      const answer = place === 'silent' ? transmission() : place ? stops[place][0] + ' // ' + stops[place][1] : result.reply;
-      const lang = place ? document.documentElement.lang : language;
+    const myLog = /\b(flight log|my progress|my badges|remember me|moje postępy|moje odznaki|pamiętasz mnie|dziennik lotów)\b/i.test(text);
+    const event = latest && /\b(city event|what just happened|co się stało|co się dzieje)\b/i.test(text);
+    if (place || myLog || event || result.reply) {
+      const answer = place === '0203' ? ashfall() : place === 'silent' ? transmission()
+        : place ? stops[place][0] + ' // ' + stops[place][1]
+        : myLog ? [$('gwGreeting').textContent, $('gwStats').textContent, 'Silent Night · ' + $('gwSilent').textContent,
+          'PROJECT 02:03 · ' + $('gwProject').textContent].join('\n')
+        : event ? latest : result.reply;
+      const lang = place || myLog || event ? document.documentElement.lang : language;
+      mood(place === '0203' && project !== 5 ? 'worried' : 'cheerful');
       line('a', answer, lang, place);
       remember('a', answer, lang, place);
       return;
     }
     log.setAttribute('aria-busy', 'true');
+    mood('focused');
     widget.classList.add('generating');
     pending = line('story', loadingText, 'en');
     send.textContent = 'STOP';
@@ -272,6 +479,7 @@
   }
 
   function open(on, source = trigger, restore = true) {
+    dismiss();
     widget.classList.toggle('on', on);
     trigger.setAttribute('aria-expanded', String(on));
     if (!on) {
@@ -284,6 +492,7 @@
       return;
     }
     opener = source;
+    readProgress();
     locate();
     showTour(false);
     addEventListener('scroll', schedule, {passive:true});
@@ -319,6 +528,8 @@
     }
   });
   addEventListener('keydown', e => {
-    if (e.key === 'Escape' && widget.classList.contains('on')) open(false);
+    if (e.key !== 'Escape') return;
+    dismiss();
+    if (widget.classList.contains('on')) open(false);
   });
 })();

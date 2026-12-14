@@ -399,7 +399,7 @@
     return '<a class="trip" href="../night-flight/?story=silent">✦ Silent Night · ' + action + ' ↗</a>';
   }
   const HIDDEN = ['0+2=1', 'sudo', 'david', 'lucy', 'rebecca', 'smasher', 'rm', 'sudo kill adam_smasher', 'jack', 'neofetch', 'matrix', 'decode'];
-  HIDDEN.push('tune', 'silent', 'aurora');
+  HIDDEN.push('tune', 'silent', 'aurora', '0203');
   const CMDS = {
     help: async () => out([
       '<span class="y b">AVAILABLE COMMANDS</span>',
@@ -627,6 +627,24 @@
         silentLink(stage)
       ]);
     },
+    '0203': async () => {
+      let stage = 0;
+      try {
+        const n = JSON.parse(localStorage.getItem('nf_0203_v1'))?.stage;
+        if (Number.isInteger(n) && n > 0 && n <= 5) stage = n;
+      } catch {}
+      const state = stage === 5 ? radioText('Recording', 'Nagranie') : stage ?
+        radioText('Resume', 'Wznów') + ' ' + stage + '/4' : radioText('Follow the signal','Podążaj za sygnałem');
+      await out([
+        '<span class="y b">02:03   //   PROJECT 02:03</span>',
+        '<span class="c">00   ─────◆───</span>',
+        '<span class="y">02   ───◆─────</span>',
+        radioText('GHOST · You shouldn’t be here. But since you are… come with me.',
+          'GHOST · Nie powinno cię tutaj być. Ale skoro już jesteś… chodź.'),
+        '<span class="m">' + radioText('Source unknown   /   Ashfall', 'Nieznane źródło   /   Popielisko') + '</span>'
+      ], 9);
+      line('<a class="trip" href="../night-flight/?story=0203">' + state + ' ↗</a>');
+    },
     '0+2=1': async () => {
       glitch();
       line('<span class="c">CYBERPUNK: EDGERUNNERS</span>  <span class="m">//</span>  <span class="y b">S02E03</span>');
@@ -636,6 +654,7 @@
       await typeLine('<span class="m">'+radioText('some equations are not math. they are a promise.',
         'Niektóre równania są obietnicą.')+'</span>', 16);
       line('<a class="trip" href="../night-flight/?entry=city&amp;stop=0203">02.03  //  '+radioText('Signal from Neural Tower','Sygnał z Neural Tower')+' ↗</a>');
+      line('<span class="m">>_ '+radioText('At 02:03 or type','O 02:03 lub wpisz')+' </span><span class="y">0203</span>');
     },
     neofetch: async () => out([
       '<span class="y">   ▄▄▄▄▄▄▄   </span>  <span class="y b">darkOes</span>@<span class="c">night-city</span>',
@@ -682,6 +701,7 @@
     const arg = rest.join(' ');
     if (key === 'sudo') return CMDS.sudo(arg);
     if (raw.replace(/\s+/g, '') === '0+2=1') return CMDS['0+2=1']();
+    if (/^(?:project\s+)?02:?03$/i.test(raw)) return CMDS['0203']();
     const secretReply = PortfolioGuide.secret(raw);
     if (secretReply) return out([esc(secretReply)]);
     const fn = Object.hasOwn(CMDS, key) && CMDS[key];
