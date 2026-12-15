@@ -144,6 +144,8 @@
   text-transform:uppercase;
 }
 .dkcc-paper {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:8px}
+.dkcc-paper:has([data-cc=flight]:not([hidden])) {grid-template-columns:repeat(5,minmax(0,1fr))}
+.dkcc-paper [data-cc=flight][hidden]{display:none}
 .dkcc-paper button {flex-direction:column;gap:5px;font-size:12px;color:#bdd0e6;border-radius:5px}
 .dkcc-paper span {
   position:relative;

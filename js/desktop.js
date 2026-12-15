@@ -57,18 +57,36 @@
     neural:['Neural Net Playground','M3 4h7v16H3zM14 4h7v16h-7zM5 8h3m8 7h3','#78e5f6'],
     logs:[t('Engineering logs','Dziennik inżyniera'),'M5 3h14v18H5zM9 8h6m-6 4h6m-6 4h4','#a3e0ff'],
     moon:['Moon ASCII','M18 18A9 9 0 1 1 7 4q-3 14 11 14Z','#ffe7ad'],
+    universe:[t('The Lost Signal','Zaginiony sygnał'),'M2 13q7-4 9-11 2 7 11 9-7 3-10 11-2-8-10-9ZM19 3v4m-2-2h4','#a7d8ff'],
+    effects:[t('Terminal FX','Efekty terminala'),'M3 4v7m0 4v4M9 8v11m6-15v5m0 4v8m6-14v9','#87f7c5'],
+    relay:[t('Signal Relay','Przekaźnik'),'M3 17h7V7h11M3 14v6m18-16v6M7 10l6 4','#ffcb84'],
+    intro:[t('Replay intro','Powtórz wejście'),'M4 10a8 8 0 1 1 1 7M4 4v6h6M10 9l5 3-5 3Z','#99ded7'],
     arena:['Prompt Injection Arena','M3 5h18v14H3zM7 9l3 3-3 3m6 0h4','#ff829b']
   };
   const spaces=['city','files','lab','arcade','flight','ghost'];
   const sizes={files:[970,680],arcade:[878,650],terminal:[642,465],fm:[478,510],mail:[550,442],settings:[440,575],
     whoami:[940,679],contact:[458,356],about:[884,590],lab:[1030,700],flight:[1160,810],ghost:[920,675],playground:[960,690],
-    moon:[930,655],logs:[880,640],arena:[890,645],neural:[1020,710]};
+    moon:[1020,720],universe:[1110,750],effects:[960,660],relay:[1000,710],
+    logs:[880,640],arena:[890,645],neural:[1020,710]};
   const routes={terminal:'terminal/',lab:'engineering/',flight:'night-flight/',ghost:'ghost/',playground:'playground/',
-    moon:'moon-ascii/',logs:'logs/',arena:'prompt-injection-arena/',neural:'compare/'};
+    moon:'moon-ascii/',universe:'universe/',effects:'effects/',relay:'relay/',
+    logs:'logs/',arena:'prompt-injection-arena/',neural:'compare/'};
+  // Only these scenes can be selected by a URL or the embedded terminal.
+  const modes={
+    moon:['orbit','station','walk','earth','memories','return'],
+    universe:['signal','galaxy','blackhole'],
+    effects:['matrix','hollywood','sleep','pet','time']
+  };
+  function flightPhoto(){
+    try {
+      const jpg=localStorage.getItem('nf_wallpaper_v1');
+      return jpg?.startsWith('data:image/jpeg;base64,')?jpg:null;
+    }catch{return null;}
+  }
   const missions={'0203':'0203',newyear:'newyear',silent:'silent'};
   const wallpaperIds=['afterglow','borealis','blue'];
   let wallpaper=read('wallpaper','city');
-  if(!wallpaperIds.includes(wallpaper))wallpaper='city';
+  if(!wallpaperIds.includes(wallpaper)&&!(wallpaper==='flight'&&flightPhoto()))wallpaper='city';
   const glyph=key=>{
     const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
     const path=document.createElementNS(svg.namespaceURI,'path');
@@ -126,7 +144,8 @@
     ['Arcade',['arcade','flight','0203','silent','newyear','moon']],
     [t('Lab & tools','Lab i narzędzia'),['lab','playground','neural','security','arena','terminal']],
     ['GHOST',['ghost','chat','home','journal','mail']],
-    [t('City & system','Miasto i system'),['panorama','fm','advent','settings','lock']]
+    [t('Beyond the city','Poza miastem'),['universe','relay','effects']],
+    [t('City & system','Miasto i system'),['panorama','fm','advent','settings','lock','intro']]
   ]){
     const category=el('div','os-category');
     category.append(el('h3','',label));
@@ -209,7 +228,7 @@
   function setTheme(next){
     const c=colors.indexOf(next.accent);
     if(c>=0)save('accent',accent=c);
-    if(next.wallpaper==='city'||wallpaperIds.includes(next.wallpaper)){
+    if(next.wallpaper==='city'||wallpaperIds.includes(next.wallpaper)||next.wallpaper==='flight'&&flightPhoto()){
       save('wallpaper',wallpaper=next.wallpaper);
     }
     applyTheme();
@@ -223,10 +242,19 @@
     const art=os.open&&wallpaper!=='city';
     screen.classList.toggle('os-wallpaper',art);
     paper.hidden=!art;syncSky();
-    if(art){palette=wallpaperIds.indexOf(wallpaper);paint();}
+    if(art){palette=Math.max(0,wallpaperIds.indexOf(wallpaper));paint();}
   }
   // Draw only at boot, on resize or when changing the wallpaper.
   function paint(){
+    if(wallpaper==='flight'){
+      const jpg=flightPhoto();
+      if(!jpg){setTheme({wallpaper:'city'});return;}
+      // Use the photograph at its native resolution, including portrait screens.
+      paper.width=paper.height=1;
+      paper.style.background='linear-gradient(#05081240,#05081280), center / cover url("'+jpg+'")';
+      return;
+    }
+    paper.style.background='';
     const [,night,mid,dawn,sun,flare,hills,far,near,light]=themes[palette];
     let seed=203;
     const rnd=()=>((seed=seed*16807%2147483647)/2147483647);
@@ -316,12 +344,13 @@
     win.maxButton.setAttribute('aria-label',full?t('Restore','Przywróć'):t('Maximize','Powiększ'));
   }
   function relayFlight(){
-    const game=windows.get('flight');
-    if(!game?.frame?.contentWindow)return;
-    const visible=!game.box.hidden&&!document.hidden&&!expanded()&&!dialogOpen()&&active===game&&menu.hidden;
-    if(visible===game.rendering)return;
-    game.rendering=visible;
-    game.frame.contentWindow.postMessage({type:'dk-visible',visible},location.origin);
+    for(const game of windows.values()){
+      if(!game.frame?.contentWindow||!['flight','universe','moon','effects','relay'].includes(game.key))continue;
+      const visible=!game.box.hidden&&!document.hidden&&!expanded()&&!dialogOpen()&&active===game&&menu.hidden;
+      if(visible===game.rendering)continue;
+      game.rendering=visible;
+      game.frame.contentWindow.postMessage({type:'dk-visible',visible},location.origin);
+    }
   }
   function notify(){
     document.dispatchEvent(new CustomEvent('dk-desktop',{detail:{live:os.open,space,app:active?.key||null}}));
@@ -386,14 +415,23 @@
     const frame=el('iframe');win.frame=frame;
     const url=new URL(path,location.href);
     url.searchParams.set('embed','os');
-    if(win.key!=='terminal')url.searchParams.set('lang',DK.pl?'pl':'en');
+    url.searchParams.set('lang',DK.pl?'pl':'en');
     frame.loading='lazy';
     frame.title=apps[win.key][0];frame.src=url.href;
     frame.addEventListener('load',()=>{
-      if(win.key==='flight'){win.rendering=null;relayFlight();}
+      win.rendering=null;relayFlight();
       // Internal pages remain usable as standalone sites. In the shell, keep local links in the right workspace.
       const doc=frame.contentDocument;
       if(!doc)return;
+      // A voyage can continue inside a single window from rooftop to orbit and back.
+      const current=new URL(doc.URL);
+      win.scene=Object.keys(routes).find(key=>'/'+routes[key]===current.pathname)||win.key;
+      if(win.pop&&current.origin===location.origin){
+        current.searchParams.delete('embed');
+        win.pop.href=current.href;
+        const label=apps[win.key][0]+(win.key===win.scene?'':' · '+apps[win.scene][0]);
+        win.caption.textContent=frame.title=label;
+      }
       doc.addEventListener('keydown',e=>{
         if(win===active&&!doc.querySelector('dialog[open]'))switchShortcut(e);
       },true);
@@ -420,7 +458,7 @@
       if(win.key!=='terminal')doc.addEventListener('keydown',e=>{
         if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){
           e.preventDefault();window.DKLauncher?.open();
-        }else if(e.key==='Escape'&&win.key!=='flight'&&!e.defaultPrevented&&!doc.querySelector('dialog[open]')){
+        }else if(e.key==='Escape'&&win.scene!=='flight'&&!e.defaultPrevented&&!doc.querySelector('dialog[open]')){
           e.preventDefault();hide(win);
         }
       });
@@ -431,7 +469,7 @@
   function spawn(key,path){
     const [w,h]=sizes[key],n=showing().length;
     const box=el('div','os-win'),head=el('div','os-head'),body=el('div','os-body');
-    const win={key,w,h,body,box,space,path,max:key==='flight',
+    const win={key,w,h,body,box,space,path,max:key==='flight'||key==='universe'||key==='effects',
       x:(work.clientWidth-w)*(spaces.includes(key)||key==='whoami'||key==='contact'?.5:.23)+n*32,
       y:(work.clientHeight-h)*.41+n*22};
     windows.set(key,win);
@@ -453,7 +491,8 @@
       document.dispatchEvent(new Event('dk-window-move'));
     });
     const close=control('×','os-close',t('Close','Zamknij'),()=>hide(win,true));
-    head.append(glyph(key),el('b','',apps[key][0]));
+    win.caption=el('b','',apps[key][0]);
+    head.append(glyph(key),win.caption);
     if(path&&key!=='terminal'){
       const pop=el('a','os-external','↗');win.pop=pop;pop.href=path;pop.target='_blank';pop.rel='noopener';
       pop.title=t('Open in a new tab','Otwórz w nowej karcie');pop.setAttribute('aria-label',pop.title);head.append(pop);
@@ -505,7 +544,7 @@
       {title:'darkOes OS',body:'Odwiedzony pulpit · '+apps[key][0]+'.'});
     return win;
   }
-  function launch(key='city',toggle=false,origin=null,hash=''){
+  function launch(key='city',toggle=false,origin=null,hash='',mode=null){
     if(!hasApp(key))return;
     if(key==='menu'){toggleMenu(icons.get('menu'));return;}
     if(!menu.hidden){toggleMenu();returnToMenuButton();}
@@ -518,6 +557,7 @@
     if(key==='journal')return window.DKGhost?.openJournal();
     if(key==='lock')return window.DKLock?.open();
     if(key==='search')return window.DKLauncher?.open();
+    if(key==='intro')return window.DKArrival?.play();
     if(key==='chat'){
       if(!$('gw').classList.contains('on'))$('gwB').click();
       return;
@@ -541,7 +581,12 @@
     let win=windows.get(key);
     if(win===active&&toggle)return hide(win);
     const anchor=typeof hash==='string'&&hash.startsWith('#')?hash:'';
-    const path=mission?routes.flight+'?story='+mission:routes[key]&&routes[key]+anchor;
+    const scene=Object.hasOwn(modes,key)&&modes[key].includes(mode)?'?mode='+mode:'';
+    const path=mission?routes.flight+'?story='+mission:routes[key]&&routes[key]+scene+anchor;
+    if(win&&mode!==null&&Object.hasOwn(modes,key)){
+      // Explicit commands start a fresh scene. Menu clicks just recall the window.
+      dispose(win);win=null;
+    }
     if(key==='flight'&&win&&path!==win.path&&(mission||origin)){
       const prompt=mission?t('Leave the current flight and open this mission?','Opuścić obecny lot i otworzyć misję?'):
         t('Leave the current mission and open the Night Flight menu?','Opuścić obecną misję i otworzyć menu Night Flight?');
@@ -565,10 +610,32 @@
     if(security){win.filter('security');win.security=true;}
     else if(key==='files'&&win.security){win.filter('');win.security=false;}
   }
+  function showWeather(value){
+    if(!window.DKCity?.setWeather?.(value))return;
+    if(wallpaper!=='city')setTheme({wallpaper:'city'});
+    document.dispatchEvent(new Event('dk-theme-change'));
+    launch('city');
+  }
   window.addEventListener('message',e=>{
-    const term=windows.get('terminal')?.frame;
-    if(!os.open||e.origin!==location.origin||!term||e.source!==term.contentWindow||e.data?.type!=='dk-open')return;
-    if(typeof e.data.app==='string')launch(e.data.app);
+    if(!os.open||e.origin!==location.origin||!e.source)return;
+    const {type,app,mode,value}=e.data||{};
+    if(type==='dk-open'||type==='dk-weather'){
+      const term=windows.get('terminal')?.frame;
+      if(!term||e.source!==term.contentWindow)return;
+      if(type==='dk-open'&&typeof app==='string')launch(app,false,null,'',typeof mode==='string'?mode:null);
+      if(type==='dk-weather')showWeather(value);
+      return;
+    }
+    const caller=[...windows.values()].find(w=>w.frame?.contentWindow===e.source);
+    if(!caller||!['flight','moon','universe','relay','effects'].includes(caller.key))return;
+    if(type==='dk-wallpaper'&&caller.scene==='flight'&&flightPhoto()){
+      setTheme({wallpaper:'flight'});
+      document.dispatchEvent(new Event('dk-theme-change'));
+    }
+    if(type==='dk-home'||type==='dk-resume'){
+      dispose(caller);
+      launch(type==='dk-home'?'city':'terminal');
+    }
   });
   DK.onResize(()=>{
     if(os.open&&!expanded()){
@@ -702,6 +769,7 @@
     launch('files');windows.get('files').filter.explain(id);
   }
   window.DKOS=Object.freeze({open:launch,close:()=>launch('classic'),setTheme,explain,
+    get photo(){return flightPhoto();},
     get theme(){return {accent:colors[accent],wallpaper};},
     get space(){return space;},get active(){return active?.key||null;}
   });
@@ -721,10 +789,12 @@
   const advent=$('open-advent');
   if(window.DKAdvent){advent.hidden=false;advent.onclick=()=>launch('advent');}
   const link=new URL(location.href),target=link.searchParams.get('boot');
+  const mode=link.searchParams.get('mode'), weather=link.searchParams.get('weather');
   const project=target==='files'&&link.searchParams.get('project');
   const requested=target&&hasApp(target);
   if(requested){
     link.searchParams.delete('boot');
+    link.searchParams.delete('mode');link.searchParams.delete('weather');
     if(project)link.searchParams.delete('project');
     try{history.replaceState(history.state,'',link);}catch{}
   }
@@ -733,6 +803,10 @@
   tick();setInterval(()=>{if(os.open)tick();},15000);
   document.addEventListener('DOMContentLoaded',()=>{
     if(project&&Object.hasOwn(window.DKProjectGuide||{},project))explain(project);
-    else if(!classic)launch(requested?target:'city');
+    else if(!classic){
+      launch(requested?target:'city',false,null,'',mode);
+      if(target==='city'&&weather)showWeather(weather);
+      if(!requested)window.DKArrival?.start();
+    }
   },{once:true});
 })();

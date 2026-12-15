@@ -7,8 +7,10 @@
   <meta name="description" content="Step through a character-level GPT trained from scratch. Inspect attention, compare sampling settings and explore 128 characters of memory in your browser.">
   <meta name="theme-color" content="#060b11">
   <link rel="stylesheet" href="demo.css">
+  <link rel="stylesheet" href="challenge.css">
   <script defer src="ghost.js"></script>
-  <script defer src="demo.js"></script>
+  <script defer src="challenge.js"></script>
+  <script defer src="demo.js?v=nc12"></script>
 </head>
 <body>
   <header>
@@ -17,9 +19,59 @@
     <button id="lang" lang="pl">PL</button>
   </header>
   <main>
-    <h1><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M7 2h10v2h3v3h2v15h-4v-3h-4v3h-4v-3H6v3H2V7h2V4h3zm0 6v5h3V8zm7 0v5h3V8z"/></svg>GHOST<span>_GPT</span></h1>
-    <p class="intro" data-pl="Mały GPT wytrenowany od zera na trzech książkach. Dokończy angielski tekst znak po znaku, czasem wymyślając słowa. Wszystko działa w Twojej przeglądarce.">A tiny GPT trained from scratch on three books. It continues English text one character at a time, sometimes inventing words. Everything runs in your browser.</p>
+    <div class="ghost-top">
+      <h1><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M7 2h10v2h3v3h2v15h-4v-3h-4v3h-4v-3H6v3H2V7h2V4h3zm0 6v5h3V8zm7 0v5h3V8z"/></svg>GHOST<span>_GPT</span></h1>
+      <nav aria-label="GHOST">
+        <a id="generator" href="#generator">Generator</a>
+        <a id="challenge" href="#challenge" data-pl="Przechytrz GHOST">Outsmart GHOST</a>
+      </nav>
+    </div>
     <noscript>Enable JavaScript to run GHOST. Włącz JavaScript, aby uruchomić GHOST.</noscript>
+    <section id="gamePanel" aria-labelledby="gameTitle" hidden>
+      <h2 id="gameTitle" tabindex="-1" data-pl="Przechytrz GHOST">Outsmart GHOST</h2>
+      <p class="intro" data-pl="Zmień jedną literę w tekście tak, by GHOST najchętniej dopisał wskazany znak. Masz jeden ruch na rundę.">Change one letter to make the target the most likely next character. You get one move per round.</p>
+      <p id="gameLoad" role="status" data-pl="Wczytuję model…">Loading model…</p>
+      <div id="gamePlay" hidden>
+        <div class="game-strip">
+          <strong id="gameRound"></strong>
+          <span id="gameTrack" aria-hidden="true"></span>
+          <strong id="gameScore"></strong>
+        </div>
+        <div class="game-board panel">
+          <section class="game-move" aria-labelledby="gameAsk">
+            <h3 id="gameAsk" tabindex="-1"></h3>
+            <div class="game-phrase" lang="en" aria-hidden="true">
+              <span id="gamePhrase"></span><span class="game-arrow">→</span><strong id="gameGoal"></strong>
+            </div>
+            <div id="gameOptions" role="group" aria-labelledby="gameAsk"></div>
+            <div id="gameVerdict" role="status" aria-atomic="true"></div>
+            <button type="button" class="game-cta" id="gameNext" hidden></button>
+          </section>
+          <section class="game-stats" aria-labelledby="gameChartTitle">
+            <h3 id="gameChartTitle"></h3>
+            <div id="gameBars"></div>
+            <p class="hint" id="gameHint"></p>
+          </section>
+        </div>
+        <div class="game-extra" id="gameExtra" hidden>
+          <button type="button" id="gameContinue" aria-controls="gameSample" aria-expanded="false" data-pl="Co GHOST dopisze dalej?">What will GHOST write next?</button>
+          <a id="gameLab" data-pl="Zbadaj odpowiedź w Lab →">Inspect the answer in Lab →</a>
+          <div id="gameSample" hidden>
+            <p lang="en" id="gameText"></p>
+            <p class="hint" data-pl="24 kolejne znaki. GHOST za każdym razem wybiera najbardziej prawdopodobny znak, więc czasem tworzy dziwne słowa lub wpada w pętlę.">24 more characters. GHOST picks the most likely one at every step, sometimes inventing words or getting stuck in a loop.</p>
+          </div>
+        </div>
+      </div>
+      <section id="gameEnd" class="panel" hidden>
+        <h3 id="gameResult" tabindex="-1"></h3>
+        <p id="gameRecord"></p>
+        <ol id="gameReview"></ol>
+        <button type="button" class="game-cta" id="gameAgain" data-pl="Nowe zagadki →">New puzzles →</button>
+      </section>
+      <p class="hint game-foot" data-pl="Wyniki liczy GHOST na Twoim urządzeniu. Temperatura 1, wszystkie 75 znaków w grze. Ustawienia generatora pozostają bez zmian.">GHOST calculates the odds on this device at temperature 1 with all 75 characters in play. Generator settings stay untouched.</p>
+    </section>
+    <div id="generatorPanel">
+    <p class="intro" data-pl="Mały GPT wytrenowany od zera na trzech książkach. Dokończy angielski tekst znak po znaku, czasem wymyślając słowa. Wszystko działa w Twojej przeglądarce.">A tiny GPT trained from scratch on three books. It continues English text one character at a time, sometimes inventing words. Everything runs in your browser.</p>
     <section class="panel">
       <form id="form">
         <div class="row">
@@ -127,6 +179,7 @@
         <p id="check"></p>
       </div>
     </section>
+    </div>
   </main>
 </body>
 </html>

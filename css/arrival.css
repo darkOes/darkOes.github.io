@@ -1,0 +1,49 @@
+/* The launch layer is transient. Its transparent final frames expose the live city. */
+#dk-arrival {
+  color:#e7f7ff; width:100%; height:100%; max-width:none; max-height:none;
+  position:fixed; inset:0; margin:0; padding:0; border:none; overflow:hidden;
+  background:transparent; font:500 14px/1.6 'JetBrains Mono',Consolas,monospace;
+  --pad:clamp(20px,4.4vw,82px); --ice:#8df9e6; --ink:#060b17;
+}
+#dk-arrival::backdrop {background:transparent}
+#dk-arrival canvas {position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#dk-arrival header,#dk-arrival .da-bottom {
+  position:absolute;display:flex;align-items:center;justify-content:space-between;
+  left:var(--pad);right:var(--pad);gap:10px;font-size:12px;color:#b1ccdf;letter-spacing:.1em;
+}
+#dk-arrival header {top:max(18px,5vh,env(safe-area-inset-top))}
+#dk-arrival .da-bottom {bottom:max(18px,5vh,env(safe-area-inset-bottom))}
+#dk-arrival .da-mark {display:flex;align-items:center;gap:14px;color:#f0fbff;font-weight:700}
+#dk-arrival .da-mark:before {content:"";width:20px;height:17px;transform:skewX(-22deg);
+  background:repeating-linear-gradient(90deg,var(--ice) 0 4px,transparent 4px 8px)}
+#dk-arrival button {background:#0b1528d9;color:#dffaff;border:1px solid #53677f;
+  min-height:44px;border-radius:4px;padding:8px 18px;font:inherit;letter-spacing:.03em;cursor:pointer}
+#dk-arrival button:is(:hover,:focus-visible){color:#07141a;background:var(--ice);outline:2px solid #82ead855;outline-offset:3px}
+#dk-arrival .da-readout {position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:min(440px,88%);text-align:center}
+#dk-arrival h2 {margin:0 0 14px;color:#f4f9ff;text-transform:none;font:bold clamp(36px,6.6vw,74px)/1.1 'JetBrains Mono',Consolas,monospace;letter-spacing:-.08em}
+#dk-arrival h2 span,#dk-arrival .da-mark b {color:var(--ice)}
+#dk-arrival .da-progress {margin:0 auto 20px;width:min(342px,93%);height:2px;background:#1f334c}
+#dk-arrival .da-progress i {display:block;height:100%;background:var(--ice);box-shadow:0 0 15px #7af9fd;transform-origin:left}
+#dk-arrival .da-list {width:min(342px,93%);margin:auto;text-align:left;line-height:2;font-size:clamp(12px,2.4vw,14px)}
+#dk-arrival .da-list div {opacity:.18;color:#b5cbe4;transition:opacity .15s}
+#dk-arrival .da-list b {display:inline-block;width:4.6em;color:var(--ice)}
+#dk-arrival .da-list div:last-child,#dk-arrival .da-list div:last-child b {color:#ffd694}
+#dk-arrival .da-message {color:#f3fbff;position:absolute;top:50%;left:50%;width:92%;transform:translate(-50%,-50%);
+  text-align:center;font-size:clamp(15px,2vw,24px);text-shadow:0 1px 9px #041220,0 1px 3px #000}
+#dk-arrival .da-message b{display:block;color:var(--ice);letter-spacing:.2em;font-size:13px;margin:0 0 12px}
+#dk-arrival .da-message small{display:block;color:#ceecff;font-size:13px;margin-top:8px}
+body.da-landing .hero .city {transform:translateY(var(--da-y)) scale(var(--da-scale));transform-origin:66% 64%}
+body.da-landing :is(#dk-os,.hero .wrap,#sys-ghost,.os-portfolio,.os-panorama){opacity:var(--da-ui)}
+body.da-landing .hero:before{opacity:var(--da-ui)}
+@media(max-width:500px){
+  #dk-arrival header,#dk-arrival .da-bottom{font-size:11px;letter-spacing:.02em}
+  #dk-arrival .da-mark{gap:9px}
+}
+@media(max-height:460px){
+  #dk-arrival h2{font-size:29px;margin:0 0 6px}
+  #dk-arrival .da-list{font-size:11px;line-height:1.55}
+  #dk-arrival .da-progress{margin-bottom:6px}
+  #dk-arrival header,#dk-arrival .da-bottom{font-size:10px}
+  #dk-arrival header{top:8px}
+  #dk-arrival .da-bottom{bottom:8px}
+}

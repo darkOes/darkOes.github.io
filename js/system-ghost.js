@@ -52,7 +52,10 @@
     ['explain', '?', t('Project guide', 'Przewodnik po projekcie')]
   ];
   const tips = {
-    terminal: t('Try typing 0203 in the terminal.', 'Spróbuj wpisać 0203 w terminalu.'),
+    terminal: t('Try moon --orbit. I packed for two.', 'Wpisz moon --orbit. Spakowałem nas oboje.'),
+    universe: t('I can still see our roof from here.', 'Wciąż widzę stąd nasz dach.'),
+    moon: t('See the Earth? The whole city fits on my fingertip.', 'Widzisz Ziemię? Całe miasto mieści się na czubku palca.'),
+    relay: t('Can you get my signal through?', 'Pomożesz mi przesłać sygnał?'),
     fm: t('A soundtrack for the skyline? I’ll keep time.', 'Muzyka do panoramy? Ja wybijam rytm.'),
     chat: t('Ask me about the city or our last flight.', 'Zapytaj mnie o miasto albo nasz ostatni lot.'),
     home: t('Five things to find. Start with the cat.', 'W domu jest pięć niespodzianek. Zacznij od kota.'),

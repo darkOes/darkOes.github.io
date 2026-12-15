@@ -10,7 +10,7 @@
   ];
   const papers = [
     ['city','Live city','Miasto'],['afterglow','Afterglow','Poświata'],
-    ['borealis','Borealis','Zorza'],['blue','Blue hour','Błękit']
+    ['borealis','Borealis','Zorza'],['blue','Blue hour','Błękit'],['flight','My photo','Mój kadr']
   ];
   const paths = {
     radio:'<circle cx="12" cy="12" r="2"/><path d="M8 8a6 6 0 0 0 0 8m8 0a6 6 0 0 0 0-8M5 5a10 10 0 0 0 0 14m14 0a10 10 0 0 0 0-14"/>',
@@ -71,7 +71,7 @@
         <section>
           <h3>${t('Wallpaper','Tapeta')}</h3>
           <div class="dkcc-paper">${papers.map(([id,en,pl])=>`
-            <button type="button" data-cc="${id}"><span>${preview(id)}</span>${t(en,pl)}</button>`).join('')}
+            <button type="button" data-cc="${id}"><span>${id==='flight'?'':preview(id)}</span>${t(en,pl)}</button>`).join('')}
           </div>
         </section>
         <div class="dkcc-ink" role="group" aria-label="${t('Accent color','Kolor akcentu')}">
@@ -134,6 +134,10 @@
     const theme=()=>window.DKOS.theme||{accent:colors[0][0],wallpaper:'city'};
     function syncTheme(){
       const {accent,wallpaper}=theme();
+      const photo=find('flight');
+      const src=window.DKOS.photo;
+      photo.hidden=!src;
+      photo.querySelector('span').style.background=src?'center / cover url("'+src+'")':'';
       colors.forEach(([c],i)=>pressed(find('sw'+i),c===accent.toLowerCase()));
       papers.forEach(([id])=>pressed(find(id),id===wallpaper));
       find('hint').hidden=wallpaper==='city';
@@ -174,6 +178,7 @@
       on(find(id),'click',()=>{$(id)?.click();syncLinks();});
     }
     on(document,'dk-theme-change',syncTheme);
+    on(window,'storage',e=>{if(e.key==='nf_wallpaper_v1')syncTheme();});
     syncSound(); syncTheme(); syncLinks();
     return ()=>{ctl.abort();observer.disconnect();root.remove();};
   }

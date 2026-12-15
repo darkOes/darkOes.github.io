@@ -24,7 +24,6 @@
   function localize() {
     document.documentElement.lang = lang;
     $('logs').href = '../logs/' + suffix() + '#memory';
-    document.title = t('GHOST // A tiny GPT in your browser // darkOes', 'GHOST // Mały GPT w przeglądarce // darkOes');
     labels.forEach((en, node) => { node.textContent = t(en, node.dataset.pl); });
     $('lang').lang = pl ? 'en' : 'pl';
     $('lang').textContent = pl ? 'EN' : 'PL';
@@ -43,7 +42,10 @@
       facts();
       controls();
       paint();
+      compare();
+      if (!$('gamePanel').hidden) challenge.render();
     } else if (loadError) offline(loadError);
+    setPageTitle();
   };
   const prompt = $('prompt'), seed = $('seed'), out = $('out'), go = $('go');
   const limit = 900, U32 = 4294967296;
@@ -54,6 +56,43 @@
   let M, logits, sequence = '', spans = [], count = 0, randomState, prediction;
   let running = false, timer, mode = 'att', selected = -1, lost = 0;
   let rebuilding = false, inputTimer, testError, loadError;
+
+  // Reuse the loaded weights. Restoring just the live KV window reproduces
+  // the exact generator state, even after it has dropped an older half.
+  function withModel(compute) {
+    const active = sequence.slice(sequence.length - M.length);
+    try {
+      return compute(M);
+    } finally {
+      M.reset();
+      logits = active ? M.feed(active) : null;
+    }
+  }
+  const challenge = window.GhostChallenge?.({t, withModel, suffix});
+  $('challenge').hidden = !challenge;
+
+  function setPageTitle() {
+    document.title = !$('gamePanel').hidden
+      ? t('Outsmart GHOST // darkOes', 'Przechytrz GHOST // darkOes')
+      : t('GHOST // A tiny GPT in your browser // darkOes', 'GHOST // Mały GPT w przeglądarce // darkOes');
+  }
+
+  function route(event) {
+    const playing = !!challenge && location.hash === '#challenge';
+    $('gamePanel').hidden = !playing;
+    $('generatorPanel').hidden = playing;
+    $('generator').setAttribute('aria-current', playing ? 'false' : 'page');
+    $('challenge').setAttribute('aria-current', playing ? 'page' : 'false');
+    setPageTitle();
+    if (playing && M) {
+      stop();
+      if (rebuilding) prepare();
+      challenge.render();
+    } else if (M) drawCurve(M.meta.stats);
+    if (event) $(playing ? 'gameTitle' : 'generator').focus({preventScroll:true});
+  }
+  window.addEventListener('hashchange', route);
+  route();
 
   function controls() {
     const ready = !!logits && !rebuilding && count < limit;
@@ -359,6 +398,7 @@
     window.ghost = model;
     describe();
     prepare();
+    if (!$('gamePanel').hidden) challenge.render();
   })().catch(offline);
 
   function offline(error) {
@@ -367,6 +407,8 @@
     go.disabled = $('step').disabled = $('reset').disabled = true;
     $('status').className = 'bad';
     $('status').textContent = t('Model unavailable. Reload to retry. ', 'Model niedostępny. Odśwież stronę, by spróbować ponownie. ') + error.message;
+    $('gameLoad').textContent = $('status').textContent;
+    $('gameLoad').hidden = false;
     go.textContent = t('Offline', 'Brak modelu');
   }
 })();

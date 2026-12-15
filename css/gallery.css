@@ -104,7 +104,7 @@
 #dk-os .pg-more button,#dk-os .pg-detail button,#dk-os .pg-detail a{
   font:700 12px/1.35 'JetBrains Mono',Consolas,monospace;min-height:39px;color:var(--os-accent);
   padding:6px 3px;text-decoration:none}
-#dk-os .pg-more .pg-stories{color:#ffd081}
+#dk-os .pg-more :is(.pg-stories,.pg-trip),#dk-os .pg-actions .pg-trip{color:#ffd081}
 #dk-os .pg-more button:hover,#dk-os .pg-detail a:hover,#dk-os .pg-detail button:hover{color:#fff;text-decoration:underline;text-underline-offset:4px}
 .pg-detail{max-width:980px;margin:auto;padding:0 22px 24px;color:#e5f1ff}
 .pg-nav{position:sticky;top:0;z-index:2;background:#080f1c;padding-block:4px}

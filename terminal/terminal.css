@@ -1,0 +1,65 @@
+/* Terminal 3.0 · fixed in standalone or inside a desktop window */
+html{color-scheme:dark}
+body.red{--y:#ff6794}
+.bar button,.send-command{
+  background:#0b1821;color:var(--c);border:1px solid #335463;cursor:pointer;font:inherit;
+  min-height:36px;padding:4px 11px;touch-action:manipulation
+}
+.bar button:hover,.send-command:hover{color:var(--bg);background:var(--c)}
+.bar .owner{color:var(--mut)}
+#term{overflow-x:hidden;padding-bottom:max(20px,env(safe-area-inset-bottom))}
+#term .line{min-width:0}
+#term .shortcuts button{min-height:44px;touch-action:manipulation;text-align:left;overflow-wrap:anywhere}
+.prompt-row{align-items:center;min-height:46px}
+.prompt-row .w{min-width:0}
+.prompt-row:has(#cmd){border-bottom:1px solid #335463;margin-top:8px;gap:8px}
+.prompt-row:focus-within{border-color:var(--c)}
+#term #cmd{padding:9px 0;min-height:44px;box-shadow:none}
+#cmd::placeholder{color:var(--mut);opacity:.85}
+.send-command{font-size:18px;min-width:44px;min-height:42px}
+#term .live-hints{gap:5px;margin:6px 0 0}
+#term .live-hints:empty{display:none}
+#term .live-hints button{padding:5px 10px}
+.sheet{max-width:825px;margin:12px 0}
+.sheet details{border-bottom:1px solid #243b49}
+.sheet summary{color:var(--y);cursor:pointer;padding:11px 6px;min-height:44px}
+.sheet summary:is(:hover,:focus-visible){color:#fff}
+.sheet summary:focus-visible{outline:2px solid var(--c)}
+#term .sheet .shortcuts{margin:0 0 12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(224px,100%),1fr));gap:6px}
+.sheet button{display:flex;flex-direction:column;justify-content:center;line-height:1.35;gap:3px}
+.sheet button small{color:var(--mut);font-size:12px}
+.sheet button:is(:hover,:focus-visible) small{color:inherit}
+.sheet button.known{border-left:3px solid #9af9ad}
+.trail{font-size:12px;letter-spacing:.08em;margin:12px 0 4px;color:var(--mut)}
+.dream-stream{border-left:2px solid var(--c);padding:10px 14px;max-width:70ch;line-height:1.72;background:#0b1520}
+.dream-wave{font-size:12px;line-height:1;color:var(--c);letter-spacing:1.5px;max-width:100%;margin:12px 0 4px}
+#moon .log{top:12px;left:14px;max-width:calc(100% - 28px);font-size:clamp(11px,2.4vw,14px);line-height:1.4;white-space:pre-wrap}
+#moon .third{position:absolute;inset:auto 10px 34%;font-size:clamp(12px,2vw,17px);text-align:center;line-height:1.32;color:#e3fbff;text-shadow:0 0 12px #63ffff9e;margin:auto;max-width:49ch}
+#moon .hint{font-size:clamp(11px,2.2vw,14px)}
+#arrival{position:fixed;inset:0;z-index:10;background:#020610;overflow:hidden;color:#eafafd;cursor:pointer;touch-action:manipulation}
+#arrival canvas{position:absolute;inset:0;width:100%;height:100%}
+#arrival .mark{position:absolute;left:0;right:0;top:50%;text-align:center;transform:translateY(-50%);animation:materialize .85s both;text-shadow:0 2px 6px #030816,0 0 14px #0be1ef70}
+#arrival .mark b{display:block;color:white;font-size:clamp(23px,6.6vw,82px);letter-spacing:.04em}
+#arrival .mark span{font-size:clamp(11px,1.7vw,17px);color:var(--y);letter-spacing:.32em}
+#arrival .readout{position:absolute;inset:auto 5% max(14px,env(safe-area-inset-bottom)) 5%;display:flex;justify-content:space-between;font-size:clamp(10px,2vw,14px);color:#abbbd1}
+#arrival .readout i{color:var(--c);font-style:normal}
+@keyframes materialize{from{opacity:0;letter-spacing:.4em;filter:blur(8px)}to{opacity:1;letter-spacing:0;filter:none}}
+@media(max-height:400px){
+  #moon .log{font-size:11px;line-height:1.2}
+  #moon .txt{top:39%;font-size:15px}
+  #moon .third{font-size:11px;bottom:35%}
+  #moon .hint{bottom:1%;font-size:10px}
+}
+@media(max-width:480px){
+  .frame{inset:6px}
+  #term{inset:50px 6px 6px;padding:10px}
+  .bar{inset:6px 7px auto;height:44px;padding:0 6px}
+  .bar button{min-height:40px}
+  .bar b{font-size:11px}
+  .logo{font-size:clamp(6px,3vw,12px);white-space:pre}
+  #term .shortcuts{gap:6px}
+}
+@media(max-width:320px){
+  .bar b{display:none}
+  #term .logo{font-size:3vw}
+}

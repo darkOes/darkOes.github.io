@@ -260,6 +260,27 @@
   #nfLens #nfShot{background:var(--y);color:#050613}
   #nfLens button:is(:hover,:focus-visible,:active){border-color:var(--c);color:var(--c)}
   #nfLens #nfShot:is(:hover,:focus-visible){background:white}
+  #nfLens #nfWallpaper{color:#8bffe3;border-color:#42bda6}
+  #nfLens #nfPhotoReport{width:min(580px,100%);display:flex;align-items:center;justify-content:center;gap:7px;flex-wrap:wrap}
+  #nfLens #nfPhotoReport[hidden],#nfPhotoReport [hidden]{display:none}
+  #nfLens #nfVerify{background:#80ffe0;color:#061421}
+  #nfLens #nfVerify:disabled{background:#13262e;color:#a6c8d1}
+  #nfLens #nfStatusCam{background:#07121df2;color:#fff4af;padding:8px;line-height:1.35;max-width:min(100%,560px);font-size:13px;border-left:2px solid #ffc454}
+  #nfLens[data-aim]::before{content:'';position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:32px;height:32px;border:1px dashed #fff8b6;box-shadow:0 0 0 1px #1119,inset 0 0 0 1px #1117}
+  #nfLens[data-aim=ok]::before{border:2px solid #64ffbd}
+  #nfLens:has(#nfPhotoReport:not([hidden])) header small{display:none}
+  @media(max-width:540px){
+    #nfLens footer{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;width:calc(100% - 12px)}
+    #nfLens footer button{font-size:12px;padding:4px 2px;letter-spacing:0}
+    #nfLens header{gap:4px}
+    #nfLens #nfStatusCam{font-size:12px;padding:6px}
+  }
+  @media(max-height:460px){
+    #nfLens header{top:3px;gap:4px}
+    #nfLens footer{bottom:4px}
+    #nfLens #nfPhotoReport{width:auto}
+    #nfLens #nfStatusCam{padding:5px;font-size:12px}
+  }
   #nfAxes{display:none;position:absolute;bottom:calc(74px + env(safe-area-inset-bottom));left:12px;right:12px;justify-content:space-between}
   #nfAxes div{display:grid;grid-template-columns:repeat(2,44px);gap:4px}
   #nfAxes button{padding:0}
@@ -491,7 +512,7 @@
     .touch .hud.nfRoad:not(.nfRoom) #warn{display:none}
     #nfRoadPad button{width:50px;height:50px}
   }
-  #pausePanel:not([data-pane="flight"]) :is(#nfContact,#nfOptics,#nfFleetPause,#winterPause,#nfRadio),
+  #pausePanel:not([data-pane="flight"]) :is(#nfContact,#nfOptics,#nfFleetPause,#winterPause,#nfRadio,#nfExcursions),
   #pausePanel:not([data-pane="places"]) :is(#nfVenues,#nfLifts),
   #pausePanel:not([data-pane="city"]) :is(#nfWorldNav,#nfEventCard,#nfTrainHome,#nfTrainBoard),
   #pausePanel:has(#nfOpsBoard:not([hidden])) :is(#cityTools,#nfHomes,#nfBadges,#nfTabs,#nfRadio,#nfWorldNav,#nfEventCard){display:none!important}
@@ -502,6 +523,17 @@
   #pausePanel #nfWorldStops small{font-size:11px}
   #pausePanel #nfContact{color:#81ffce;border-color:#339b84;background:#0d2f29}
   #pausePanel #nfContact:hover{color:#031421;background:#81ffce}
+  #nfExcursions{width:min(610px,100%);display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px;text-align:left}
+  #pausePanel:has(#nfOpsBoard:not([hidden])) #nfExcursions{display:none}
+  #nfExcursions button{min-height:46px;color:#dabdff;font-weight:700;background:linear-gradient(115deg,#231637,#0b152a);border:1px solid #7e669c;padding:10px;text-align:left;font-size:14px;letter-spacing:0;line-height:1.3}
+  #nfExcursions button:disabled{cursor:default;opacity:.67}
+  #nfExcursions button small{display:block;color:#cad6e3;font-weight:400;font-size:12px;margin-top:4px}
+  #nfExcursions button:enabled:is(:hover,:focus-visible){border-color:#fbef8a;color:#fff}
+  #nfExcursions #nfPressToggle,#nfPressList button{background:#09252c;color:#8effea;border-color:#337975}
+  #nfPressList{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+  #nfPressList p{grid-column:1/-1;color:#c5dbe8;font-size:13px;line-height:1.45;margin:2px 0}
+  #nfOrbitLink{position:absolute;pointer-events:auto;top:31%;left:50%;transform:translateX(-50%);min-height:46px;max-width:90%;padding:10px 15px;border:1px solid #ffec98;background:#17112c;color:#ffefb0;font-size:15px;font-weight:bold}
+  @media(max-width:520px){#nfExcursions,#nfPressList{grid-template-columns:1fr}#nfExcursions button{padding:8px 10px}#nfOrbitLink{font-size:13px;top:27%}}
   #nfOpsBoard #nfAccept{border-color:#33725f;background:#0c2822;color:#86ffcd;margin:0 0 14px}
   #nfOpsBoard #nfAccept:is(:hover,:focus-visible){border-color:var(--y)}
   #pausePanel :is(#winterPause,#nfTrainBoard):disabled{cursor:default;opacity:.5}
@@ -721,6 +753,7 @@
   <div class="tl"><b id="sc">0</b><span id="cb"></span></div>
   <div class="tr"><div id="sp"></div><div id="al"></div><div id="ds"></div></div>
   <div id="job"></div>
+  <button type="button" id="nfOrbitLink" hidden>↗ ORBIT · O</button>
   <div id="rushClock"><span id="rushTime">1:30</span><i><span id="rushBar"></span></i></div>
   <button type="button" id="boost" data-k="Space">BOOST</button>
   <div class="ret"></div>
@@ -813,6 +846,16 @@
     <button id="nfTabplaces" type="button">Places</button>
     <button id="nfTablog" type="button">Journal</button>
   </div>
+  <section id="nfExcursions" hidden>
+    <button id="nfLaunchPad" type="button"></button>
+    <button id="nfPressToggle" type="button" aria-controls="nfPressList" aria-expanded="false"></button>
+    <div id="nfPressList" hidden>
+      <p id="nfPressIntro"></p>
+      <button id="nfPress0" type="button"></button>
+      <button id="nfPress1" type="button"></button>
+      <button id="nfPress2" type="button"></button>
+    </div>
+  </section>
   <section id="nfNYCard" hidden>
     <div><b id="nfNYName"></b><small id="nfNYDetail"></small></div>
     <button id="nfNYOpen" type="button" aria-describedby="nfNYDetail"></button>
@@ -881,7 +924,15 @@
 </div>
 
 <section id="nfLens" aria-label="Photo mode" hidden>
-  <header><output id="nfFov" aria-live="off"></output><small>WASD move · Space/C rise/fall · Shift fast · Drag or arrows to look · Scroll to zoom</small></header>
+  <header>
+    <output id="nfFov" aria-live="off"></output>
+    <small id="nfLensTips">WASD move · Space/C rise/fall · Shift fast · Drag or arrows to look · Scroll to zoom</small>
+    <div id="nfPhotoReport" hidden>
+      <button type="button" id="nfPressTime"></button>
+      <button type="button" id="nfVerify"></button>
+    </div>
+    <span id="nfStatusCam" role="status" hidden></span>
+  </header>
   <div id="nfAxes">
     <div>
       <button type="button" data-nf="KeyW" aria-label="Forward">↑</button><button type="button" data-nf="KeyS" aria-label="Backwards">↓</button>
@@ -895,6 +946,7 @@
   <footer>
     <button type="button" id="nfReturn">Back</button>
     <button type="button" id="nfReset">Reset</button>
+    <button type="button" id="nfWallpaper">Wallpaper</button>
     <button type="button" id="nfShot">Save PNG</button>
   </footer>
 </section>
@@ -1619,6 +1671,7 @@ try {
   if (preference!==null) nfWinter=preference==='1';
 } catch {}
 const marketArrival = !DEMO && QS.get('entry')==='city' && QS.get('stop')==='winter';
+const orbitArrival = !DEMO && QS.get('entry')==='orbit';
 const signatureArrival = !DEMO && QS.get('entry')==='city' && QS.get('stop')==='0203';
 let viewingSignature = signatureArrival;
 if (marketArrival) nfWinter=true;
@@ -2018,6 +2071,19 @@ function nfWorldBuild() {
   lamp(608,52.8,220,16.3,.52,16.3,1); lamp(608,59.7,220,23.2,.35,23.2,3);
   block(608,60.2,220,.7,14,.7); lamp(608,74.2,220,1,.95,1,5);
   for(let n=0;n<3;n++) office(687,0,95+n*163,23,11+6*n,65,n%2,57+n);
+
+  // Northfield's third hangar has a solid launch deck above the skylights.
+  block(639,20,448,33,2,33,0x243650,71);
+  for(const s of [-1,1]){
+    glowStrip(639+s*15,448,.36,31);
+    glowStrip(639,448+s*15,31,.36);
+  }
+  function glowStrip(x,z,w,d){block(x,22.03,z,w,.08,d,0x82eafc,72,false);}
+  for(let n=0;n<24;n++){
+    const theta=n*Math.PI/12;
+    block(639+Math.cos(theta)*10,22.07,448+Math.sin(theta)*10,2.1,.08,.57,
+      n%3?0xac88ff:0xffe983,72,false,-theta-Math.PI/2);
+  }
 
   // Two container ships moored beside a pair of articulated gantry cranes.
   for (const sd of [-1,1]) {
@@ -3030,6 +3096,7 @@ function clearInput() {
 }
 function start(m, entering=false) {
   nfSide='';
+  $('nfOrbitLink').hidden=true;
   nfStoryReset();
   if (DEMO) return;
   nfRoadReset();
@@ -3704,13 +3771,14 @@ UP.newYear=0;
 const nfUpgradeKeys=['carKit','bikeKit'];
 for(let i=0;i<5;i++)nfUpgradeKeys.push('vector'+i,'brake'+i);
 for(const key of nfUpgradeKeys)UP[key]=0;
-Object.assign(UP,{districts:0,prism:0,tide:0,prismStep:0,tideStep:0});
+Object.assign(UP,{districts:0,prism:0,tide:0,prismStep:0,tideStep:0,press:0});
 // Keep purchases and their debit in the same localStorage write.
 Object.assign(UP,{aurora:0,rook:0,engine0:0,engine1:0,engine2:0,engine3:0,engine4:0});
 try { const u = JSON.parse(localStorage.getItem('nf_up')); if (u) for (const k in UP) if (Number.isFinite(u[k]) && u[k] >= 0) UP[k] = Math.floor(u[k]); } catch (e) {}
 UP.hull = Math.min(3, UP.hull); UP.boost = Math.min(3, UP.boost); UP.jam = Math.min(2, UP.jam); UP.neon %= 4;
 for(const key of nfUpgradeKeys)UP[key]=Math.min(3,UP[key]);
 UP.districts&=3;
+UP.press&=7;
 for(const key of ['prism','tide','prismStep','tideStep'])if(UP[key]>2)UP[key]=0;
 const saveUp = () => { try { localStorage.setItem('nf_up', JSON.stringify(UP)); } catch (e) {} }, maxHull = () => 100 + 30 * UP.hull;
 function earn(n) { score += n; UP.cash += Math.round(n); saveUp(); }
@@ -4188,6 +4256,7 @@ function nfTimeLocked(){
   return typeof nfNightOverride==='function' ? nfNightOverride() : nfSilentActive();
 }
 function nfHour(){
+  if(nfPhoto.on && Number.isFinite(nfPhoto.clock))return nfPhoto.clock;
   if(nfNY)return 0;
   return DEMO || mode!=='roam' || nfTimeLocked() ? 23 : nfDay.hour;
 }
@@ -5425,6 +5494,65 @@ function nfSnackVisit(){
   toast(nfText('SUN POCKET · E TO TALK TO MIN','SUN POCKET · E ROZMOWA Z MIN'));
 }
 $('nfSnack').onclick=nfSnackVisit;
+// ORBIT 03. The regular Free Roam ceiling is 300 m. The trip is opt-in
+// even at full altitude, so a high flight never navigates away on its own.
+const nfSky={x:639,y:22.8,z:448,levels:[96,186,281],stage:0};
+const nfOnPadRun=()=>nfSide==='orbit' && nfSideActive();
+const nfSkyLevel=()=>nfSky.levels[Math.min(2,nfSky.stage)];
+function nfSkyReady(){
+  if(onFoot || S.y<280.8 || mode!=='roam' || state!=='play' || DEMO || nfSideBlocked() || heat>0 || spot>0)return false;
+  return nfOnPadRun()?nfSky.stage===3:nfSideAvailable();
+}
+function nfSkyFlight(){
+  if(!paused || !nfSkyReady())return;
+  nfRoadSave();saveBest(Math.floor(score));
+  const url='../moon-ascii/?lang='+(nfPolish?'pl':'en')+'&mode=orbit&from=flight'+(nfOS.enabled?'&embed=os':'');
+  location.assign(url);
+}
+function nfSkyStart(){
+  if(!paused || (!nfSideAvailable() && !nfOnPadRun()) || nfSideBlocked() || heat>0 || spot>0)return;
+  nfRoadReset(true);nfSide='orbit';nfSky.stage=0;
+  nfSideSpawn(nfSky.x,nfSky.y,nfSky.z);
+  S.landed=true;
+  toast(nfText('NORTHFIELD · CLIMB THROUGH THREE RINGS','NORTHFIELD · WZNIEŚ SIĘ PRZEZ TRZY OBRĘCZE'));
+}
+function nfSkyStep(){
+  if(nfSky.stage===3 || S.y<nfSkyLevel() || Math.hypot(S.x-nfSky.x,S.z-nfSky.z)>18)return;
+  nfSky.stage++;sfxBlip(2+nfSky.stage*2);
+  if(nfSky.stage<3)toast(nfText('LINK ','ŁĄCZE ')+nfSky.stage+'/3');
+}
+function nfSkyDirection(){
+  const d=Math.round(Math.hypot(S.x-nfSky.x,S.z-nfSky.z));
+  if(onFoot)return nfText('E · Board your ship','E · Wsiądź do statku');
+  if(nfSky.stage<3 && d>18)return nfText('Return to the beacon','Wróć nad sygnał')+' · '+d+' m';
+  if(nfSkyReady())return nfText('O · Open route to station','O · Otwórz lot na stację');
+  return (input.touch?nfText('Drag up on left','Przeciągnij w górę z lewej'):nfText('Hold SPACE','Trzymaj SPACJĘ'))+' · ↑ '+(nfSkyLevel()-1)+' m';
+}
+function nfSkyDraw(cam){
+  if(nfPhoto.on || Math.hypot(cam[0]-nfSky.x,cam[2]-nfSky.z)>320)return;
+  const t=still?0:time;
+  for(let i=nfSky.stage;i<3;i++){
+    const y=nfSky.levels[i],active=i===nfSky.stage;
+    for(let n=0;n<32;n++){
+      const a=n*Math.PI/16+t*.16;
+      put(nfSky.x+Math.cos(a)*18,y,nfSky.z+Math.sin(a)*18,3,.32,.52,
+        active?(n%4?0x75fff0:0xffec9c):0x8462cd,72,-a-Math.PI/2,0);
+    }
+    if(active)for(let n=0;n<12;n++){
+      const a=n*Math.PI/6,dy=(t*14+n*3)%24;
+      put(nfSky.x+Math.cos(a)*17,y-dy,nfSky.z+Math.sin(a)*17,.12,1.9,.12,0xa9d0ff,72,0,0);
+    }
+  }
+}
+function nfSkyPrompt(){
+  if(!nfSkyReady() && !nfSideAvailable() && !nfOnPadRun())return;
+  if(!paused)togglePause();
+  if(!paused)return;
+  nfOpsPanel(false);nfShowPane('flight');nfExcursionMenu();
+  $('nfLaunchPad').focus();
+}
+$('nfOrbitLink').onclick=nfSkyPrompt;
+$('nfLaunchPad').onclick=()=>nfSkyReady()?nfSkyFlight():nfSkyStart();
 // GHOST field work. Each checkpoint also defines a safe restart heading.
 const nfOuterJobs={
   prism:{place:8,title:['Night bloom','Nocny rozkwit'],pay:1200,
@@ -5490,12 +5618,14 @@ function nfSideStart(id) {
   }
 }
 function nfSidePoint() {
+  if(nfOnPadRun())return {x:nfSky.x,y:nfSkyLevel(),z:nfSky.z};
   if(nfOuterJob())return nfOuterJob().points[UP[nfSide+'Step']];
   if(nfSide==='supper')return nfRep.supperStep ? {x:0,y:6,z:280} : {x:28,y:1,z:84};
   return [{x:32,y:74,z:208},{x:32,y:74,z:273},{x:32,y:53.14,z:335}][nfRep.rooftopStep];
 }
 function nfSideReady(){
   if(!nfSideActive() || nfSideBlocked())return false;
+  if(nfOnPadRun())return nfSkyReady();
   const w=nfSidePoint(), p=who(), dist=Math.hypot(w.x-p.x,w.z-p.z);
   if(nfOuterJob())return UP[nfSide+'Step']===2 && dist<11 &&
     (nfSide==='prism'?!onFoot && Math.abs(p.y-w.y)<7 && Math.abs(S.v)<9:
@@ -5505,6 +5635,7 @@ function nfSideReady(){
 }
 function nfSideStep(dt) {
   if(nfSideBlocked() || onFoot)return;
+  if(nfOnPadRun())return nfSkyStep();
   const w=nfSidePoint();
   if(nfOuterJob())return nfOuterStep(dt,w);
   if(nfSide==='supper' || nfRep.rooftopStep===2){
@@ -5543,6 +5674,10 @@ function nfSideHud(p) {
   if(paused || nfSideBlocked())return;
   if(nfSideActive()){
     jobEl.classList.add('nfOps');
+    if(nfOnPadRun()){
+      jobEl.textContent=nfText('ORBIT','ORBITA')+'  '+nfSky.stage+'/3\n'+nfSkyDirection();
+      return;
+    }
     jobEl.textContent=(nfOuterJob()?'GHOST · '+nfText(...nfOuterJob().title).toUpperCase():nfSide==='supper'?'SUN POCKET':'ROOF RADIO')+'\n'+nfSideDirections();
     if(nfOuterJob() && !onFoot && (nfSide==='tide'||UP.prismStep===2)){
       const target=nfSidePoint();
@@ -5639,10 +5774,26 @@ function nfSideMenu() {
     choice(panel,'nfRoofStart',progress('rooftop')+roof,'1550–1700 CR',
       t('Lio hears his mother’s voice on an empty channel. Trace two signals and land on the roof.','Lio słyszy głos mamy na pustym kanale. Przeleć przez dwa sygnały i wyląduj na dachu.'),
       ()=>nfSideStart('rooftop'),!available,log('rooftop',t('On air','Na antenie'),t('Private tape','Prywatna taśma')));
+    const remaining=nfPress.reduce((sum,op,i)=>sum+(UP.press&(1<<i)?0:op.pay),0);
+    choice(panel,'nfPressJump','SKYLINE FM · '+t('PHOTO DESK','FOTOREPORTER'),remaining?remaining+' CR':'✓',
+      t('Frame the dawn train, the airport tower and a night orchid.','Uchwyć poranny pociąg, wieżę lotniska i nocną orchideę.'),()=>{
+        nfOpsPanel(false);nfShowPane('flight');nfExcursionMenu();nfPressShow(true);
+        $('nfPress0').focus({preventScroll:true});
+      },nfTimeLocked() || !!nfRoom || !!inside || !!nfRiding);
     return;
   }
   const isFood=nfSide==='supper';
-  if(nfOuterJob()){
+  if(nfOnPadRun()){
+    const box=scene('NORTHFIELD · '+nfSky.stage+'/3',nfSkyDirection());
+    if(nfSkyReady())choice(box,'nfStationGo',t('Fly to orbital station','Leć na stację orbitalną'),'','',nfSkyFlight);
+    choice(box,'nfSideResume',t('Continue','Kontynuuj'),'','',()=>togglePause());
+    choice(box,'nfPadRestart',t('Return to launch deck','Wróć na dach startowy'),'','',nfSkyStart);
+    choice(panel,'nfSideStop',t('Cancel ascent','Przerwij wznoszenie'),'','',()=>{
+      if(!paused || !nfOnPadRun())return;
+      nfSide='';jobWait=15;togglePause();
+    });
+    return;
+  }else if(nfOuterJob()){
     const prism=nfSide==='prism',op=nfOuterJob(),title='GHOST · '+t(...op.title);
     if(!nfSideReady()){
       const box=scene(title,t(...op.brief));
@@ -5743,6 +5894,7 @@ function nfSideDraw(cam) {
     for(let n=-2;n<=2;n++)put(24+n*.17,y+.97,339.51,.092,.18,.04,n<0?gold:0x81ffda,72,0,0);
   }
   if(!nfSideActive())return;
+  if(nfOnPadRun())return nfSkyDraw(cam);
   const w=nfSidePoint(),food=nfSide==='supper';
   if(food && !nfRep.supperStep)return;
   const landing=nfOuterJob()?nfSide==='tide' && UP.tideStep===2:!food && nfRep.rooftopStep===2;
@@ -6322,7 +6474,133 @@ function drawCourier(cam, right, up, forward, aspect, tan) {
 }
 /* ================= flight optics ================= */
 let nfPilot = false;
-const nfPhoto = {on: false, eye: null, keys: new Set(), drag: null, dirty: false};
+const nfPhoto = {on:false,eye:null,keys:new Set(),drag:null,dirty:false,brief:null,clock:null};
+// Skyline FM uses a remote camera. Its clock only affects the preview, and
+// closing the view leaves the pilot, vehicle, weather and city clock untouched.
+const nfPress=[
+  {title:['First train','Pierwszy pociąg'],subject:['Skyline · train','Skyline · kolejka'],hour:6,
+    point:()=>[224,12.85,nfWorldTrain(nfWorldLines[0])-6],offset:[14,11,-36],min:8,max:20,clear:3,pay:500},
+  {title:['Last departure','Ostatni odlot'],subject:['Northfield · control tower','Northfield · wieża kontroli'],hour:18,
+    point:()=>[608,56.5,220],offset:[-33,5,-57],min:16,max:31,clear:17,pay:700},
+  {title:['Night orchid','Nocna orchidea'],subject:['Prism Vale · pink flower','Prism Vale · różowy kwiat'],hour:23,
+    point:()=>[1165,29.4,222],offset:[-38,9,-21],min:9,max:18,clear:3,pay:900}
+];
+function nfExcursionMenu(){
+  const t=nfText, wrap=$('nfExcursions');
+  wrap.hidden=mode!=='roam'||!!inside||!!nfRoom||!!nfRiding||!!nfSignal.approach||DEMO;
+  if(wrap.hidden)return;
+  const ready=nfSkyReady(), active=nfOnPadRun(),can=active||nfSideAvailable();
+  const launch=$('nfLaunchPad');
+  launch.disabled=!can;
+  launch.innerHTML=(ready?t('↗ Fly to orbital station','↗ Leć na stację orbitalną'):
+    active?t('↺ Return to launch deck','↺ Wróć na dach startowy'):t('◉ Launch deck · O','◉ Start na orbitę · O'))+
+    '<small>'+(!can?t('Finish the current job or leave your road vehicle.','Zakończ zadanie lub wysiądź z auta albo motocykla.'):
+    ready?t('Leave this flight. Return to the Northfield roof from orbit.','Opuść ten lot. Z orbity wrócisz na dach Northfield.'):
+    active?t('J → Cancel ascent to end the flight plan.','J → Przerwij wznoszenie, aby zakończyć trasę.'):
+    t('Northfield roof → climb to 280 m. Replaces an open delivery.','Dach Northfield → wznieś się na 280 m. Zastępuje otwartą dostawę.'))+'</small>';
+  const count=nfPress.filter((_,i)=>UP.press&(1<<i)).length,press=$('nfPressToggle');
+  press.disabled=nfTimeLocked();
+  press.innerHTML=t('◎ Photo desk','◎ Fotoreporter')+' · '+count+'/3<small>'+
+    (press.disabled?t('Finish the night story first.','Najpierw zakończ nocną historię.'):
+    t('Skyline FM · three photo jobs and an OS wallpaper.','Skyline FM · trzy zlecenia foto i tapeta pulpitu.'))+'</small>';
+  nfPressShow(false);
+}
+function nfPressShow(open){
+  const t=nfText;
+  $('nfPressList').hidden=!open;
+  $('nfPressToggle').setAttribute('aria-expanded',String(open));
+  if(!open)return;
+  $('nfPressIntro').textContent=t('Choose a camera. Set the time, drag to aim, then zoom and take the shot. Each job pays once.',
+    'Wybierz kamerę. Ustaw godzinę, przeciągnij kadr, dobierz zbliżenie i zrób zdjęcie. Każde zlecenie płaci raz.');
+  nfPress.forEach((op,i)=>{
+    const b=$('nfPress'+i);
+    b.innerHTML=(UP.press&(1<<i)?'✓ ':op.pay+' CR · ')+t(...op.title)+'<small>'+t(...op.subject)+' · '+nfClockLabel(op.hour)+'</small>';
+    b.onclick=()=>nfOpenPhoto(i);
+  });
+  $('nfPressList').scrollIntoView({block:'nearest'});
+}
+$('nfPressToggle').onclick=()=>nfPressShow($('nfPressList').hidden);
+function nfPhotoNote(msg){
+  const el=$('nfStatusCam');
+  el.hidden=!msg;if(el.textContent!==msg)el.textContent=msg;
+}
+function nfAimBrief(){
+  const a=nfPhoto,op=nfPress[a.brief],p=op.point();
+  a.base=p.map((v,i)=>v+op.offset[i]);
+  a.eye=a.base.slice();
+  a.yaw=Math.atan2(-op.offset[0],-op.offset[2])+(a.brief===1?-.36:.33);
+  a.pitch=-.09;a.fov=68;
+}
+// Project the real subject using the same view/projection matrix as WebGL.
+// Check the selected hour, distance, framing, magnification and sightline.
+function nfPressProof(){
+  const a=nfPhoto,op=nfPress[a.brief],t=nfText;
+  if(!a.on || !op || !paused || DEMO || mode!=='roam' || nfTimeLocked())return {ok:false,hint:''};
+  const [x,y,z]=op.point(),d=[x-a.eye[0],y-a.eye[1],z-a.eye[2]],dist=Math.hypot(...d);
+  const clip=i=>VP[i]*x+VP[i+4]*y+VP[i+8]*z+VP[i+12],depth=clip(3);
+  const right=clip(0),up=clip(1),height=depth*Math.tan(a.fov*Math.PI/360);
+  const label=t(...op.subject)+' · '+nfClockLabel(op.hour)+' · ';
+  let issue='';
+  if(Math.abs(nfHour()-op.hour)>.6)issue=t('Tap clock ↻','Dotknij zegara ↻');
+  else if(depth<=0)issue=t('Turn around or reset','Obróć kamerę lub zresetuj');
+  else if(Math.abs(right)>.22*depth)issue=right>0?t('Aim right →','Obróć w prawo →'):t('Aim left ←','Obróć w lewo ←');
+  else if(Math.abs(up)>.22*depth)issue=up>0?t('Aim up ↑','Wyżej ↑'):t('Aim down ↓','Niżej ↓');
+  else if(dist<op.clear+6)issue=t('Move back','Odsuń kamerę');
+  else if(dist>112)issue=t('Move closer','Przybliż kamerę');
+  else if(height>op.max)issue=t('Zoom in +','Zbliż +');
+  else if(height<op.min)issue=t('Zoom out −','Oddal −');
+  else for(let r=0;r<dist-op.clear;r+=1.2){
+    if(inBox(a.eye[0]+d[0]*r/dist,a.eye[1]+d[1]*r/dist,a.eye[2]+d[2]*r/dist)){
+      issue=t('Blocked · move sideways','Przeszkoda · przesuń kamerę');break;
+    }
+  }
+  return {ok:!issue,hint:label+(issue||t('Ready · shutter','Gotowe · naciśnij migawkę'))};
+}
+function nfPressGuide(){
+  const a=nfPhoto;
+  if(a.brief===null || !a.on)return;
+  const proof=nfPressProof();
+  $('nfPressTime').textContent='↻ '+nfClockLabel(nfHour());
+  $('nfVerify').disabled=!proof.ok;
+  $('nfLens').dataset.aim=proof.ok?'ok':'seek';
+  nfPhotoNote(proof.hint);
+}
+$('nfPressTime').onclick=()=>{
+  if(!nfPhoto.on || nfPhoto.brief===null)return;
+  const hours=[6,12,18,23];
+  nfPhoto.clock=hours.find(h=>h>nfHour()+.01)??hours[0];nfPhoto.dirty=true;
+};
+$('nfVerify').onclick=()=>{
+  const a=nfPhoto;
+  if(!a.on || a.brief===null || nfOS.hidden || nfOS.waiting)return;
+  draw();a.dirty=false;
+  const proof=nfPressProof();
+  if(!proof.ok)return nfPressGuide();
+  const flag=1<<a.brief,op=nfPress[a.brief],first=!(UP.press&flag);
+  if(first){UP.press|=flag;earn(op.pay);}
+  try{localStorage.setItem('dk-found-photo','1');}catch{}
+  nfPhotoNote('✓ SKYLINE FM · '+nfText('Accepted','Przyjęte')+(first?' · +'+op.pay+' CR':''));
+  $('nfVerify').disabled=true;sfxBlip(7);
+};
+function nfWallpaper(){
+  if(!nfPhoto.on || nfOS.hidden || nfOS.waiting)return;
+  const old=scale,t=nfText;
+  try{
+    scale=1;draw();
+    const pic=document.createElement('canvas'),s=Math.min(1,1600/Math.max(cv.width,cv.height));
+    pic.width=Math.max(1,Math.round(cv.width*s));pic.height=Math.max(1,Math.round(cv.height*s));
+    pic.getContext('2d').drawImage(cv,0,0,pic.width,pic.height);
+    const image=pic.toDataURL('image/jpeg',.86);
+    if(!image.startsWith('data:image/jpeg;base64,'))throw Error('JPEG');
+    localStorage.setItem('nf_wallpaper_v1',image);
+    const embedded=nfOS.enabled && window.parent && window.parent!==window;
+    if(embedded)window.parent.postMessage({type:'dk-wallpaper',source:'night-flight'},location.origin);
+    nfPhotoNote(embedded?t('✓ Wallpaper applied to your desktop.','✓ Tapeta ustawiona na pulpicie.'):
+      t('✓ Saved. Select it in desktop settings.','✓ Zapisano. Wybierz zdjęcie w ustawieniach pulpitu.'));
+  }catch{nfPhotoNote(t('Could not save wallpaper. Check local storage or save PNG.','Nie udało się zapisać tapety. Sprawdź pamięć przeglądarki lub zapisz PNG.'));}
+  finally{scale=old;}
+}
+$('nfWallpaper').onclick=nfWallpaper;
 function nfCockpitActive() {
   if(nfNY)return false;
   return nfPilot && !arrival && !nfPhoto.on && !onFoot && mode === 'roam' && state === 'play' && !DEMO;
@@ -6330,6 +6608,7 @@ function nfCockpitActive() {
 function nfOpticsMenu() {
   $('nfOptics').hidden = mode !== 'roam' || !!inside || !!nfRoom;
   $('nfCamBtn').hidden = onFoot;
+  $('nfPhotoBtn').textContent=nfText('Photo mode · wallpaper','Tryb zdjęć · tapeta');
   $('nfCamBtn').ariaPressed = String(nfPilot);
   $('nfCamBtn').textContent = 'Cockpit ' + (nfPilot ? 'on' : 'off') + ' · B';
 }
@@ -6360,6 +6639,7 @@ function nfLighting(program, active) {
 function nfResetLens() {
   const a = nfPhoto;
   a.keys.clear(); a.drag = null;
+  if(a.brief!==null){nfAimBrief();a.dirty=true;return;}
   a.yaw = onFoot ? K.yaw : S.yaw;
   a.pitch = onFoot ? K.pitch : -.2;
   a.fov = onFoot ? 74 : 62;
@@ -6371,22 +6651,37 @@ function nfResetLens() {
   }
   a.dirty = true;
 }
-function nfOpenPhoto() {
-  if (!paused || state !== 'play' || mode !== 'roam' || inside || nfRoom || shopOpen || DEMO) return;
+function nfOpenPhoto(id=null) {
+  if (!paused || state !== 'play' || mode !== 'roam' || inside || nfRoom || shopOpen || DEMO || nfRiding || nfPhoto.on || nfFleetPanel.open || nfLine.open) return;
+  if(id!==null && (!nfPress[id] || nfTimeLocked()))return;
   clearInput();
-  nfPhoto.on = true;
+  const t=nfText;
+  nfPhoto.on = true;nfPhoto.brief=id;nfPhoto.clock=null;
+  nfPhotoNote('');
+  $('nfPhotoReport').hidden=id===null;
+  delete $('nfLens').dataset.aim;
+  $('nfVerify').textContent=t('Shutter','Migawka');
+  $('nfVerify').disabled=true;
+  $('nfPressTime').title=t('Change photo time','Zmień godzinę zdjęcia');
+  $('nfLensTips').textContent=t('WASD move · Space/C rise/fall · Shift fast · Drag or arrows to look · Scroll to zoom',
+    'WASD ruch · Spacja/C wysokość · Shift szybko · Przeciągnij lub użyj strzałek · Kółko zmienia zoom');
+  $('nfReturn').textContent=t('Back','Wróć');$('nfReset').textContent=t('Reset','Reset');
+  $('nfWallpaper').textContent=t('Wallpaper','Tapeta');$('nfShot').textContent=t('Save PNG','Zapisz PNG');
   nfResetLens();
   document.body.classList.add('nfFraming');
   $('pausePanel').classList.add('off');
   $('nfLens').hidden = false;
-  $('nfReturn').focus({preventScroll:true});
+  $(id===null?'nfReturn':'nfPressTime').focus({preventScroll:true});
 }
 function nfEndPhoto() {
+  const brief=nfPhoto.brief;
   nfPhoto.on = false; nfPhoto.keys.clear(); nfPhoto.drag = null;
+  nfPhoto.brief=nfPhoto.clock=nfPhoto.base=null;
   document.body.classList.remove('nfFraming');
   $('nfLens').hidden = true;
   $('pausePanel').classList.remove('off');
-  $('nfPhotoBtn').focus({preventScroll:true});
+  if(brief!==null){nfExcursionMenu();nfPressShow(true);$('nfPress'+brief).focus({preventScroll:true});}
+  else $('nfPhotoBtn').focus({preventScroll:true});
   draw();
 }
 function nfMoveLens(dt) {
@@ -6403,10 +6698,10 @@ function nfMoveLens(dt) {
   const next = [a.eye[0] + (sn*f + cs*side) * speed,
     clamp(a.eye[1] + (rise + forward * Math.sin(a.pitch)) * speed, .55, 390),
     a.eye[2] + (cs*f - sn*side) * speed];
-  const p = who();
-  if (Math.hypot(next[0]-p.x, next[1]-p.y, next[2]-p.z) <= 180 && !inBox(...next)) a.eye = next;
-  $('nfFov').value = 'PHOTO MODE · ' + Math.round(a.fov) + '°';
-  draw(); a.dirty = false;
+  const p = who(),anchor=a.base||[p.x,p.y,p.z];
+  if (Math.hypot(next[0]-anchor[0], next[1]-anchor[1], next[2]-anchor[2]) <= 180 && !inBox(...next)) a.eye = next;
+  $('nfFov').value = nfText('PHOTO','FOTO')+' · ' + Math.round(a.fov) + '°';
+  draw();nfPressGuide();a.dirty = false;
 }
 function nfSavePhoto() {
   if (!nfPhoto.on || $('nfShot').disabled) return;
@@ -6431,7 +6726,7 @@ function nfSavePhoto() {
   } finally { scale = previous; nfPhoto.dirty = true; }
 }
 $('nfCamBtn').onclick = nfCameraToggle;
-$('nfPhotoBtn').onclick = nfOpenPhoto;
+$('nfPhotoBtn').onclick = ()=>nfOpenPhoto();
 $('nfReturn').onclick = nfEndPhoto;
 $('nfReset').onclick = nfResetLens;
 $('nfShot').onclick = nfSavePhoto;
@@ -6475,6 +6770,12 @@ function draw() {
     cam = [S.x + .55 * Math.sin(S.yaw), S.y + .57, S.z + .55 * Math.cos(S.yaw)];
     yaw = S.yaw + lookX * 1.25; pitch = -.085 + S.vy * .005 + lookY * .6;
     roll = -S.roll * .42; fov = 77 + boostK * 8; fog = .0027;
+  } else if (roam && !onFoot && (nfOnPadRun() && Math.hypot(S.x-nfSky.x,S.z-nfSky.z)<24 || orbitArrival && arrival>0)) {
+    // Keep the frame of the roof and the city beneath the pilot visible during ascent.
+    const height=clamp((S.y-22.8)/258,0,1),dist=14+height*8;
+    yaw=camYaw+lookX*1.7;pitch=-.27-height*.52+lookY*.32;
+    cam=[S.x-Math.sin(yaw)*dist,S.y+4+height*17,S.z-Math.cos(yaw)*dist];
+    roll=-S.roll*.18;fov=69;
   } else if (!roam) {
     const sp = Math.max(speed, 20);
     cam = [P.x, P.y, P.z]; yaw = P.vx / sp * .45; pitch = state === 'attract' ? -.2 : P.vy / sp * .45; roll = P.vx * .0055; fov = 62 + 12 * boostK;
@@ -6505,7 +6806,7 @@ function draw() {
     }
     roll = -S.roll * .3; fov = 64 + Math.min(16, Math.abs(S.v) * .11); fog = .0027;
   }
-  if (arrival > 0) {
+  if (arrival > 0 && !orbitArrival) {
     cam[1] += 18 * arrival; cam[2] -= (marketArrival?3:29) * arrival;
     pitch -= .26 * arrival; fov += 12 * arrival;
   }
@@ -6658,6 +6959,8 @@ function draw() {
   if (!nfPhoto.on && state === 'play' && ++hudTick % 4 === 0) drawHud();
 }
 function drawHud() {
+  $('nfOrbitLink').hidden=!nfSkyReady();
+  if(!$('nfOrbitLink').hidden)$('nfOrbitLink').textContent=nfText('↗ ORBIT · O','↗ ORBITA · O');
   if(nfNY || nfOS.waiting)return;
   nfInstruments();nfStoryTick();nfNewsHud();
   const hour=nfHour();
@@ -6945,6 +7248,7 @@ function togglePause() {
   hud.classList.toggle('on', !paused);
   if (paused) {
     nfOpticsMenu();
+    nfExcursionMenu();
     $('nfContact').hidden=mode!=='roam'||!!nfRiding||!!nfSignal.approach;
     $('winterPause').disabled=nfSilentActive();
     if(nfSignal.approach)$('nfOpsOpen').hidden=true;
@@ -7006,6 +7310,7 @@ addEventListener('keydown', e => {
   }
   if (shopOpen) { if (e.code === 'Tab') return; if (!e.repeat) { const n = '12345'.indexOf(e.key); if (n >= 0) shopBuy(n); else if (e.code === 'KeyE' || e.code === 'Escape') closeShop(); } e.preventDefault(); return; }
   if (!e.repeat && e.code === 'KeyJ' && mode === 'roam') return nfOpsChoose();
+  if (!e.repeat && e.code === 'KeyO' && mode === 'roam') return nfSkyPrompt();
   if (paused && !$('nfOpsBoard').hidden && !e.repeat && ['Digit1','Digit2','Digit3'].includes(e.code)) return nfOpsStart(['race','rescue','cargo'][Number(e.code[5])-1]);
   if (!e.repeat && (e.code === 'KeyP' || e.code === 'Escape')) return togglePause();
   if (!e.repeat && e.code === 'KeyB') return nfCameraToggle();
@@ -7122,6 +7427,12 @@ function nfGuideBuild(pl){
         'Pauza → Lot → Mój garaż pozwala ulepszać każdy statek, auto i motocykl. Turkusowe warsztaty oferują wspólne ulepszenia. Żółte okręgi oznaczają pracę, różowe bary dają schronienie, białe obręcze rozpoczynają próbę czasową. Q uruchamia kupiony zagłuszacz.'),
       t('Choose Car or Motorcycle in Flight. Use WASD or arrows, hold brake to reverse, Space to stop and Shift to boost. Stop and press E to park or board. T or Return to ship takes you back.',
         'W zakładce Lot wybierz auto lub motocykl. Steruj WASD albo strzałkami. Przytrzymaj hamulec, aby cofać. Spacja zatrzymuje, Shift przyspiesza. Po zatrzymaniu E pozwala wysiąść lub wsiąść. T albo Powrót do statku kończy jazdę.')],
+    [t('ROOF TO ORBIT','Z DACHU NA ORBITĘ'),
+      t('In Free Roam open Pause → Flight → Launch deck or press O. Hold Space or drag up on the left without using GAS. Climb through all three rings. At 280 m tap Orbit or press O and confirm the trip to the station. A free climb to 280 m outside a mission also opens the route. Returning from orbit lands you at Northfield.',
+      'W Free Roam otwórz Pauza → Lot → Start na orbitę lub wciśnij O. Przytrzymaj spację albo przeciągnij palcem w górę po lewej bez gazu. Przeleć przez trzy obręcze. Na 280 m dotknij Orbita lub wciśnij O i potwierdź lot na stację. Poza misją możesz też wznieść się na 280 m w dowolnym miejscu. Z orbity wrócisz na dach Northfield.')],
+    [t('SKYLINE FM · PHOTO DESK','SKYLINE FM · FOTOREPORTER'),
+      t('Choose Pause → Flight → Photo desk. Pick a remote camera and tap the clock to match the brief. Drag or use arrows to aim, then use + / − or the wheel to zoom. The shutter lights up when the subject is in view. Each brief pays once. Wallpaper saves a copy on this device. Save PNG downloads the full image.',
+      'Wybierz Pauza → Lot → Fotoreporter. Wybierz kamerę i dotknij zegara, by ustawić właściwą porę. Przeciągnij obraz lub użyj strzałek. Zmień zbliżenie przez + / − albo kółko myszy. Gdy kadr jest gotowy, naciśnij Migawka. Każde zlecenie daje nagrodę raz. Tapeta zapisuje kopię na tym urządzeniu. Zapisz PNG pobiera pełny obraz.')],
     [t('CITY & CAMERA','MIASTO I KAMERA'),
       t('Land and press E to walk. Use WASD, Space to jump, Shift to run and E at terminals, venues and lifts. In Pause visit your apartment or Studio 808, or fast travel. Board Blue Line with E at the platform or from pause. E requests a stop, T returns to the ship.',
         'Wyląduj i wciśnij E. Chodź klawiszami WASD, skacz spacją, biegaj z Shiftem. Użyj E przy terminalach, lokalach i windach. Z pauzy odwiedzisz mieszkanie, studio 808 lub inne dzielnice. Wsiądź do metra Blue Line z pauzy albo przez E na peronie. E zamawia przystanek, T wraca do statku.'),
@@ -8071,12 +8382,17 @@ const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let prev = 0, slow = 0, drawn = false;
 addEventListener('resize', () => { drawn = false; nfPhoto.dirty = true; });
 let arrival = 0, arrivalTime;
-const origin = signatureArrival?{x:-280,y:51,z:-344}:nfWorldPlaces[marketArrival?6:0];
+const origin = orbitArrival?nfSky:signatureArrival?{x:-280,y:51,z:-344}:nfWorldPlaces[marketArrival?6:0];
 function landCamera() {
   arrival = 0; S.x = origin.x; S.y = origin.y; S.z = origin.z;
   S.v = marketArrival||signatureArrival?0:27;
   if (marketArrival || signatureArrival) jobWait=12;
   hud.classList.add('on');
+  if(orbitArrival){
+    S.v=S.vy=0;S.landed=true;jobWait=16;hitCD=1;
+    toast(nfText('NORTHFIELD · BACK FROM ORBIT · E TO STEP OUT','NORTHFIELD · POWRÓT Z ORBITY · E WYSIĄDŹ'));
+    return;
+  }
   if(signatureArrival){
     nfSay('02.03   //   0+2=1   ·   Some equations are a promise.','02.03   //   0+2=1   ·   Niektóre równania są obietnicą.',11);
     return;
@@ -8091,6 +8407,7 @@ function approach(now,dt) {
   S.x = origin.x;
   S.y = origin.y+(marketArrival||signatureArrival?28:124)*arrival*arrival;
   S.z = origin.z-(marketArrival||signatureArrival?15*arrival*arrival:58*arrival+72*arrival*arrival);
+  if(orbitArrival){S.y=origin.y+258*arrival*arrival;S.z=origin.z;}
   if (!arrival) landCamera();
 }
 /* ---------- Optional same-origin desktop window ----------
@@ -8206,7 +8523,7 @@ if(nfOS.enabled){
 if(!DEMO && QS.get('story')==='newyear')nfNYOpen(true);
 else if(!DEMO && QS.get('story')==='0203')nfProjectLaunch();
 else if(!DEMO && QS.get('story')==='silent')nfStoryLaunch(true);
-else if (!DEMO && QS.get('entry') === 'city') {
+else if (!DEMO && (QS.get('entry') === 'city' || orbitArrival)) {
   start('roam',true); flash=0;
   let lite=still || QS.get('lite')==='1';
   try { lite ||= localStorage.getItem('dk-lite')==='1'; } catch {}

@@ -198,7 +198,12 @@
       }
     });
     window.DKCity={open:()=>fullCity(true),close:()=>fullCity(false),get expanded(){return expanded;},
-      point,windows,beacon:beaconPoint};
+      point,windows,beacon:beaconPoint,
+      setWeather(value){
+        const choice=['auto','rain','fog','storm','clear','snow'].indexOf(value);
+        if(choice<0)return false;
+        forecast=choice;changeSky();return true;
+      }};
     if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',skyReady,{once:true});
   }
   // The game owns progress. The skyline only mirrors its latest checkpoint.
@@ -1032,16 +1037,19 @@
     if(tilt!==offsetY){tilt=offsetY;city.style.setProperty('--tilt',tilt+'px');}
     ctx.setTransform(D,0,0,D,0,0);
     ctx.font='bold '+(dy*.94)+'px '+Ascii.FAM;ctx.textBaseline='top';
+    const power=window.DKArrival?.progress??1;
     for(let i=0;i<layers.length;i++){
       const layer=layers[i], vertical=i>0 && i<4?Math.round(tilt*i/3):0;
       ctx.save();ctx.translate(0,vertical);
       const slide=here && (i===1 || i===2)?Math.round(drift*Math.min(140,unit*.17)*i*.5):0;
       const x0=offset(i)+24+slide;
+      if(i&&power<1)ctx.globalAlpha=.16+.84*Math.min(1,Math.max(0,power*2.15-i*.28));
       if(slide){
         // Wrap the cached strip instead of rebuilding thousands of glyphs.
         ctx.drawImage(layer,24*D,0,W*D,layer.height,x0,0,W,layer.height/D);
         if(x0)ctx.drawImage(layer,24*D,0,W*D,layer.height,x0-Math.sign(x0)*W,0,W,layer.height/D);
       }else ctx.drawImage(layer,x0-24,0,layer.width/D,layer.height/D);
+      ctx.globalAlpha=1;
       if(!i){
         for(const {x,y} of stars)letters(ctx,'+',x,y,'#ddfaff',.5+.45*Math.sin(t*2+x));
         if(pointer)glow(ctx,pointer.x,pointer.y,Math.min(170,unit*.25),'#8efaff25');
@@ -1067,6 +1075,11 @@
       }
       for(const light of lights)if(light.depth+1===i){
         const x=slide?((light.x+x0)%W+W)%W:light.x+x0,y=light.y;
+        if(power<1){
+          const age=power-(Math.abs(x/W-.6)+light.depth*.13);
+          if(age<0)continue;
+          if(age<.18)glow(ctx,x,y,18,'#95ffeda8');
+        }
         if(Math.sin(x+4*t)>.68)glow(ctx,x,y,8,light.col+'99');
         if(pointer){
           const proximity=Math.max(0,1-Math.hypot(x-pointer.x,y+vertical-pointer.y)/108);

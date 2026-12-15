@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#070e18">
-  <meta name="description" content="Train two binary classifiers on identical examples, draw data and compare their decision boundaries, loss and errors.">
+  <meta name="description" content="Compare two classifiers on the same train/test split. Draw examples, watch decision boundaries and spot overfitting on live loss curves.">
   <title>Compare models · Neural Net Playground</title>
-  <link rel="stylesheet" href="compare.css">
-  <script defer src="network.js"></script>
-  <script defer src="compare.js"></script>
+  <link rel="stylesheet" href="compare.css?v=2">
+  <script defer src="network.js?v=2"></script>
+  <script defer src="compare.js?v=2"></script>
 </head>
 <body>
 <header>
@@ -38,11 +38,21 @@
       <select id="preset">
         <option value="rings" data-pl="Pierścienie">Rings</option>
         <option value="xor">XOR</option>
+        <option value="noisy" data-pl="XOR z szumem">Noisy XOR</option>
         <option value="moons" data-pl="Półksiężyce">Moons</option>
         <option value="spiral" data-pl="Spirale">Spirals</option>
         <option value="blank" data-pl="Pusta mapa">Blank map</option>
       </select>
       <button id="sample" type="button" data-pl="Nowa próbka">Resample</button>
+    </div>
+    <div class="group split">
+      <label for="split" data-pl="Trening / test">Train / test</label>
+      <select id="split">
+        <option value="20" selected>80% / 20%</option>
+        <option value="30">70% / 30%</option>
+        <option value="50">50% / 50%</option>
+        <option value="0">100% / 0%</option>
+      </select>
     </div>
     <div class="group">
       <span data-pl="Rysuj">Draw</span>
@@ -55,18 +65,56 @@
     <span id="feedback" role="status"></span>
     <span class="seed"><span id="count"></span> · <span data-pl="Ziarno">Seed</span> <b id="seed"></b></span>
   </div>
+  <div class="legend">
+    <div class="key" id="key">
+      <span><i></i><span id="trainCount"></span></span>
+      <span><i class="hollow"></i><span id="testCount"></span></span>
+      <span><i class="wrong"></i><span data-pl="Błąd">Error</span></span>
+    </div>
+    <a id="demo" href="?demo=overfit" target="_blank" rel="noopener noreferrer" data-pl="Zobacz przeuczenie ↗">See overfitting ↗</a>
+  </div>
   <div id="pair"></div>
   <template id="panel">
     <article>
       <div class="model"><span class="id"></span><h2></h2><span class="params"></span></div>
       <div class="plot">
-        <canvas tabindex="0" aria-describedby="pointer"></canvas>
+        <canvas tabindex="0" aria-describedby="key pointer"></canvas>
       </div>
-      <div class="results">
-        <div><span data-pl="Trafność">Accuracy</span><strong class="accuracy"></strong></div>
-        <div><span data-pl="Błędy">Errors</span><strong class="errors"></strong></div>
-        <div><span data-pl="Strata">Loss</span><strong class="loss"></strong></div>
-        <svg class="trend" viewBox="0 0 104 42" aria-hidden="true"><path class="area"/><path class="line"/></svg>
+      <table class="results">
+        <thead><tr>
+          <th scope="col" data-pl="Zbiór">Set</th>
+          <th scope="col" data-pl="Trafność">Accuracy</th>
+          <th scope="col" data-pl="Błędy">Errors</th>
+          <th scope="col" data-pl="Strata">Loss</th>
+        </tr></thead>
+        <tbody>
+          <tr class="training">
+            <th scope="row" data-pl="Trening">Train</th>
+            <td class="accuracy"></td><td class="errors"></td><td class="loss"></td>
+          </tr>
+          <tr class="testing">
+            <th scope="row">Test</th>
+            <td class="accuracy"></td><td class="errors"></td><td class="loss"></td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="chart">
+        <div class="chart-top">
+          <strong data-pl="Strata">Loss</strong>
+          <span class="best"></span>
+        </div>
+        <div class="graph">
+          <span class="peak"></span><span class="zero">0</span>
+          <svg class="trend" viewBox="0 0 400 80" preserveAspectRatio="none" aria-hidden="true">
+            <rect class="zone" width="0" height="80"/>
+            <path class="grid" d="M0 0H400 M0 40H400 M0 80H400"/>
+            <path class="marker"/>
+            <path class="train-line"/>
+            <path class="test-line"/>
+          </svg>
+        </div>
+        <div class="time"><span>0</span><span data-pl="Epoka">Epoch</span><span class="end"></span></div>
+        <div class="diagnosis"></div>
       </div>
       <div class="settings">
         <label><span data-pl="Neurony ukryte">Hidden units</span>
@@ -85,9 +133,12 @@
     <p id="pointer" data-pl="Klikaj lub rysuj na jednej z map. Klawiaturą ustaw kursor strzałkami i dodaj punkt spacją. Zmiana danych lub ustawień zeruje oba modele.">Click or draw on either map. Use the arrow keys to move the cursor and Space to add a point. Data or setting changes reset both models.</p>
     <details>
       <summary data-pl="Jak czytać wyniki?">How to read the results</summary>
-      <p data-pl="Koła i romby to klasy przykładów. Kolor tła pokazuje przewidywaną klasę. Biała linia wyznacza próg 50%, a jasna obwódka oznacza pomyłkę.">Circles and diamonds are the example labels. Background color shows the predicted class. The white boundary marks 50% probability. A bright ring marks a mistake.</p>
-      <p data-pl="Jedna epoka obejmuje wszystkie punkty. Sieci dostają je w tej samej kolejności, w partiach do 32 punktów. Optymalizator Adam aktualizuje wagi po każdej partii. Reset przywraca te same wagi początkowe dla wybranej architektury.">Each epoch covers every point. Both models receive the same shuffled batches of up to 32 points. Adam updates the weights after each batch. Reset restores the initial weights for each architecture.</p>
-      <p data-pl="Wyniki dotyczą danych treningowych. Strata to średnia binarna entropia krzyżowa. Mniejsza wartość jest lepsza. Wykresy pokazują ostatnie 100 epok we wspólnej skali.">Scores use training data. Loss is mean binary cross-entropy, where lower is better. The charts show the last 100 epochs on a shared scale.</p>
+      <p data-pl="Wybierz XOR z szumem i uruchom trening. Przy domyślnych ustawieniach po około 100 epokach poszukaj w modelu B rozbieżnych krzywych. Każda etykieta w tym przykładzie ma 15% szans na odwrócenie.">Choose Noisy XOR and train for about 100 epochs with the default settings. Look for diverging curves in model B. Each label in this example has a 15% chance of being flipped.</p>
+      <p data-pl="Koła i romby oznaczają klasy, a tło pokazuje przewidywania modelu. Biała linia to próg 50%. Dodatkowa jasna obwódka oznacza pomyłkę. Modele uczą się tylko na pełnych punktach. Puste służą do testu.">Circles and diamonds mark classes. The background shows predictions and the white line marks the 50% threshold. An extra bright ring marks mistakes. Models only learn from filled points. Hollow points are held out for testing.</p>
+      <p data-pl="Podział jest losowany osobno dla każdej klasy. Zostaje co najmniej jeden punkt treningowy każdej klasy, więc proporcje mogą się nieco różnić. Edycja danych może zmienić przydział. Reset zachowuje podział i odtwarza początkowe wagi dla wybranej architektury.">Each class is split separately. At least one example per class stays in training, so proportions can vary. Editing data can change the split. Reset preserves it and restores initial weights for the selected architecture.</p>
+      <p data-pl="Epoka obejmuje wszystkie punkty treningowe. Oba modele dostają te same partie do 32 punktów. Adam aktualizuje wagi po każdej partii. Test nie zmienia wag. Jeśli kierujesz się testem przy wyborze ustawień, do końcowej oceny użyj świeżych danych.">An epoch covers all training points. Both models see identical batches of up to 32 points. Adam updates weights after each batch. Testing never updates weights. If you tune settings based on test results, use fresh data for a final evaluation.</p>
+      <p data-pl="Wykresy pokazują średnią binarną entropię krzyżową w tej samej skali. Mniejsza strata jest lepsza. Pionowa linia wskazuje najniższą stratę testową. Przy ostrzeżeniu podświetlamy późniejsze epoki.">The charts share a scale for mean binary cross-entropy. Lower loss is better. The vertical line marks minimum test loss. A warning highlights the epochs after this minimum.</p>
+      <p data-pl="Porównujemy ostatnie 8 epok z najlepszym wcześniejszym okresem tej samej długości. Ostrzegamy, gdy średnia strata zauważalnie maleje na treningu i rośnie w teście, a tę rozbieżność widać w co najmniej 6 z 8 epok. To przybliżony sygnał. Przy mniej niż 8 punktach testowych wyłączamy ostrzeżenie.">We compare the last 8 epochs with the best earlier window of the same length. A warning requires a substantial drop in mean training loss and a rise in mean test loss, with divergent results in at least 6 of 8 epochs. This is a heuristic. Warnings are disabled below 8 test points.</p>
     </details>
   </div>
 </main>

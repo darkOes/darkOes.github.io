@@ -14,7 +14,11 @@
     ['files','app','Projects','Projekty','folder browser pliki katalog repos projekty'],
     ['whoami','profile','WHOAMI · About me','WHOAMI · O mnie','darkoes author profile autor portret girl wolf dziewczyna wilk ascii'],
     ['arcade','app','Arcade · Games and missions','Arcade · Gry i misje','games gry misje missions play zagraj puzzle'],
-    ['terminal','app','Terminal','Terminal','shell console konsola polecenia komendy neural link'],
+    ['terminal','app','Terminal','Terminal','shell console konsola polecenia komendy neural link secrets sekrety weather pogoda'],
+    ['intro','system','Replay intro','Powtórz wejście','boot start animacja intro wejscie'],
+    ['universe','secret','The Lost Signal','Zaginiony sygnał','starwars galaktyka galaxy kosmos wszechswiat orbita stacja hyperspace'],
+    ['relay','project','Signal Relay · Campaign','Przekaźnik · Kampania','daily dzienna zagadka puzzle breach protocol replay powtorka gra'],
+    ['effects','secret','Terminal FX','Efekty terminala','deszcz znakow matrix hollywood pet time travel sleep'],
     ['ghost','project','GHOST','GHOST','model gpt neural tower run uruchom jezykowy llm 819k'],
     ['fm','app','Skyline FM','Skyline FM','radio player odtwarzacz music muzyka'],
     ['flight','project','Night Flight','Night Flight','fly webgl gra lot nocny game free roam neon rush swobodny lot'],
@@ -39,7 +43,7 @@
     ['0203','secret','PROJECT 02:03','PROJEKT 02:03','0+2=1 sygnal signal ashfall popielisko night flight'],
     ['silent','secret','Silent Night','Silent Night','24.12 cicha noc christmas wigilia winter square aurora night flight'],
     ['newyear','secret','Midnight Circuit','Midnight Circuit','new year sylwester nowy rok nowyrok o polnocy polnoc 31.12 night flight'],
-    ['moon','secret','ASCII Moon','Księżyc ASCII','luna lot na ksiezyc moon ascii']
+    ['moon','secret','ASCII Moon','Księżyc ASCII','luna lot na ksiezyc moon ascii fazy orbita spacer']
   ];
   for (const {title,index,bpm} of window.DKRadio?.tracks || []) {
     catalog.push(['track-'+index,'music',title,title,(index+1)+' '+bpm+' bpm',index]);

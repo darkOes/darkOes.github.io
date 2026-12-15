@@ -70,7 +70,7 @@
         t('Change a single setting for network B, then train both.','Zmień jedno ustawienie sieci B i uruchom trening obu sieci.'),
         t('Compare the boundaries as well as the loss. What happens near the difficult points?','Porównaj granice klas i wartości funkcji straty. Co dzieje się przy trudnych punktach?')],
       build:[t('Same data','Wspólne dane'),t('Both networks classify the same points. The background shows the decision made at each position.','Obie sieci klasyfikują te same punkty. Tło pokazuje decyzję dla każdego położenia.'),
-        t('Individual editor','Pojedynczy edytor'),t('Use the separate editor to explore a single network.','W osobnym edytorze możesz dokładnie zbadać jedną sieć.')],
+        t('Overfitting','Przeuczenie'),t('Try noisy XOR. Watch what happens to test loss when the network learns the training points too closely.','Wybierz „XOR z szumem”. Sprawdź, co dzieje się ze stratą na danych testowych, gdy sieć zbyt dokładnie dopasowuje się do punktów treningowych.')],
       extra:[t('Original editor','Oryginalny edytor'),editor],
       code:[[t('Comparison','Porównanie'),folder('compare')],[t('Editor','Edytor'),repo+'neural-net-playground']]
     },
@@ -87,12 +87,12 @@
     breach:{
       steps:[t('Read the target sequence before picking a tile.','Przeczytaj sekwencję docelową przed wybraniem pola.'),t('Alternate between the active row and column.','Wybieraj na zmianę z aktywnego wiersza i kolumny.'),t('Plan two moves ahead before the timer runs out.','Zaplanuj dwa ruchy do przodu, zanim skończy się czas.')],
       build:[t('A path on a grid','Ścieżka w siatce'),t('Each choice changes which tiles can be selected next. The goal is to match the code before time runs out.','Każdy wybór zmienia zbiór dostępnych pól. Celem jest ułożenie kodu przed upływem czasu.')],
-      code:[['Breach Protocol',repo+'breach-protocol']]
+      code:[['Breach Protocol',repo+'breach-protocol'],[t('Signal Relay · Campaign','Przekaźnik · Kampania'),folder('relay')]]
     },
     moon:{
       steps:[t('Set the phase to full moon.','Ustaw fazę pełni.'),t('Slide between the image and the characters.','Przesuń suwak między obrazem a znakami.'),t('Try a crescent and compare the edge of the shadow.','Ustaw sierp i porównaj krawędź cienia.')],
       build:[t('Light and type','Światło i znaki'),t('The phase changes which part of the Moon is illuminated. Bright and dark areas are represented with different characters.','Faza zmienia oświetloną część Księżyca. Różne znaki oddają jasne i ciemne miejsca na tarczy.')],
-      code:[['Moon ASCII',folder('moon-ascii')]]
+      code:[['Moon ASCII',folder('moon-ascii')],[t('The Lost Signal','Zaginiony sygnał'),folder('universe')]]
     }
   };
 })();

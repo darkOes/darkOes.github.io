@@ -1,0 +1,85 @@
+:root{--ice:#7cf7f0;--gold:#ffda8b;--steel:#98afc4}
+[hidden],.embed :is(#lunarNav,#lunar,#lunarExit){display:none!important}
+body{min-height:100svh;background:radial-gradient(ellipse at 60% -30%,#16273d 0,transparent 58%),#03060a}
+#lunarNav,#lunarExit{max-width:1260px;margin:auto;padding:12px clamp(12px,2.4vw,25px);display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#lunarNav{padding-bottom:0}
+#lunarNav a,#lunarExit a,#lunar a{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;gap:8px;min-height:41px;padding:7px 12px;color:#bfd0de;background:#0b1521;border:1px solid #263749;font-size:14px}
+#lunarNav a{flex:auto}
+#lunarNav svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
+#lunarNav a[aria-current=page]{color:var(--ice);background:#12303a;border-color:#509392;box-shadow:inset 0 -2px var(--ice)}
+#lunarExit{border-top:1px solid var(--line);margin-top:5px;padding-block:12px 24px}
+#lunarExit a{background:transparent;color:var(--steel);border-color:transparent;font-size:13px}
+#lunarExit a:first-child{color:var(--gold);margin-right:auto}
+#lunarNav a:hover,#lunarExit a:hover,#lunar a:hover,#lunar button:enabled:hover{border-color:var(--ice);color:var(--ice)}
+.todayLine{display:flex;align-items:center;gap:10px;font-size:13px;margin-top:8px;color:#cfdfec}
+#moonToday{color:#ffdc91;min-height:37px;white-space:nowrap;flex:none}
+#lunar{padding-bottom:12px}
+#film{padding-bottom:15px}
+#missionHead{display:flex;justify-content:space-between;align-items:center;gap:8px;line-height:1.4;padding:3px 0 12px;flex-wrap:wrap}
+#missionTitle{margin:0;color:#e8f4ff;font-size:clamp(17px,2.2vw,24px);letter-spacing:-.03em;outline:none}
+#missionTitle:before{content:'✦';color:var(--gold);margin-right:9px}
+#missionReadout{color:var(--ice);font-size:clamp(13px,1.35vw,15px);font-variant-numeric:tabular-nums}
+#viewport{border:1px solid #233b50;display:grid;place-items:center;position:relative;background:#02050e;overflow:hidden}
+#space,.os #space{width:100%;max-width:110svh;aspect-ratio:1200/650;touch-action:pan-y;outline-offset:-3px}
+#space[data-scene=earth]{cursor:grab;touch-action:none}
+#space[data-scene=earth]:active{cursor:grabbing}
+#space[data-scene=station]{cursor:pointer}
+#console{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:#08121e;border:1px solid var(--line);border-top:0;padding:13px 15px}
+#instruction,#message{font-size:14px;line-height:1.55;color:#c0d0e1;margin:0}
+#instruction{flex:1 1 270px;max-width:650px}
+#message:not(:empty){border-left:2px solid var(--gold);color:#ffe6b7;padding:8px 12px;margin-top:10px;background:#1a1713}
+#flightControls{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+#flightControls button,#lunar a{min-height:45px;padding:8px 13px;font-size:14px}
+#flightControls button:disabled{color:#788d9e;cursor:not-allowed}
+#flightControls .hold{user-select:none;touch-action:none;min-width:45px;font-size:20px;line-height:1.1}
+#flightControls button.active,#flightControls a[aria-current=true],#flightControls .primary{border-color:var(--ice);background:#13313a;color:var(--ice)}
+#flightControls .hold.active{color:#061923;background:var(--ice)}
+#diary{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:7px;margin-top:12px}
+#diary button{padding:12px;text-align:left;background:#081626;min-height:70px;font-size:14px;line-height:1.4}
+#diary button[aria-pressed=true]{border-color:#fed88b;color:#ffe9b7;background:#291f14}
+#diary small{display:block;color:#a6bece;font-size:12px;margin-top:6px}
+#lunar[data-scene=memories] #viewport{height:clamp(150px,30svh,355px)}
+#lunar[data-scene=memories] #space{position:absolute;max-width:none;transform:translateY(-3%)}
+#lunar[data-scene=memories] #instruction{font-size:16px;max-width:none;flex-basis:100%}
+#lunar[data-scene=memories] #console{border-color:#3b4c5c}
+button:disabled{opacity:.68}
+@media(max-width:850px){
+  #lunarNav{gap:4px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+  #lunarNav a{font-size:13px;gap:5px;padding:5px}
+  #lunarNav svg{width:16px;flex-shrink:0}
+  #lunarExit{gap:3px;padding-bottom:12px}
+  #lunarExit a{font-size:13px;padding:6px}
+  #console{gap:9px;padding:10px}
+  #instruction{max-width:none}
+  #flightControls{width:100%}
+  #flightControls a,#flightControls button{flex:auto;padding-inline:8px}
+  #flightControls .hold{min-width:40px}
+  #flightControls [data-action]{flex-grow:3}
+  #lunar[data-scene=memories] #viewport{height:min(38vw,255px)}
+  #diary{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:550px){
+  #viewport{margin-inline:-8px}
+  #missionHead{display:block;padding-bottom:8px}
+  #missionReadout{display:block;min-height:20px}
+  #flightControls button,#flightControls a{font-size:13px}
+  #flightControls [data-action]{white-space:nowrap}
+  #instruction,#message{font-size:13px}
+  #lunarNav a{font-size:12px}
+  #lunarNav{padding-top:7px}
+  #lunarExit a:first-child{margin-right:0}
+  .todayLine{font-size:12px}
+  #diary button{padding:10px}
+}
+@media(max-width:385px){#lunarNav svg{display:none}}
+@media(max-height:490px) and (orientation:landscape) {
+  #lunarNav{display:flex;flex-wrap:nowrap;overflow-x:auto;padding-block:4px}
+  #lunarNav a{font-size:12px;min-height:34px;white-space:nowrap}
+  #lunarNav svg{display:none}
+  #lunar{padding-top:4px}
+  #missionHead{padding-bottom:3px}
+  #lunar #space{max-width:105svh}
+  #lunar #console{padding:6px;gap:6px}
+  #instruction{font-size:12px}
+  #flightControls{width:auto}
+}

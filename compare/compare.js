@@ -3,12 +3,13 @@
   const $=id=>document.getElementById(id);
   const net=window.CompareNet;
   const motion=matchMedia('(prefers-reduced-motion: reduce)');
-  const lang=new URLSearchParams(location.search).get('lang');
+  const query=new URLSearchParams(location.search),lang=query.get('lang');
   let pl=lang==='pl';
   if(lang!=='pl'&&lang!=='en')try{pl=localStorage.getItem('dk-lang')==='pl';}catch{}
   const t=(en,polish)=>pl?polish:en;
   document.documentElement.lang=t('en','pl');
   document.title=t('Compare models','Porównaj modele')+' · Neural Net Playground';
+  $('demo').href='?demo=overfit&lang='+document.documentElement.lang;
   $('lang').textContent=t('PL','EN');
   $('lang').setAttribute('aria-label',t('Przełącz na język polski','Switch to English'));
   $('lang').onclick=()=>{
@@ -18,10 +19,11 @@
   };
   const buttons=[$('mint'),$('gold')];
   const cap=2000;
-  let seed=net.seed,points=net.examples('rings',seed),label=0,pair;
+  let seed=net.seed,points=net.examples('rings',seed),label=0,pair,sets;
   let playing=false,last=0,frame=0,stroke=null;
   const edits=[],panels=[];
   $('preset').value='rings';
+  $('split').value='20';
   const clamp=(n,min,max)=>Math.min(max,Math.max(min,n));
   const fmt=(n,digits)=>pl?n.toFixed(digits).replace('.',','):n.toFixed(digits);
   const note=text=>{$('feedback').textContent=text;};
@@ -71,11 +73,12 @@
       if((d>=0)!==(a>=0))vertex(x,y+sy*a/(a-d));
     }
     g.stroke();
-    const r=clamp(width/128,2.7,4.6);
-    for(const [a,b,y] of points){
+    const radius=clamp(width/128,2.7,4.6);
+    for(let i=0;i<points.length;i++){
+      const [a,b,y]=points[i],held=sets.held[i],r=radius+(held ? .65 : 0);
       const u=(a+1.5)*width/3,v=(1-b)*height/2;
       if((model.logit(a,b)>=0)!==!!y){
-        g.beginPath();g.arc(u,v,r+2,0,2*Math.PI);
+        g.beginPath();g.arc(u,v,r+2.7,0,2*Math.PI);
         g.strokeStyle='#f8fbffb5';g.lineWidth=1;g.stroke();
       }
       g.beginPath();
@@ -83,8 +86,9 @@
         const q=r*1.23;
         g.moveTo(u,v-q);g.lineTo(u+q,v);g.lineTo(u,v+q);g.lineTo(u-q,v);g.closePath();
       }else g.arc(u,v,r,0,2*Math.PI);
-      g.fillStyle=y?'#ffbf69':'#60f6db';g.fill();
-      g.strokeStyle='#04121e';g.lineWidth=1.1;g.stroke();
+      const color=y?'#ffbf69':'#60f6db';
+      g.fillStyle=held?'#04121e':color;g.fill();
+      g.strokeStyle=held?color:'#04121e';g.lineWidth=held?1.8:1.1;g.stroke();
     }
     if(panel.keyboard){
       const [x,y]=panel.cursor,u=(x+1.5)*width/3,v=(1-y)*height/2;
@@ -96,6 +100,8 @@
     $('epoch').textContent=pair.epoch;
     $('seed').textContent=seed;
     $('count').textContent=points.length+' / '+net.limit+t(' points',' pkt');
+    $('trainCount').textContent=t('Training ','Trening ')+sets.train.length;
+    $('testCount').textContent='Test '+sets.test.length;
     $('undo').disabled=!edits.length||!!stroke;
     $('train').disabled=!points.length||!!stroke||pair.epoch>=cap;
     $('step').disabled=playing||$('train').disabled;
@@ -104,25 +110,66 @@
     $('train').textContent=playing?t('Ⅱ Pause','Ⅱ Pauza'):t('▶ Train','▶ Trenuj');
     summary();
   }
+  function result(p,row,{errors,loss},n){
+    const accuracy=n?(n-errors)*100/n:null;
+    p.get(row+' .accuracy').textContent=n?fmt(accuracy,1)+'%':'—';
+    p.get(row+' .errors').textContent=n?errors+'/'+n:'—';
+    p.get(row+' .loss').textContent=n?fmt(loss,4):'—';
+    return accuracy;
+  }
+  function chart(p,max,trainAcc,testAcc){
+    const {get,history:h}=p,epoch=pair.epoch,best=h.best;
+    const x=i=>400*i/Math.max(1,epoch);
+    const path=series=>{
+      if(series.length<2)return '';
+      // Keep the complete time axis and the exact minimum at long run times.
+      const step=Math.max(1,Math.ceil(series.length/600));
+      let d='';
+      for(let i=0;i<series.length;i++){
+        if(i%step&&i!==best&&i!==epoch)continue;
+        d+=(i?'L':'M')+x(i).toFixed(2)+' '+(80-80*series[i]/max).toFixed(2);
+      }
+      return d;
+    };
+    const small=sets.test.length<8;
+    const warning=!small&&h.warning;
+    get('.train-line').setAttribute('d',path(h.train));
+    get('.test-line').setAttribute('d',path(h.test));
+    get('.marker').setAttribute('d',epoch&&best!==null?'M'+x(best)+' 0V80':'');
+    get('.zone').setAttribute('x',warning?x(best):0);
+    get('.zone').setAttribute('width',warning?400-x(best):0);
+    get('.peak').textContent=fmt(max,2);
+    get('.end').textContent=epoch;
+    get('.best').textContent=best===null?'':t('Test min. ','Min. w teście ')+fmt(h.test[best],4)+t(' · epoch ',' · epoka ')+best;
+    const status=get('.diagnosis');
+    status.setAttribute('data-warning',String(warning));
+    if(!points.length)status.textContent=t('Add points on either map.','Dodaj punkty na dowolnej mapie.');
+    else if(!sets.test.length)status.textContent=+$('split').value
+      ?t('Test needs two points of the same class.','Test wymaga dwóch punktów tej samej klasy.')
+      :t('All points used for training.','Wszystkie punkty służą do treningu.');
+    else if(small)status.textContent=t('Too few test points to flag overfitting.','Za mało punktów testowych do oceny przeuczenia.');
+    else if(warning)status.textContent=t('Possible overfitting · train loss ↓, test loss ↑','Możliwe przeuczenie · strata w treningu ↓, w teście ↑');
+    else{
+      const gap=trainAcc-testAcc;
+      status.textContent=t('Accuracy gap (train − test) ','Różnica trafności (trening − test) ')+(gap>=.05?'+':'')+
+        fmt(Math.abs(gap)<.05?0:gap,1)+t(' pp',' p.p.');
+    }
+  }
   function paint(){
-    const max=Math.max(.1,...panels.flatMap(p=>p.history));
+    const max=Math.max(.1,...panels.map(p=>Math.ceil(p.history.peak*10)/10));
     for(const p of panels){
-      const {errors,loss}=p.stats,n=points.length;
-      p.get('.accuracy').textContent=n?fmt((n-errors)*100/n,1)+'%':'—';
-      p.get('.errors').textContent=n?errors+'/'+n:'—';
-      p.get('.loss').textContent=n?fmt(loss,4):'—';
-      const path=p.history.map((v,i)=>(i?'L':'M')+(2+100*i/Math.max(1,p.history.length-1))+' '+(39-v*36/max)).join(' ');
-      p.get('.line').setAttribute('d',path);
-      p.get('.area').setAttribute('d',p.history.length>1?path+' L102 41 H2Z':'');
+      const a=result(p,'.training',p.stats,sets.train.length);
+      const b=result(p,'.testing',p.testStats,sets.test.length);
+      chart(p,max,a,b);
       draw(p);
     }
     summary();
   }
   function score(){
     for(const p of panels){
-      p.stats=p.model.metrics(points);
-      if(p.stats.loss!=null)p.history.push(p.stats.loss);
-      if(p.history.length>100)p.history.shift();
+      p.stats=p.model.metrics(sets.train);
+      p.testStats=p.model.metrics(sets.test);
+      p.history.add(p.stats.loss,p.testStats.loss);
     }
   }
   function pause(){
@@ -130,16 +177,17 @@
   }
   function reset(initial=0){
     pause();
-    pair=new net.Pair(points,panels.map(p=>({width:+p.width.value,activation:p.act.value,rate:+p.rate.value})),seed);
+    sets=net.split(points,+$('split').value,seed);
+    pair=new net.Pair(sets.train,panels.map(p=>({width:+p.width.value,activation:p.act.value,rate:+p.rate.value})),seed);
     panels.forEach((p,i)=>{
-      p.model=pair.models[i];p.history=[];p.act.disabled=!p.model.width;
+      p.model=pair.models[i];p.history=new net.LossHistory();p.act.disabled=!p.model.width;
       p.get('h2').textContent=p.model.width?t('Hidden layer','Warstwa ukryta'):t('Linear model','Model liniowy');
       p.get('.params').textContent=p.model.w.length+t(' parameters',' parametrów');
     });
     score();
     for(let i=0;i<initial;i++){pair.step();score();}
     paint();controls();
-    note(initial?t('Paused after 20 epochs. Reset to start at zero.','Pauza po 20 epokach. Reset cofa trening do zera.'):
+    note(initial?t('Paused after '+initial+' epochs. Reset to start at zero.','Pauza po '+initial+' epokach. Reset cofa trening do zera.'):
       !points.length?t('Draw some points on either map.','Narysuj punkty na dowolnej mapie.'):points.length>=net.limit?limitMsg:resetMsg);
   }
   function advance(n){
@@ -161,12 +209,15 @@
   $('step').onclick=()=>{note(t('One full pass over the data.','Jedno przejście przez cały zbiór.'));advance(1);};
   $('reset').onclick=()=>reset();
   function sample(){
+    stroke=null;
     const name=$('preset').value;
     $('sample').disabled=name==='blank';edits.length=0;
     points=name==='blank'?[]:net.examples(name,seed);reset();
+    if(name==='noisy'&&sets.test.length)note(t('Train for 100 epochs and compare the loss curves.','Trenuj przez 100 epok i porównaj krzywe straty.'));
   }
   $('sample').onclick=()=>{seed++;sample();};
   $('preset').onchange=sample;
+  $('split').onchange=()=>reset();
   $('undo').onclick=()=>{points.length=edits.pop();reset();};
   buttons.forEach((b,i)=>b.onclick=()=>{
     label=i;buttons.forEach((button,k)=>button.setAttribute('aria-pressed',String(label===k)));
@@ -176,8 +227,7 @@
     const prev=points.at(-1);
     if(stroke&&points.length>stroke.start&&Math.hypot(x-prev[0],y-prev[1])<.055)return;
     points.push([x,y,label]);p.cursor=[x,y];
-    if(!stroke||points.length===stroke.start+1)reset();
-    else{for(const panel of panels)panel.history=[];score();paint();}
+    reset();
     if(points.length===net.limit)note(limitMsg);
   }
   function editable(p){
@@ -228,5 +278,13 @@
     for(const el of document.querySelectorAll('[data-aria]'))el.setAttribute('aria-label',el.dataset.aria);
   }
   window.addEventListener('resize',()=>panels.forEach(draw));
-  reset(20);
+  if(query.get('demo')==='overfit'){
+    $('demo').hidden=true;
+    $('preset').value='noisy';points=net.examples('noisy',seed);
+    reset(100);
+    note(t('Model B · After epoch 20, training loss drops while test loss rises. Reset and train to replay.',
+      'Model B · Po 20. epoce strata treningowa maleje, a testowa rośnie. Wybierz Reset i Trenuj, by zobaczyć przebieg.'));
+  }else{
+    reset(20);
+  }
 })();

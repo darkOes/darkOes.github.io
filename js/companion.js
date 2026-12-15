@@ -26,6 +26,7 @@
     seen = validTime(saved?.seen) ? saved.seen : 0;
   }
   restore();
+  const previousVisit=seen;
   function save() {
     if (!forgotten) local = write(bookKey, {seen, entries});
   }
@@ -56,6 +57,15 @@
     {month:'short', day:'numeric', hour:'2-digit', minute:'2-digit'});
   function gameNotes() {
     if (forgotten) return;
+    for (const [id,title,plTitle,body,plBody] of [
+      ['orbit','Orbit','Orbita','For the first time, all the windows in the city fit into one pixel.','Pierwszy raz wszystkie okna miasta zmieściły się w jednym pikselu.'],
+      ['walk','Moon dust','Księżycowy pył','Your prints are still there. I counted them twice.','Twoje ślady wciąż tam są. Liczyłem je dwa razy.'],
+      ['station','The station','Stacja','I left a spare key at the airlock.','Zostawiłem zapasowy klucz przy śluzie.'],
+      ['galaxy','The star chart','Mapa gwiazd','We drew our first route beyond the Moon.','Wyznaczyliśmy pierwszą trasę za Księżycem.'],
+      ['blackhole','Event horizon','Horyzont zdarzeń','I lost a second. Did you see where it went?','Zgubiłem sekundę. Wiesz, gdzie się podziała?'],
+      ['relay','Signal Relay','Przekaźnik','First signal through. The night shift is listening.','Pierwszy sygnał dotarł. Nocna zmiana nas słyszy.'],
+      ['photo','Skyline FM','Skyline FM','Your first shot made the night broadcast.','Twoje pierwsze zdjęcie trafiło do nocnej audycji.']
+    ])if (read('dk-found-'+id)===1) record('discovery.'+id,message(title,body),message(plTitle,plBody));
     if (read('nf_silent_v1')?.stage === 6) record('flight.silent',
       message('Silent Night', 'Three notes, a glowing tree. I can see the star from my window again.'),
       message('Silent Night', 'Trzy nuty i rozświetlona choinka. Znów widzę gwiazdę z okna.'), true);
@@ -409,7 +419,7 @@
       if (e.newValue == null) forget();
       else { forgotten = false; restore(); update(); }
     }
-    if (['nf_up','nf_0203_v1','nf_silent_v1'].includes(e.key)) gameNotes();
+    if (['nf_up','nf_0203_v1','nf_silent_v1'].includes(e.key)||e.key?.startsWith('dk-found-')) gameNotes();
   });
   addEventListener('pageshow', event => {
     if (!event.persisted) return;
@@ -417,7 +427,7 @@
     visibility(read(hiddenKey) === 1, false);
     if (!forgotten) arrival();
   });
-  window.DKGhost = {openHome, openJournal, mail, activities, record};
+  window.DKGhost = {openHome, openJournal, mail, activities, record, previousVisit};
   arrival();
   resetRoom();
   syncMute();

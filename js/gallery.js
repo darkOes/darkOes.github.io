@@ -41,8 +41,8 @@
       'Connect the codes by switching between rows and columns against the clock.',
       'Połącz kody, przeskakując między wierszami i kolumnami na czas.'],
     ['moon','Moon ASCII','arcade','moon-ascii/',['ASCII','JavaScript'],
-      'Change the lunar phase and slide between the image and ASCII.',
-      'Zmień fazę Księżyca i płynnie przejdź od obrazu do znaków ASCII.'],
+      'Check today’s phase, walk the surface or dock in orbit.',
+      'Sprawdź dzisiejszą fazę, przejdź się po Księżycu lub zadokuj na orbicie.'],
     ['logs',t('Engineering logs','Dziennik inżyniera'),'notes','logs/',['GHOST','WebGL'],
       'Explore GHOST’s memory, the city generator and Arena’s local scorecard.',
       'Sprawdź, jak działa pamięć GHOST, generator miasta i lokalny raport Areny.']
@@ -57,13 +57,14 @@
   const missions=items.filter(row=>row[3].includes('?story='));
   const byId=new Map(items.map(item=>[item[0],item]));
   const aliases={
-    flight:'neon rush free roam swobodny lot arcade samolot gra prism vale tideworks nocny rozkwit drugi prąd',
+    flight:'neon rush free roam swobodny lot arcade samolot gra prism vale tideworks nocny rozkwit drugi prąd fotoreporter tapeta photo reporter wallpaper orbita orbit',
     lab:'tokenizer tokeny uwaga attention 3d transformer',
-    ghost:'gpt llm neural temperature top-k temperatura memory pamięć',
+    ghost:'gpt llm neural temperature top-k temperatura memory pamięć przechytrz challenge',
     arena:'obrona defender defence defense raport report sentinel',
-    neural:'comparison networks porównanie trening sieci adam',
+    neural:'comparison networks porównanie trening sieci adam przeuczenie overfitting test xor',
     playground:'driving jazda samochód replay powtórka transformer optimizers optymalizatory evolution ewolucja swarm rój',
-    moon:'demo interactive fazy phases księżyc',
+    moon:'demo interactive fazy phases księżyc orbit orbita walk spacer stacja universe galaktyka starwars',
+    breach:'przekaźnik relay kampania zagadka dnia daily replay powtórka',
     logs:'dziennik inżyniera engineering logi pamięć miasto night flight arena'
   };
   const button=(label,cls,run)=>{
@@ -110,6 +111,17 @@
       const art=el('div','pg-art');
       art.setAttribute('aria-hidden','true');art.append(window.DKProjectArt(id));return art;
     }
+    // Keep the original launches and group each new experience with its project.
+    const sideTrips={
+      breach:['relay','',t('Campaign','Kampania')],
+      moon:['universe','',t('Galaxy','Galaktyka')],
+      ghost:['ghost','#challenge',t('Outsmart GHOST','Przechytrz GHOST')]
+    };
+    function trip(id){
+      const [key,hash,label]=sideTrips[id];
+      const b=button(label+' →','pg-trip',()=>launch(key,b,hash));
+      return b;
+    }
     for(const item of catalog){
       const [id,title,group,href,tags,en,pl]=item,mission=missions.includes(item);
       const kind=arcade?(mission?'mission':id==='moon'?'demo':'game'):group;
@@ -131,6 +143,7 @@
         info=button(label+'  →','pg-info',()=>inspect(id,info));
         info.setAttribute('aria-label',label+' · '+title);
         tools.append(info);
+        if(sideTrips[id])tools.append(trip(id));
         if(id==='flight'){
           const stories=button(t('3 missions','3 misje'),'pg-stories',()=>inspect(id,stories,'missions'));
           tools.append(stories);
@@ -178,6 +191,7 @@
       const open=el('a','pg-go',t('Launch','Uruchom')+(href.startsWith('https:')?' ↗':' →'));
       connect(open,item);
       const actions=el('div','pg-actions');actions.append(open);
+      if(sideTrips[id])actions.append(trip(id));
       if(guide.extra){
         const [label,url]=guide.extra,a=el('a','pg-out',label+' ↗');a.href=url;outside(a,label);actions.append(a);
       }
@@ -225,7 +239,8 @@
             const a=el('a','pg-ref');connect(a,story);
             a.append(el('strong','',story[1]+' →'),el('span','',t(story[5],story[6])));panel.append(a);
           }
-          panel.append(el('p','',t('For two more GHOST jobs in Prism Vale and Tideworks, open Free Roam → Pause → Missions.','Dwa dodatkowe zlecenia GHOST w Prism Vale i Tideworks znajdziesz w Free Roam → Pauza → Misje.')));
+          panel.append(el('p','',t('For two more GHOST jobs in Prism Vale and Tideworks, open Free Roam → Pause → Missions.','Dwa dodatkowe zlecenia GHOST w Prism Vale i Tideworks znajdziesz w Free Roam → Pauza → Misje.')),
+            el('p','',t('Open Free Roam → Pause → Flight to take photos for Skyline FM or launch from Northfield. Climb to 280 m and press O for orbit.','W Free Roam wybierz Pauza → Lot. Możesz robić zdjęcia dla Skyline FM albo wystartować z dachu Northfield. Wznieś się na 280 m i wciśnij O, by wejść na orbitę.')));
         }
       }
       for(const [name,label] of Object.entries(sections)){

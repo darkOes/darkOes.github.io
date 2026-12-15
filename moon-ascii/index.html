@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>MOON // ASCII — darkOes.exe</title>
-<meta name="description" content="A flight to the moon drawn entirely with keyboard characters. Rendered live in the browser, no video file.">
+<title>MOON 2.0 — darkOes.exe</title>
+<meta name="description" content="An interactive lunar flight. Explore the phases, dock in orbit, walk across the Moon and collect the crew’s memories.">
 <style>
   :root{--y:#FCEE0A;--c:#00F0FF;--m:#FF2A6D;--bg:#020306;--line:#1b2732;--dim:#7d8b99}
   *{box-sizing:border-box}
@@ -92,16 +92,19 @@
     .head output{font-size:13px}
   }
 </style>
+<link rel="stylesheet" href="lunar.css">
 </head>
 <body>
-<header><a href="../">darkOes.exe</a><span>// moon.ascii</span><a id="language" href="?lang=pl" lang="pl" aria-label="Polski">PL</a></header>
-<main>
+<header><a href="../">darkOes.exe</a><span>// MOON 2.0</span><a id="language" href="?lang=pl" lang="pl" aria-label="Polski">PL</a></header>
+<nav id="lunarNav" hidden></nav>
+<main id="film">
   <div class="stage"><canvas id="out" width="1920" height="1080" role="img" aria-label="A flight from a neon city to the Moon. Two people sit on the lunar horizon."></canvas></div>
   <div class="console">
     <section class="unit" aria-labelledby="phaseLabel">
       <div class="head"><label for="phase" id="phaseLabel" data-pl="Faza Księżyca">Moon phase</label><output id="phaseValue" for="phase"></output></div>
       <input id="phase" type="range" min="0" max="360" step="1" value="135" aria-describedby="phaseTip">
       <div class="steps" role="group" aria-labelledby="phaseLabel"></div>
+      <div class="todayLine"><button type="button" id="moonToday" data-pl="Dziś">Today</button><span id="moonEstimate"></span></div>
       <p id="phaseTip" data-pl="Wybierz fazę, by zatrzymać lot przy Księżycu. Wznów lot przyciskiem ▶.">Pick a phase to pause near the Moon. Press ▶ to resume the flight.</p>
     </section>
     <section class="unit" aria-labelledby="blendLabel">
@@ -128,8 +131,19 @@
     <button id="rec" class="rec" type="button">● Record clip</button>
   </div>
   <span id="st"></span>
-  <p class="note" data-pl="Każdy blok 2 × 4 piksele staje się jednym znakiem. Jasność wybiera znak, a barwa obrazu nadaje mu kolor. Fazy pokazują model oświetlenia Księżyca, niezależny od daty. Nagrywanie zapisuje na urządzeniu pełny lot w rozdzielczości 1920 × 1080.">Each 2 × 4 pixel block becomes one character. Brightness selects the glyph and the image supplies its colour. The phase dial models illumination independently of the date. Record a complete 1920 × 1080 flight to your device.</p>
+  <p class="note" data-pl="Każdy blok 2 × 4 piksele staje się jednym znakiem. Jasność wybiera znak, a barwa obrazu nadaje mu kolor. Faza na dziś to przybliżenie obliczone z daty. Nagrywanie zapisuje na urządzeniu pełny lot w rozdzielczości 1920 × 1080.">Each 2 × 4 pixel block becomes one character. Brightness selects the glyph and the image supplies its colour. Today's phase is estimated from the date. Record a complete 1920 × 1080 flight to your device.</p>
 </main>
+<main id="lunar" hidden>
+  <div id="missionHead"><h1 id="missionTitle" tabindex="-1"></h1><span id="missionReadout"></span></div>
+  <div id="viewport"><canvas width="1200" height="650" id="space" tabindex="0" role="img" aria-describedby="instruction"></canvas></div>
+  <div id="console">
+    <p id="instruction"></p>
+    <div id="flightControls"></div>
+  </div>
+  <div id="message" role="status"></div>
+  <div id="diary" hidden></div>
+</main>
+<footer id="lunarExit" hidden></footer>
 <script src="../js/ascii.js"></script>
 <script>
 (() => {
@@ -145,7 +159,6 @@
     document.querySelectorAll('[data-pl]').forEach(e=>e.textContent=e.dataset.pl);
     $('density').setAttribute('aria-label','Gęstość znaków');
     $('out').setAttribute('aria-label','Lot z neonowego miasta na Księżyc. Dwie osoby siedzą na księżycowym horyzoncie.');
-    document.title='KSIĘŻYC // ASCII — darkOes.exe';
   }
   const link=$('language'), other=pl?'en':'pl', switchURL=new URL(location.href);
   switchURL.searchParams.set('lang',other);link.href=switchURL.href;
@@ -179,15 +192,35 @@
     button.onclick=()=>choosePhase(i*45);
     steps.appendChild(button);
   });
+  const phaseIndex=a=>a%360===0?0:a<90?1:a===90?2:a<180?3:a===180?4:a<270?5:a===270?6:7;
   function updatePhase(degrees){
     angle=degrees;phase.value=angle;light=illumination(angle);
-    const ix=angle%360===0?0:angle<90?1:angle===90?2:angle<180?3:angle===180?4:angle<270?5:angle===270?6:7;
+    const ix=phaseIndex(angle);
     const percent=Math.round(100*light.fraction);
     const name=phaseNames[ix]+' · '+percent+'%';
     $('phaseValue').textContent=name;
     phase.setAttribute('aria-valuetext',name+tr(' illuminated',' oświetlenia'));
     for(const b of steps.children)b.setAttribute('aria-pressed',+b.dataset.phase===angle%360);
   }
+  // Mean elongation from J2000, with the largest lunar
+  // anomaly, solar anomaly and evection corrections. An estimate, in degrees.
+  function currentPhase(ms=Date.now()){
+    const d=ms/86400000-10957.5, rad=Math.PI/180;
+    const elongation=297.8502+12.19074912*d, moon=134.9634+13.06499295*d, sun=357.5291+.98560028*d;
+    const deg=elongation+6.289*Math.sin(moon*rad)-1.915*Math.sin(sun*rad)
+      +1.274*Math.sin((2*elongation-moon)*rad)+.658*Math.sin(2*elongation*rad)+.214*Math.sin(2*moon*rad);
+    return (Math.round(deg)%360+360)%360;
+  }
+  function estimate(){
+    const degrees=currentPhase();
+    const date=new Date().toLocaleDateString(pl?'pl-PL':'en-GB',{day:'numeric',month:'short'});
+    const name=phaseNames[phaseIndex(degrees)];
+    $('moonEstimate').textContent=date+' · '+name+' · ≈'+Math.round(illumination(degrees).fraction*100)+'%';
+    return degrees;
+  }
+  $('moonToday').onclick=()=>choosePhase(estimate());
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)estimate();});
+  estimate();
   const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const out = document.getElementById('out'), octx = out.getContext('2d');
@@ -364,7 +397,11 @@
   }
 
   /* ---------- clock, recording, controls ---------- */
-  let prev = 0, rec = null, cost = 0, frames = 0, visible = true;
+  let prev = 0, rec = null, cost = 0, frames = 0, visible = true, foreground = true;
+  window.addEventListener('message',e=>{
+    if(params.get('embed')!=='os'||e.origin!==location.origin||e.source!==window.parent||e.data?.type!=='dk-visible')return;
+    foreground=e.data.visible===true;prev=0;
+  });
   if ('IntersectionObserver' in window) new IntersectionObserver(e => { visible = e[e.length - 1].isIntersecting; }).observe(out);   // do no work while scrolled out of view
   function seek(T) { reset(); for (let x = 0; x < Math.min(T, FLIGHT); x += 16.67) scene(x, 16.67); t = T; render(0); }   // ?t=12000 opens a still frame
   function tick(now) {
@@ -374,7 +411,7 @@
       setMix(transition.from+(transition.to-transition.from)*ease(p));
       if(p===1)transition=null;
     }
-    if ((visible || rec) && (playing || dirty)) {
+    if ((foreground && visible && !$('film').hidden || rec) && (playing || dirty)) {
       if(playing){
         t += dt;
         if(t>=END){if(rec)stopRec();t=0;reset();}
@@ -432,6 +469,7 @@
   $('again').onclick=()=>{t=0;reset();setPlay(true);};
   const recordLabel=tr('● Record clip','● Nagraj klip');
   recBtn.textContent=recordLabel;
+  window.addEventListener('moon-leave-film',()=>{if(rec)stopRec();});
   function stopRec(){
     if(!rec)return;
     const r=rec;rec=null;
@@ -469,7 +507,7 @@
       Math.max(0,Math.min(limit,Math.round(+params.get(key)))):fallback;
   }
   density('normal');reset();
-  updatePhase(configured('phase',360,135));setMix(configured('mix',100,100)/100);
+  updatePhase(params.get('phase')==='today'?estimate():configured('phase',360,135));setMix(configured('mix',100,100)/100);
   const still=params.get('t');
   if(still!==null){setPlay(false);seek(Math.max(0,Math.min(END-FADE,+still||0)));dirty=false;}
   else if(params.has('phase'))choosePhase(angle);
@@ -480,5 +518,6 @@
   requestAnimationFrame(tick);
 })();
 </script>
+<script src="lunar.js"></script>
 </body>
 </html>

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
-<title>darkOes.exe // Night City Terminal</title>
+<title>Terminal 3.0 // darkOes.exe</title>
 <meta name="description" content="darkOes // AI & ML Netrunner. Jack in.">
 <meta name="theme-color" content="#05080c">
 <script>
@@ -114,14 +114,15 @@ if (new URLSearchParams(location.search).get('embed') === 'os') {
     .app-list a{font-size:13px;padding-inline:7px}
   }
 </style>
+<link rel="stylesheet" href="terminal.css">
 </head>
 <body>
 <div class="frame"></div>
 <div class="vignette"></div>
 <div class="crt"></div>
-<nav class="bar"><a href="/">← Portfolio</a><div><span class="owner">darkOes / </span><b>neural_link.sh</b></div></nav>
+<nav class="bar"><a href="../">← Portfolio</a><div><span class="owner">darkOes / </span><b>Terminal 3.0</b></div><button id="language" type="button">PL</button></nav>
 <main id="term" aria-label="Interactive terminal" aria-live="polite"></main>
-<div id="moon" role="dialog" aria-modal="true" aria-label="Moon" aria-describedby="moon-hint" tabindex="-1"><canvas></canvas><div class="log"></div><div class="txt">NEVER FADE AWAY 🌙</div><div class="hint" id="moon-hint">[ click or press any key to return ]</div></div>
+<div id="moon" role="dialog" aria-modal="true" aria-label="Moon" aria-describedby="moon-hint" tabindex="-1"><canvas></canvas><div class="log" aria-live="polite"></div><div class="third"></div><div class="txt">NEVER FADE AWAY 🌙</div><div class="hint" id="moon-hint">[ click or press any key to return ]</div></div>
 
 <script src="../guide/model.js"></script>
 <script src="../guide/classifier.js"></script>
@@ -157,7 +158,7 @@ if (new URLSearchParams(location.search).get('embed') === 'os') {
   }
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   function syncMotion() {
-    let lite = motion.matches;
+    let lite = motion.matches || new URLSearchParams(location.search).get('lite') === '1';
     try { lite ||= localStorage.getItem('dk-lite') === '1'; } catch {}
     document.documentElement.classList.toggle('lite', lite);
   }
@@ -226,16 +227,37 @@ if (new URLSearchParams(location.search).get('embed') === 'os') {
   function newPrompt(value = '', focus = true) {
     const row = document.createElement('div');
     row.className = 'line prompt-row';
-    row.innerHTML = promptHTML() + '<input id="cmd" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="command">';
-    term.appendChild(row); scroll();
+    row.innerHTML = promptHTML() + '<input id="cmd" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" maxlength="700">';
     const input = row.querySelector('#cmd');
+    input.setAttribute('aria-label', tr('Command', 'Polecenie'));
+    input.placeholder = tr('Type a command…', 'Wpisz polecenie…');
+    const go = document.createElement('button');
+    go.type = 'button'; go.className = 'send-command'; go.textContent = '↵';
+    go.setAttribute('aria-label', tr('Run command','Uruchom polecenie'));
+    go.onclick = () => submit(input.value, '', !coarse());
+    row.appendChild(go);
+    term.appendChild(row);
+    const hints = line('', 'shortcuts live-hints');
+    hints.id = 'suggestions';
+    input.setAttribute('aria-controls', hints.id);
     input.value = value;
-    if (focus && (document.activeElement === document.body || document.activeElement?.id === 'moon')) input.focus();
+    if (focus && (document.activeElement === document.body || document.activeElement?.id === 'moon')) input.focus({preventScroll:true});
     input.addEventListener('keydown', onKey);
+    input.addEventListener('input', () => {
+      delete input.dataset.suggested;
+      const prefix = input.value.trimStart().toLowerCase();
+      hints.replaceChildren();
+      if (prefix && !input.value.includes('\n')) {
+        for (const action of completions(prefix).slice(0,5)) actionButton(hints, action);
+      }
+      scroll();
+    });
+    scroll();
   }
   function freezePrompt(value) {
     const input = document.getElementById('cmd');
     const row = input.parentElement;
+    document.getElementById('suggestions')?.remove();
     input.removeEventListener('keydown', onKey);
     row.innerHTML = promptHTML() + ' <span class="w">' + esc(value) + '</span>';
   }
@@ -244,6 +266,7 @@ if (new URLSearchParams(location.search).get('embed') === 'os') {
     if (busy || !document.getElementById('cmd')) return;
     unlockAudio();
     freezePrompt(v);
+    const origin = term.lastElementChild;
     if (v.trim()) history.push(v);
     hIdx = history.length;
     busy = true;
@@ -252,12 +275,15 @@ if (new URLSearchParams(location.search).get('embed') === 'os') {
     try {
       await run(v.trim());
     } catch (error) {
-      line('<span class="r">Command interrupted. Try again or type help.</span>');
+      line('<span class="r">'+tr('Command interrupted. Try again or type help.','Polecenie przerwane. Spróbuj ponownie lub wpisz help.')+'</span>');
       console.error(error);
     } finally {
       busy = false;
       buttons.forEach(button => button.disabled = false);
       if (!document.getElementById('moon').classList.contains('on')) newPrompt(draft, focus);
+      if (!focus && origin?.isConnected && term.scrollTop > origin.offsetTop) {
+        term.scrollTop = Math.max(0,origin.offsetTop-8);
+      }
     }
   }
   function onKey(e) {
@@ -267,21 +293,19 @@ if (new URLSearchParams(location.search).get('embed') === 'os') {
       e.preventDefault();
       submit(input.value);
     } else if (e.key === 'ArrowUp') {
-      e.preventDefault(); if (hIdx > 0) { hIdx--; input.value = history[hIdx]; }
+      e.preventDefault(); if (hIdx > 0) { hIdx--; input.value = history[hIdx]; input.dispatchEvent(new Event('input')); }
     } else if (e.key === 'ArrowDown') {
-      e.preventDefault(); if (hIdx < history.length) { hIdx++; input.value = history[hIdx] || ''; }
+      e.preventDefault(); if (hIdx < history.length) { hIdx++; input.value = history[hIdx] || ''; input.dispatchEvent(new Event('input')); }
     } else if (e.key === 'Tab' && !e.shiftKey) {
       const v = input.value.toLowerCase();
       if (!v || v === input.dataset.suggested) return;
-      const candidates = v.startsWith('open ') ? [...appNames.keys()].map(k => 'open ' + k) : Object.keys(CMDS);
-      if (candidates.includes(v)) return;
-      const m = candidates.filter(k => k.startsWith(v) && !HIDDEN.includes(k));
+      const m = completions(v);
       if (!m.length) return;
       e.preventDefault();
-      if (m.length === 1) input.value = m[0];
+      if (m.length === 1) { input.value = m[0]; input.dispatchEvent(new Event('input')); }
       else {
         const cur = input.value;
-        freezePrompt(cur); line(m.join('   '), 'm'); newPrompt(cur);
+        freezePrompt(cur); actions(m); newPrompt(cur);
         document.getElementById('cmd').dataset.suggested = v;
       }
     } else if (e.key.length === 1) {
@@ -381,10 +405,32 @@ if (new URLSearchParams(location.search).get('embed') === 'os') {
       ctx.fillStyle = '#04060a'; ctx.strokeStyle = 'rgba(255,246,194,.55)'; ctx.lineWidth = 1; person(w / 2 - s * .62, hy + 1, s, 1); person(w / 2 + s * .62, hy + 1, s * .94, -1);
     }
 
-    const say = (ms, text) => setTimeout(() => { log.textContent += text + '\n'; }, ms);
-    const timers = RM ? [] : [say(0, '> course plotted: MOON'), say(900, '> passengers:     2'), say(1900, '> leaving Night City ...'), say(4200, '> escape velocity reached'), say(FLIGHT, '> touchdown.'),
-      setTimeout(() => txt.classList.add('show'), LANDED + 600), setTimeout(() => hint.classList.add('show'), LANDED + 2800)];
-    if (RM) { log.textContent = '> destination reached: MOON\n> passengers:          2\n'; txt.classList.add('show'); hint.classList.add('show'); }
+    const third = m.querySelector('.third');
+    third.textContent = '';
+    let companion = false;
+    try { companion = JSON.parse(localStorage.getItem('nf_0203_v1'))?.stage === 5; } catch {}
+    const course = tr('course plotted: MOON','wyznaczono kurs: KSIĘŻYC');
+    const passengers = tr('passengers: 2','pasażerowie: 2');
+    const life = tr('life signals: 3','sygnały życia: 3');
+    const arrival = tr('touchdown.','lądowanie.');
+    const reply = () => {
+      third.textContent = 'GHOST  //  '+tr('I counted two seats. You saved a place for me anyway.',
+        'Były tylko dwa fotele. A jednak znalazło się miejsce i dla mnie.');
+    };
+    const say = (ms, text) => setTimeout(() => { log.textContent += '> ' + text + '\n'; }, ms);
+    const timers = [];
+    if (RM) {
+      log.textContent = '> ' + [course, passengers, ...(companion ? [life] : []), arrival].join('\n> ');
+      if (companion) reply();
+      txt.classList.add('show'); hint.classList.add('show');
+    } else {
+      timers.push(say(0,course), say(900,passengers), say(1900,tr('leaving Night City ...','opuszczamy Night City…')),
+        say(4200,tr('escape velocity reached','osiągnięto prędkość ucieczki')),say(FLIGHT,arrival),
+        setTimeout(() => txt.classList.add('show'), LANDED + 600),
+        setTimeout(() => hint.classList.add('show'), LANDED + 2800));
+      if (companion) timers.push(say(7100,life),setTimeout(reply,LANDED + 1650));
+    }
+    mark('moon');
 
     let raf = 0; const t0 = performance.now();
     function frame(now) {
@@ -425,9 +471,9 @@ if (new URLSearchParams(location.search).get('embed') === 'os') {
       event.preventDefault();
       cancelAnimationFrame(raf); timers.forEach(clearTimeout); removeEventListener('resize', size); m.classList.remove('on');
       m.removeEventListener('click', close); document.removeEventListener('keydown', close, true);
-      line('<span class="m">// signal restored.</span>');
-      if (Math.random() < .5) line('<span class="m">// rumour: the same flight exists as pure text. try</span> <span class="c">moon --ascii</span>');
-      newPrompt();
+      line('<span class="m">// '+tr('signal restored.','sygnał przywrócony.')+'</span>');
+      actions(['moon --ascii','moon --orbit','secrets']);
+      newPrompt('',!coarse());
     };
     m.addEventListener('click', close); document.addEventListener('keydown', close, true);
   }
@@ -436,15 +482,34 @@ if (new URLSearchParams(location.search).get('embed') === 'os') {
   // An optional radio trail from the two signs on the portfolio skyline.
   const mottoEntry = location.hash === '#motto';
   const radioEntry = location.hash === '#24.12';
+  const params = new URLSearchParams(location.search);
   let radioPL = false;
   try { radioPL = localStorage.getItem('dk-lang') === 'pl'; } catch {}
+  if (['pl','en'].includes(params.get('lang'))) radioPL = params.get('lang') === 'pl';
   const radioText = (en, pl) => radioPL ? pl : en;
+  const tr = radioText, locale = () => tr('en','pl');
+  const coarse = () => matchMedia('(pointer:coarse)').matches;
+  function setLanguage(lang) {
+    radioPL = lang === 'pl';
+    document.documentElement.lang = locale();
+    term.setAttribute('aria-label',tr('Interactive terminal','Interaktywny terminal'));
+    const toggle = document.getElementById('language');
+    toggle.textContent = tr('PL','EN');
+    toggle.setAttribute('aria-label',tr('Zmień język na polski','Switch to English'));
+    toggle.onclick = () => submit('lang '+tr('pl','en'),document.getElementById('cmd')?.value || '',!coarse());
+    document.getElementById('moon').setAttribute('aria-label',tr('Moon','Księżyc'));
+    document.getElementById('moon-hint').textContent = tr('[ Tap or press any key to return ]','[ Dotknij lub naciśnij klawisz, aby wrócić ]');
+  }
+  setLanguage(locale());
   // BOOT OS exposes a fixed set of destinations. Only the canonical ID crosses the frame.
   const appNames = new Map(), appLinks = new Map(), appList = [];
   for (const [id, command = id, path = '../?boot=' + id] of [
     ['files'], ['terminal'], ['fm'], ['mail', 'inbox'], ['settings'], ['journal'],
     ['home', 'ghost-home'], ['city'], ['lab', 'lab', '../engineering/'], ['advent', 'calendar'],
-    ['flight', 'flight', '../night-flight/'], ['0203', '0203', '../night-flight/?story=0203']
+    ['flight', 'flight', '../night-flight/'], ['0203', '0203', '../night-flight/?story=0203'],
+    ['relay','relay','../relay/'], ['arena','arena','../prompt-injection-arena/'],
+    ['ghost','ghost','../ghost/'], ['logs','logs','../logs/'], ['playground','playground','../playground/'],
+    ['newyear','newyear','../night-flight/?story=newyear'], ['chat'], ['contact'], ['about'], ['panorama']
   ]) {
     const app = {id, command, path};
     appList.push(app);
@@ -452,15 +517,20 @@ if (new URLSearchParams(location.search).get('embed') === 'os') {
     appNames.set(command, app);
     appLinks.set(new URL(path, location.href).href, app);
   }
-  function sendApp(app) {
-    const os = desktop();
-    if (!os) return false;
-    os.postMessage({type:'dk-open', app:app.id}, location.origin);
+  function sendApp(app,mode) {
+    const os=desktop(); if (!os) return false;
+    os.postMessage({type:'dk-open',app:app.id,mode},location.origin);
     return true;
+  }
+  function appPath(app) {
+    if (app.id !== 'relay') return app.path;
+    const path = app.path+'?lang='+locale();
+    appLinks.set(new URL(path,location.href).href,app);
+    return path;
   }
   function launch(app) {
     if (sendApp(app)) line('<span class="m">↗ BOOT OS / </span><span class="c">' + app.command + '</span>');
-    else navigate(app.path);
+    else navigate(appPath(app));
   }
   function listApps() {
     line('<span class="y b">/apps</span>  <span class="m">' +
@@ -471,7 +541,7 @@ if (new URLSearchParams(location.search).get('embed') === 'os') {
     for (const app of appList) {
       const link = document.createElement('a');
       link.textContent = app.command;
-      link.href = app.path;
+      link.href = appPath(app);
       links.appendChild(link);
     }
   }
@@ -494,35 +564,188 @@ if (new URLSearchParams(location.search).get('embed') === 'os') {
   }
   const HIDDEN = ['0+2=1', 'sudo', 'david', 'lucy', 'rebecca', 'smasher', 'rm', 'sudo kill adam_smasher', 'jack', 'neofetch', 'matrix', 'decode'];
   HIDDEN.push('tune', 'silent', 'aurora', '0203');
+  // A fixed directory of local routes. Only canonical IDs and modes cross the desktop boundary.
+  const lunar = ['orbit','walk','earth','memories','return','station'];
+  const effects = ['matrix','hollywood','sleep','pet'];
+  const cosmos = new Map([['starwars','signal'],['universe','galaxy'],['blackhole','blackhole']]);
+  const weather = [
+    ['auto','Automatic','Automatyczna'],['rain','Rain','Deszcz'],['fog','Fog','Mgła'],
+    ['storm','Storm','Burza'],['clear','Clear sky','Bezchmurnie'],['snow','Snow','Śnieg']
+  ];
+  const trails = [
+    ['moon','moon','Depart from Night City','Wyrusz z Night City'],
+    ['dream','ghost dream','Let the model dream','Pozwól modelowi śnić'],
+    ['signal','starwars','Catch the opening signal','Przechwyć sygnał'],
+    ['galaxy','universe','Look beyond the city','Spójrz poza miasto'],
+    ['blackhole','blackhole','Find the edge of light','Znajdź granicę światła'],
+    ['pet','pet','Meet a companion','Poznaj towarzysza'],
+    ['matrix','matrix','Read a shower of glyphs','Obserwuj deszcz znaków'],
+    ['hollywood','hollywood','Start the show','Rozpocznij pokaz'],
+    ['sleep','sleep','Put the terminal to sleep','Uśpij terminal'],
+    ['time','time travel','Change the year','Zmień rok'],
+    ['walk','moon --walk','Walk on the Moon','Spaceruj po Księżycu'],
+    ['orbit','moon --orbit','Follow the orbit','Sprawdź orbitę'],
+    ['earth','moon --earth','Look back at Earth','Spójrz na Ziemię'],
+    ['station','moon --station','Visit the station','Odwiedź stację'],
+    ['memories','moon --memories','Open lunar memories','Otwórz wspomnienia'],
+    ['photo','open flight','Take a photo in Night Flight','Zrób zdjęcie w Night Flight'],
+    ['relay','relay','Solve the first puzzle','Rozwiąż pierwszą zagadkę']
+  ];
+  const seen = new Set();
+  function found(id) {
+    try { if (localStorage.getItem('dk-found-'+id)==='1') seen.add(id); } catch {}
+    return seen.has(id);
+  }
+  function mark(id) {
+    seen.add(id);
+    try { localStorage.setItem('dk-found-'+id,'1'); } catch {}
+  }
+  // Store command names only. Drafts, prompts and arguments stay in the current tab.
+  const known = new Set();
+  const knownKey = 'dk-terminal-known-v3';
+  const phrases = [...lunar.map(k=>'moon --'+k),'moon --ascii','ghost dream','time travel','tune 24.12'];
+  function remember(raw) {
+    const s = raw.toLowerCase().replace(/\s+/g,' ');
+    const [key,arg] = s.split(' ');
+    let item = phrases.includes(s) ? s : key;
+    if (key==='open' && appNames.has(arg)) item = 'open '+appNames.get(arg).command;
+    if (key==='moon') {
+      const mode=s.split(' ').slice(1).map(s=>s.replace(/^--/,'')).find(s=>lunar.includes(s));
+      if (mode) item='moon --'+mode;
+    }
+    if (known.has(item) || !recordable.has(item)) return;
+    known.add(item);
+    try { localStorage.setItem(knownKey,JSON.stringify([...known])); } catch {}
+  }
+  function completions(prefix) {
+    const names = prefix.startsWith('open ') ? [...appNames.keys()].map(k=>'open '+k) :
+      [...Object.keys(CMDS),...phrases,...weather.map(([key])=>'weather '+key),'lang pl','lang en','history found'];
+    if (names.includes(prefix)) return [];
+    return names.filter(k=>k.startsWith(prefix) && (!HIDDEN.includes(k) || known.has(k)));
+  }
+  function actionButton(parent,action,detail='',label=action) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = label;
+    if (detail) {
+      const small = document.createElement('small'); small.textContent = detail;
+      b.appendChild(small);
+    }
+    b.addEventListener('click', e=>{
+      const cmd = document.getElementById('cmd');
+      if (!cmd || busy) return;
+      if (action.endsWith(' ')) {
+        cmd.value = action;
+        cmd.focus(); cmd.dispatchEvent(new Event('input'));
+        return;
+      }
+      const completing = parent.id==='suggestions';
+      submit(action,completing?'':cmd.value,!coarse() && e.pointerType!=='touch');
+    });
+    parent.appendChild(b);
+    return b;
+  }
+  function actions(names) {
+    const row=line('', 'shortcuts');
+    for (const name of names) actionButton(row,name);
+    scroll();
+  }
+  function group(parent,label,items,open=false) {
+    const block=document.createElement('details'), summary=document.createElement('summary');
+    summary.textContent=label; block.open=open; block.appendChild(summary);
+    const row=document.createElement('div');row.className='shortcuts';block.appendChild(row);
+    for(const [name,en,pl,done] of items) {
+      const b=actionButton(row,name,tr(en,pl),(done?'✓ ':'')+name);
+      if(done)b.className='known';
+    }
+    parent.appendChild(block);
+  }
+  function discoveries() {
+    line('<span class="y b">'+tr('DISCOVERED COMMANDS','ODKRYTE POLECENIA')+'</span> · '+known.size);
+    if(known.size)actions([...known].reverse());
+    line('<span class="m">'+tr('Only command names are saved here.','Zapisuję tylko nazwy poleceń.')+'</span>');
+  }
+  function secrets() {
+    const hit=trails.filter(([key])=>found(key));
+    const section=line('', 'sheet');
+    group(section,tr('Discoveries','Odkrycia')+' · '+hit.length+'/'+trails.length,
+      hit.map(([,name,en,pl])=>[name,en,pl,true]),true);
+    if(hit.length<trails.length) group(section,tr('Next clues','Kolejne tropy'),
+      trails.filter(([id])=>!found(id)).map(([,name,en,pl])=>[name,en,pl]),true);
+    group(section,tr('Command log','Dziennik poleceń')+' · '+known.size,
+      [...known].reverse().map(k=>[k,'Run again','Powtórz']));
+  }
+  function scene(app,mode) {
+    if(sendApp({id:app},mode)) {
+      line('<span class="c">↗ '+app+' / '+(mode || 'ascii')+'</span>');
+      return;
+    }
+    const route = app==='moon'?'moon-ascii':app;
+    navigate('../'+route+'/?'+(mode?'mode='+mode+'&':'')+'lang='+locale());
+  }
+  function weatherCommand(arg='') {
+    const key=arg.trim().toLowerCase();
+    const selected=weather.find(([value,en,pl])=>[value,en.toLowerCase(),pl.toLowerCase()].includes(key));
+    if(!selected) {
+      const sheet=line('', 'sheet');
+      group(sheet,tr('Skyline weather','Pogoda nad miastem'),weather.map(([id,en,pl])=>['weather '+id,en,pl]),true);
+      return;
+    }
+    const [value,en,pl]=selected;
+    const os=desktop();
+    if(!os)return navigate('../?boot=city&weather='+value+'&dk-lang='+locale());
+    os.postMessage({type:'dk-weather',value},location.origin);
+    line('<span class="c">☁ '+tr(en,pl)+'</span>');
+  }
+  function language(arg='') {
+    if(!['en','pl'].includes(arg.toLowerCase()))return actions(['lang pl','lang en']);
+    setLanguage(arg.toLowerCase());
+    const url=new URL(location.href);url.searchParams.set('lang',locale());
+    try {window.history.replaceState(window.history.state,'',url);} catch {}
+    line('<span class="g">●</span> '+tr('Terminal language · English','Język terminala · polski'));
+    actions(['help','apps','secrets']);
+  }
+  function help() {
+    line('<span class="y b">'+tr('COMMANDS','POLECENIA')+'</span>  <span class="m">'+tr('Select a category, then a command.','Wybierz kategorię i polecenie.')+'</span>');
+    const block=line('','sheet');
+    group(block,tr('Start here','Na początek'),[
+      ['whoami','About the author','O autorze'],['skills','Tools and working demos','Narzędzia i przykłady'],
+      ['projects','Public projects','Projekty publiczne'],['ask ','Ask about the portfolio','Zapytaj o portfolio'],
+      ['apps','Desktop apps','Aplikacje pulpitu'],['secrets','Discoveries and clues','Odkrycia i tropy']
+    ],true);
+    group(block,tr('Moon and deep space','Księżyc i kosmos'),[
+      ['moon','Original flight','Pierwotny lot'],['moon --ascii','Text flight','Lot złożony ze znaków'],
+      ...trails.filter(([id])=>[...lunar,...cosmos.values()].includes(id)).map(([,cmd,en,pl])=>[cmd,en,pl]),
+      ['moon --return','Return flight','Lot powrotny']
+    ]);
+    group(block,tr('Effects and GHOST','Efekty i GHOST'),[
+      ['ghost ','Generate English text locally','Generuj tekst po angielsku lokalnie'],
+      ...trails.filter(([id])=>['dream',...effects,'time'].includes(id)).map(([,cmd,en,pl])=>[cmd,en,pl]),
+      ['weather','Choose skyline weather','Zmień pogodę w mieście'],['rewrite_fate','Run the impossible script','Uruchom niemożliwy skrypt']
+    ]);
+    group(block,tr('Desktop and projects','Pulpit i projekty'),[
+      ['open ','Open an app or project','Uruchom aplikację lub projekt'],['relay','Logic puzzles','Zagadki logiczne'],
+      ['city','ASCII skyline','Miasto ASCII'],['calendar','Advent calendar','Kalendarz adwentowy'],
+      ['ghost-home','Visit GHOST','Odwiedź dom GHOST'],['lab','AI Engineering Lab','Laboratorium AI'],
+      ['inbox','Mail','Poczta'],['fm','Skyline FM','Skyline FM'],['open flight','Night Flight','Night Flight']
+    ]);
+    group(block,tr('Shell and preferences','Terminal i ustawienia'),[
+      ['ls','List data shards','Pokaż pliki'],['cat ','Read a data shard','Odczytaj plik'],
+      ['theme ','yellow / cyan / red','yellow / cyan / red'],['sound','Toggle sounds','Przełącz dźwięk'],
+      ['history','Current session','Bieżąca sesja'],['history found','Command log','Dziennik odkryć'],
+      ['clear','Wipe the screen','Wyczyść ekran'],['lang '+tr('pl','en'),'Switch to Polish','Przełącz na angielski'],
+      ['about','My work','Czym się zajmuję'],['contact','Contact details','Kontakt'],
+      ['portfolio','Portfolio','Portfolio'],['exit','Back to portfolio','Powrót do portfolio']
+    ]);
+  }
   const CMDS = {
     apps: listApps,
-    help: async () => out([
-      '<span class="y b">AVAILABLE COMMANDS</span>',
-      '  <span class="c">whoami</span>        who is behind the deck',
-      '  <span class="c">ask</span>           portfolio questions (EN/PL), e.g. ask Who is darkOes?',
-      '  <span class="c">about</span>         mission statement',
-      '  <span class="c">skills</span>        technologies and working demos',
-      '  <span class="c">ls</span> / <span class="c">cat</span>      list apps and shards / read a shard',
-      '  <span class="c">apps</span>          browse BOOT OS apps',
-      '  <span class="c">calendar</span>      advent calendar',
-      '  <span class="c">city</span>          ASCII skyline',
-      '  <span class="c">ghost-home</span>    GHOST home',
-      '  <span class="c">lab</span>           engineering lab',
-      '  <span class="c">inbox</span> / <span class="c">fm</span>    mail / radio',
-      '  <span class="c">projects</span>      live builds (AI · cyber · web)',
-      '  <span class="c">open</span> &lt;name&gt;   launch an app or project, e.g. open flight',
-      '  <span class="c">portfolio</span>     back to the main site',
-      '  <span class="c">contact</span>       open a channel',
-      '  <span class="c">rewrite_fate</span>  run the impossible script',
-      '  <span class="c">ghost</span> [text]  wake the tiny GPT living in this site',
-      '  <span class="c">moon</span>          go where they wanted to go',
-      '  <span class="c">theme</span>        yellow | cyan | red',
-      '  <span class="c">sound</span>         on | off',
-      '  <span class="c">history</span>       your past commands',
-      '  <span class="c">clear</span>         wipe the screen',
-      '  <span class="c">exit</span>          jack out (back to portfolio)',
-      '<span class="m">// some commands are not listed. netrunners find them.</span>',
-    ], 2),
+    help,
+    lang: language,
+    weather: weatherCommand,
+    secrets,
+    discoveries,
+    discovered: discoveries,
+    time: arg => !arg || arg.toLowerCase()==='travel' ? scene('effects','time') : actions(['time travel']),
     ask: async (arg) => {
       if (!arg) return out(['ask Who is darkOes? / ask Kim jest darkOes?']);
       const {reply, lang} = PortfolioGuide.route(arg);
@@ -530,25 +753,25 @@ if (new URLSearchParams(location.search).get('embed') === 'os') {
     },
     whoami: async () => out([
       '<span class="y b">darkOes</span>',
-      '<span class="m">├─</span> role ........ <span class="w">AI &amp; ML Netrunner</span>',
-      '<span class="m">├─</span> location .... <span class="w">Earth // Cyberspace</span>',
-      '<span class="m">├─</span> status ...... <span class="g">SYSTEM ONLINE</span>',
+      tr('<span class="m">├─</span> role ........ <span class="w">AI &amp; ML Netrunner</span>', '<span class="m">├─</span> rola ........ <span class="w">AI &amp; ML Netrunner</span>'),
+      tr('<span class="m">├─</span> location .... <span class="w">Earth // Cyberspace</span>', '<span class="m">├─</span> lokalizacja . <span class="w">Ziemia // Cyberprzestrzeń</span>'),
+      tr('<span class="m">├─</span> status ...... <span class="g">SYSTEM ONLINE</span>', '<span class="m">├─</span> status ...... <span class="g">SYSTEM AKTYWNY</span>'),
       '<span class="m">└─</span> motto ....... <span class="y">0+2=1 — different inputs, same intelligence.</span>',
     ]),
     about: async () => out([
-      'Building neural systems. Debugging reality.',
-      'Turning data into possibilities — models, agents, retrieval, and',
-      'whatever comes after them.',
-      '<span class="y">Never fade away from the source code.</span>',
+      tr('Building neural systems. Debugging reality.', 'Buduję sieci neuronowe i szukam błędów w ich działaniu.'),
+      tr('Turning data into possibilities — models, agents, retrieval, and', 'Trenuję modele, tworzę agentów i sprawdzam,'),
+      tr('whatever comes after them.', 'jak korzystają z wyszukanych dokumentów.'),
+      tr('<span class="y">Never fade away from the source code.</span>', '<span class="y">Zostawiam po sobie kod.</span>'),
     ], 10),
     skills: async () => {
       const skills = [
-        ['Python / PyTorch', 'GHOST', 'ghost', 'I trained a 4-layer GPT on a laptop CPU and quantized its 819,328 parameters to 8 bits.'],
-        ['JavaScript / ML', 'Neural Net Playground', 'neural-net-playground', 'Watch backpropagation and Adam reshape the decision boundary as the network learns.'],
-        ['WebGL 2 / GLSL', 'Night Flight', 'night-flight', 'Fly through a city generated from coordinates, with custom shaders and no external assets.'],
-        ['URL analysis', 'Phishing URL Scanner', 'phishing-url-scanner', 'Inspect a URL locally and see which parts of the domain look suspicious.']
+        ['Python / PyTorch', 'GHOST', 'ghost', tr('I trained a 4-layer GPT on a laptop CPU and quantized its 819,328 parameters to 8 bits.', 'Na procesorze laptopa wytrenowałem czterowarstwowy GPT. Jego 819 328 parametrów skwantyzowałem do 8 bitów.')],
+        ['JavaScript / ML', 'Neural Net Playground', 'neural-net-playground', tr('Watch backpropagation and Adam reshape the decision boundary as the network learns.', 'Obserwuj, jak propagacja wsteczna i optymalizator Adam zmieniają granicę decyzyjną.')],
+        ['WebGL 2 / GLSL', 'Night Flight', 'night-flight', tr('Fly through a city generated from coordinates, with custom shaders and no external assets.', 'Przeleć nad miastem generowanym ze współrzędnych. Gra korzysta z własnych shaderów.')],
+        [tr('URL analysis','Analiza URL'), 'Phishing URL Scanner', 'phishing-url-scanner', tr('Inspect a URL locally and see which parts of the domain look suspicious.', 'Sprawdź adres lokalnie i zobacz, które fragmenty domeny budzą wątpliwości.')]
       ];
-      await typeLine('<span class="y b">SKILLS // LIVE DEMOS</span>', 4);
+      await typeLine('<span class="y b">'+tr('SKILLS // LIVE DEMOS','UMIEJĘTNOŚCI // PRZYKŁADY')+'</span>', 4);
       for (const [skill, name, path, detail] of skills) {
         line(`<strong class="w">${skill}</strong><a href="/${path}/">${name} →</a><span class="desc">${detail}</span>`, 'skill');
       }
@@ -556,7 +779,7 @@ if (new URLSearchParams(location.search).get('embed') === 'os') {
     ls: async () => out(['<span class="c">shard_01.txt</span>   <span class="c">shard_02.txt</span>   <span class="y">teen.txt</span>   <span class="r">encrypted.shard</span>   <span class="m">.adam_smasher.log</span>']),
     cat: async (arg) => {
       const files = {
-        'shard_01.txt': ['> origin: Night City', '> objective: build intelligence that outlives its creator.', '> note: chrome is temporary. code is forever.'],
+        'shard_01.txt': radioPL ? ['> pochodzenie: Night City', '> cel: zbudować inteligencję, która przeżyje twórcę.', '> notatka: chrom przemija, kod zostaje.'] : ['> origin: Night City', '> objective: build intelligence that outlives its creator.', '> note: chrome is temporary. code is forever.'],
         'shard_02.txt': ['> 0 + 2 = 1', '> two inputs. one result.', '> some math only makes sense to people who lost something.'],
         'teen.txt': [
           '<span class="y b">TEƎN</span> <span class="m">// live product // </span><a href="https://www.te3n.life/pl" target="_blank" rel="noopener">te3n.life</a>',
@@ -569,28 +792,28 @@ if (new URLSearchParams(location.search).get('embed') === 'os') {
         'encrypted.shard': ['<span class="r">ACCESS DENIED.</span> try: <span class="c">decrypt encrypted.shard</span>'],
         '.adam_smasher.log': ['<span class="r">[ERR] process terminated by unknown netrunner.</span>', '<span class="m">// you know who you are.</span>'],
       };
-      if (!arg) return out(['<span class="r">cat: missing file operand</span>']);
-      if (!files[arg]) return out([`<span class="r">cat: ${esc(arg)}: no such shard</span>`]);
+      if (!arg) return out(['<span class="r">cat · '+tr('Missing file name','Brak nazwy pliku')+'</span>']);
+      if (!Object.hasOwn(files,arg)) return out(['<span class="r">cat · '+esc(arg)+' · '+tr('File not found','Nie znaleziono pliku')+'</span>']);
       await out(files[arg], 8);
     },
     decrypt: async (arg) => {
-      if (arg !== 'encrypted.shard') return out(['<span class="r">decrypt: nothing to decrypt</span>']);
-      const d = line(''); for (let i = 0; i <= 20; i++) { d.innerHTML = `<span class="y">decrypting</span> [${'█'.repeat(i)}${'░'.repeat(20 - i)}] ${i * 5}%`; blip(1); await sleep(70); }
+      if (arg !== 'encrypted.shard') return out(['<span class="r">decrypt · '+tr('Nothing to decrypt','Brak danych do odszyfrowania')+'</span>']);
+      const d = line(''); for (let i = 0; i <= 20; i++) { d.innerHTML = `<span class="y">${tr('decrypting','odszyfrowuję')}</span> [${'█'.repeat(i)}${'░'.repeat(20 - i)}] ${i * 5}%`; blip(1); await sleep(70); }
       glitch();
-      await out(['', '<span class="y">  "I wanna go to the moon."</span>', '', '  > destination: <span class="c">MOON</span>', '  > passengers:  <span class="c">2</span>', '  > hint:        type <span class="c">moon</span>'], 18);
+      await out(['', '<span class="y">'+tr('I wanna go to the moon.','Chcę polecieć na Księżyc.')+'</span>', '', '  > '+tr('destination','cel')+' · <span class="c">MOON</span>', '  > '+tr('passengers','pasażerowie')+' · 2'], 12); actions(['moon']);
     },
     projects: async () => out([
-      '<span class="y b">LIVE PRODUCT</span>',
+      tr('<span class="y b">LIVE PRODUCT</span>', '<span class="y b">PRODUKT</span>'),
       '  <span class="c">teen</span>       <span class="y">★ TEƎN</span> — decoding the digital world      <span class="m">[te3n.life]</span>',
       '',
-      '<span class="y b">LIVE BUILDS</span>',
-      '  <span class="c">breach</span>     Breach Protocol — hacking minigame        <span class="m">[web · cyber]</span>',
-      '  <span class="c">ice</span>        ICE Password Analyzer — offline strength  <span class="m">[cyber]</span>',
-      '  <span class="c">phish</span>      Phishing URL Scanner — link heuristics    <span class="m">[cyber]</span>',
-      '  <span class="c">neural</span>     Neural Net Playground — live backprop     <span class="m">[ai · ml]</span>',
-      '  <span class="c">arena</span>      Prompt Injection Arena — break the AI ICE <span class="m">[ai · cyber]</span>',
-      '  <span class="c">ghost</span>      GHOST — a tiny GPT trained from scratch   <span class="m">[ai · ml]</span>',
-      '  <span class="c">flight</span>     Night Flight — procedural city           <span class="m">[webgl]</span>',
+      tr('<span class="y b">LIVE BUILDS</span>', '<span class="y b">DZIAŁAJĄCE PROJEKTY</span>'),
+      tr('  <span class="c">breach</span>     Breach Protocol — hacking minigame        <span class="m">[web · cyber]</span>', '  <span class="c">breach</span>     Breach Protocol — minigra logiczna        <span class="m">[web · cyber]</span>'),
+      tr('  <span class="c">ice</span>        ICE Password Analyzer — offline strength  <span class="m">[cyber]</span>', '  <span class="c">ice</span>        ICE Password Analyzer — lokalna analiza  <span class="m">[cyber]</span>'),
+      tr('  <span class="c">phish</span>      Phishing URL Scanner — link heuristics    <span class="m">[cyber]</span>', '  <span class="c">phish</span>      Phishing URL Scanner — ocena adresów    <span class="m">[cyber]</span>'),
+      tr('  <span class="c">neural</span>     Neural Net Playground — live backprop     <span class="m">[ai · ml]</span>', '  <span class="c">neural</span>     Neural Net Playground — trening sieci     <span class="m">[ai · ml]</span>'),
+      tr('  <span class="c">arena</span>      Prompt Injection Arena — break the AI ICE <span class="m">[ai · cyber]</span>', '  <span class="c">arena</span>      Prompt Injection Arena — gra o ochronie danych <span class="m">[ai · cyber]</span>'),
+      tr('  <span class="c">ghost</span>      GHOST — a tiny GPT trained from scratch   <span class="m">[ai · ml]</span>', '  <span class="c">ghost</span>      GHOST — mały GPT wytrenowany od zera   <span class="m">[ai · ml]</span>'),
+      tr('  <span class="c">flight</span>     Night Flight — procedural city           <span class="m">[webgl]</span>', '  <span class="c">flight</span>     Night Flight — proceduralne miasto           <span class="m">[webgl]</span>'),
       '<span class="m">// type</span> <span class="c">open breach</span> <span class="m">(or teen / ice / phish / neural / arena / ghost)</span>',
     ], 2),
     open: async (arg) => {
@@ -606,18 +829,18 @@ if (new URLSearchParams(location.search).get('embed') === 'os') {
       const map = {breach: 'breach-protocol', ice: 'ice-password-analyzer', phish: 'phishing-url-scanner', neural: 'neural-net-playground', arena: 'prompt-injection-arena', ghost: 'ghost', flight: 'night-flight', night: 'night-flight'};
       const key = Object.keys(map).find(k => (arg || '').toLowerCase().startsWith(k));
       if (!key) return out(['usage: open teen | breach | ice | phish | neural | arena | ghost']);
-      await out([`<span class="c">launching ${map[key]} ...</span>`], 15);
+      await out([`<span class="c">${tr('launching','uruchamiam')} ${map[key]} ...</span>`], 15);
       glitch(); await sleep(500);
       navigate('/' + map[key] + '/');
     },
-    portfolio: async () => { await out(['<span class="c">routing to main site ...</span>'], 15); await sleep(300); navigate('/'); },
+    portfolio: async () => { await out(['<span class="c">'+tr('routing to main site ...','wracam na stronę główną…')+'</span>'], 15); await sleep(300); navigate('/'); },
     contact: async () => out([
-      'channel open:',
-      '  work    → <a href="https://www.linkedin.com/in/patryk-mituta-701885220/" target="_blank" rel="noopener">LinkedIn</a>',
+      tr('channel open:', 'Skontaktuj się ze mną'),
+      tr('  work    → <a href="https://www.linkedin.com/in/patryk-mituta-701885220/" target="_blank" rel="noopener">LinkedIn</a>', '  praca   → <a href="https://www.linkedin.com/in/patryk-mituta-701885220/" target="_blank" rel="noopener">LinkedIn</a>'),
       '  github  → <a href="https://github.com/darkOes" target="_blank" rel="noopener">github.com/darkOes</a>',
     ]),
     rewrite_fate: async () => {
-      await typeLine('<span class="m">&gt;&gt;&gt; loading neural_link.py ...</span>', 6);
+      await typeLine('<span class="m">&gt;&gt;&gt; '+tr('loading','wczytuję')+' neural_link.py…</span>', 6);
       await sleep(300);
       const steps = [
         ['david.alive', 'True'], ['rebecca.alive', 'True'], ['lucy.happy', 'True'],
@@ -629,69 +852,91 @@ if (new URLSearchParams(location.search).get('embed') === 'os') {
       await sleep(400);
       await typeLine('<span class="y glow b">return "Never Fade Away 🌙"</span>', 30);
     },
-    ghost: async (arg) => {
-      await typeLine('<span class="m">&gt;&gt;&gt; waking ghost.bin ...</span>', 6);
-      let M;
+    ghost: async (arg='') => {
+      const dream = /^dream(?:\s|$)/i.test(arg);
+      await typeLine('<span class="m">&gt;&gt;&gt; '+tr('waking ghost.bin ...','budzę ghost.bin…')+'</span>', 6);
       try {
-        ghostModel = ghostModel || await new Promise((ok, fail) => {
-          const s = document.createElement('script');
-          s.src = '/ghost/ghost.js';
-          s.onload = () => window.Ghost.load('/ghost/').then(ok, fail);
-          s.onerror = () => fail(new Error('ghost.js unreachable'));
-          document.head.appendChild(s);
-        });
-        M = ghostModel;
-      } catch (e) {
+        if (!ghostModel) {
+          if (!window.Ghost) await new Promise((ok,fail)=>{
+            const s=document.createElement('script');
+            s.src='../ghost/ghost.js'; s.onload=ok;
+            s.onerror=()=>fail(new Error(tr('Model unavailable','Model niedostępny')));
+            document.head.appendChild(s);
+          });
+          ghostModel=await window.Ghost.load('../ghost/');
+        }
+      } catch {
         blip(2);
-        return out(['<span class="r">ghost offline:</span> ' + esc(String(e.message || e))]);
+        return out(['<span class="r">GHOST · '+tr('Could not load the local model. Try again.','Nie udało się wczytać lokalnego modelu. Spróbuj ponownie.')+'</span>']);
       }
-      const n = Math.round(M.meta.stats.params / 1000);
-      await out([`<span class="m">&gt;&gt;&gt; ${n}k parameters online. trained from scratch, running in your tab.</span>`, ''], 6);
-      const seeds = ['The Robots ', 'The Martians ', 'The Time Traveller ', 'I saw '];
-      const seed = M.clean(arg ? arg + ' ' : '') || seeds[Math.floor(Math.random() * seeds.length)];
-      const d = line('', 'w'); d.style.whiteSpace = 'pre-wrap';
-      const head = document.createElement('span'); head.className = 'y'; head.textContent = seed;
-      const body = document.createTextNode('');
-      d.append(head, body);
+      const M=ghostModel, n=Math.round(M.meta.stats.params/1000);
+      const seeds=dream ? ['In my dream the Moon ', 'I dreamt of a city where ', 'I woke among the stars. ', 'The last light on Earth '] :
+        ['The Robots ', 'The Martians ', 'The Time Traveller ', 'I saw '];
+      const input=dream ? arg.slice(5).trim() : arg;
+      const seed=M.clean(input ? input+' ' : '') || seeds[Math.floor(Math.random()*seeds.length)];
+      line('<span class="y b">'+(dream?'GHOST / REM':'GHOST')+'</span>  <span class="m">'+n+'k · '+tr('local model · English output','model lokalny · tekst po angielsku')+'</span>');
+      const wave=dream ? line('','dream-wave') : null;
+      if (wave) wave.setAttribute('aria-hidden','true');
+      const d=line('',dream?'w dream-stream':'w');
+      d.lang='en'; d.setAttribute('aria-busy','true');
+      const head=document.createElement('span');head.className='y';head.textContent=seed;
+      const body=document.createTextNode('');d.append(head,body);
       M.reset();
-      let lg = M.feed(seed), generated = '';
-      const instant = reducedMotion();
-      for (let i = 0; i < 420; i++) {
-        const id = M.pick(M.probs(lg, 0.8, 30));
-        const ch = M.vocab[id];
-        generated += ch;
-        lg = M.step(id);
-        if (i > 220 && /[.!?]/.test(ch)) break;
-        if (!instant && i % 2 === 0) { body.textContent = generated; scroll(); await sleep(14); }
-        if (instant && i % 32 === 0) await new Promise(resolve => setTimeout(resolve, 0));
+      let logits=M.feed(seed), generated='', bands='';
+      const instant=reducedMotion();
+      for(let i=0;i<(dream?245:420);i++) {
+        const dist=M.probs(logits,dream ? .91 : .8,dream?38:30);
+        const id=M.pick(dist), ch=M.vocab[id];
+        generated+=ch; logits=M.step(id);
+        if(wave && i%4===0) {
+          // A taller bar marks a less predictable character in this sample.
+          bands+='▁▂▃▄▅▆▇█'[Math.min(7,Math.floor(-Math.log2(Math.max(1e-8,dist[id]))))];
+          if(!instant)wave.textContent=bands;
+        }
+        if(i>(dream?124:220) && /[.!?]/.test(ch))break;
+        if(!instant && i%3===0){body.textContent=generated;scroll();await sleep(14);}
+        if(instant && i%32===0)await new Promise(resolve=>setTimeout(resolve,0));
       }
-      body.textContent = generated;
-      scroll();
-      await out(['', '<span class="m">// it learned letters, not meaning. see its attention live:</span> <span class="c">open ghost</span>'], 4);
+      body.textContent=generated;d.removeAttribute('aria-busy');
+      if(wave){
+        wave.textContent=bands;
+        line('<span class="m">'+tr('Taller bars mark less likely letters.','Wyższe słupki oznaczają mniej prawdopodobne litery.')+'</span>');
+        mark('dream');
+      }
+      actions(['ghost dream','open ghost','moon']);
     },
-    moon: async (arg) => {
-      if (/ascii/i.test(arg || '')) {   // hidden: the same flight, drawn entirely in text
-        await out(['<span class="y">re-rendering the flight as 16,080 characters ...</span>', '<span class="m">// never fade away.</span>'], 25);
-        await sleep(900); navigate('../moon-ascii/'); await sleep(5000); return;
+    moon: async (arg='') => {
+      const flags=arg.toLowerCase().split(/\s+/).filter(Boolean).map(s=>s.replace(/^--/,''));
+      const modes=flags.filter(s=>s!=='ascii');
+      if(modes.length>1 || modes.length && !lunar.includes(modes[0])) {
+        return actions(['moon','moon --ascii',...lunar.map(k=>'moon --'+k)]);
       }
-      await typeLine('<span class="c">plotting course ...</span>', 20); await sleep(500); moon();
+      if(flags.length)return scene('moon',modes[0] || '');
+      await typeLine('<span class="c">'+tr('plotting course ...','wyznaczam kurs…')+'</span>',16);
+      await sleep(220);moon();
     },
     theme: async (arg) => {
       document.body.classList.remove('cyan', 'red');
       if (arg === 'cyan' || arg === 'red') document.body.classList.add(arg);
-      else if (arg && arg !== 'yellow') return out(['usage: theme yellow | cyan | red']);
-      await out([`theme set → <span class="y">${esc(arg || 'yellow')}</span>`]);
+      else if (arg && arg !== 'yellow') return out([''+tr('Usage','Składnia')+' · theme yellow | cyan | red']);
+      await out([`${tr('theme set','motyw')} → <span class="y">${esc(arg || 'yellow')}</span>`]);
     },
     sound: async (arg) => {
       if (arg === 'on') sound = true; else if (arg === 'off') sound = false; else sound = !sound;
-      await out([`sound: <span class="y">${sound ? 'on' : 'off'}</span>`]);
+      await out([`${tr('sound','dźwięk')} · <span class="y">${sound ? tr('on','włączony') : tr('off','wyłączony')}</span>`]);
     },
-    history: async () => out(history.map((h, i) => `<span class="m">${String(i + 1).padStart(3)}</span>  ${esc(h)}`)),
+    history: async arg => {
+      if (/^(found|known|discoveries)$/i.test(arg)) return discoveries();
+      if (arg==='clear') {history.length=0;hIdx=0;return;}
+      line('<span class="m">'+tr('This session','Bieżąca sesja')+'</span>');
+      for (const [i,h] of history.entries()) line('<span class="m">'+String(i+1).padStart(3,'0')+'</span>  '+esc(h));
+      actions(['history found','secrets']);
+    },
     clear: async () => { term.innerHTML = ''; },
-    date: async () => out([new Date().toString().replace(/\d{4}/, '2077')]),
+    date: async () => out([new Date().toLocaleString(tr('en-GB','pl-PL')).replace(/\d{4}/, '2077')]),
     echo: async (arg) => out([esc(arg || '')]),
     exit: async () => {
-      await typeLine('<span class="y">signal closed.</span> <span class="c">→ portfolio</span>', 10);
+      await typeLine('<span class="y">'+tr('signal closed.','sygnał zamknięty.')+'</span> <span class="c">→ portfolio</span>', 10);
       await sleep(160);
       navigate('/');
     },
@@ -770,16 +1015,15 @@ if (new URLSearchParams(location.search).get('embed') === 'os') {
       '               <span class="c">Cyberware</span>: Python, PyTorch, LLMs, RAG',
       '               <span class="c">Humanity</span>: <span class="g">intact</span>',
     ], 1),
-    matrix: async () => out(['<span class="r">wrong franchise, choom.</span>']),
     sudo: async (arg) => {
       if (/kill\s+adam_smasher/.test(arg || '')) { flash(); glitch(); return out(['<span class="r">[root] adam_smasher: process killed.</span>', '<span class="y">for david.</span>'], 20); }
-      await out(['<span class="r">nice try. this incident will be reported to Arasaka.</span>']);
+      await out(['<span class="r">'+tr('Nice try. Arasaka will hear of this.','Dobra próba. Arasaka się o tym dowie.')+'</span>']);
     },
-    rm: async (arg) => { if (/-rf/.test(arg || '')) { glitch(); return out(['<span class="r">rm: refusing to delete Night City.</span>']); } await out(['rm: missing operand']); },
+    rm: async (arg) => { if (/-rf/.test(arg || '')) { glitch(); return out(['<span class="r">rm · '+tr('Night City stays.','Night City zostaje.')+'</span>']); } await out(['rm: missing operand']); },
     david: async () => out(['<span class="y">"I\'m gonna be a legend."</span>'], 20),
     neverfadeaway: async () => CMDS.moon('--ascii'),
-    lucy: async () => out(['<span class="c">see you on the moon. 🌙</span>'], 20),
-    rebecca: async () => out(['<span class="r">🔫🔫 small but loud.</span>'], 20),
+    lucy: async () => out(['<span class="c">'+tr('See you on the Moon.','Do zobaczenia na Księżycu.')+' 🌙</span>'], 20),
+    rebecca: async () => out(['<span class="r">🔫🔫  '+tr('small but loud.','mała, ale głośna.')+'</span>'], 20),
     teen: async () => CMDS.cat('teen.txt'),
     decode: async (arg) => {
       const D = {
@@ -795,7 +1039,7 @@ if (new URLSearchParams(location.search).get('embed') === 'os') {
       if (D[w]) return out([`<span class="y b">${esc(w.toUpperCase())}</span>`, '  ' + D[w], '<span class="m">// more on</span> <a href="https://www.te3n.life/pl" target="_blank" rel="noopener">te3n.life</a>'], 10);
       await out([`<span class="r">no local entry for</span> ${esc(w)}`, '<span class="m">// full slang index lives on</span> <a href="https://www.te3n.life/pl" target="_blank" rel="noopener">te3n.life</a>']);
     },
-    jack: async (arg) => out([arg === 'in' ? '<span class="g">you are already in.</span>' : 'did you mean: jack in?']),
+    jack: async arg => out([arg==='in' ? tr('You are already in.','Połączenie już działa.') : tr('Did you mean jack in?','Chodziło o jack in?')]),
   };
 
   for (const [name, app] of appNames) {
@@ -803,8 +1047,23 @@ if (new URLSearchParams(location.search).get('embed') === 'os') {
     if (!Object.hasOwn(CMDS, name)) CMDS[name] = () => launch(app);
   }
 
+  for (const mode of effects) CMDS[mode]=()=>scene('effects',mode);
+  for (const mode of lunar) CMDS[mode]=()=>scene('moon',mode);
+  for (const [command,mode] of cosmos) CMDS[command]=()=>scene('universe',mode);
+  const recordable = new Set([
+    ...phrases,...appNames.keys(),...appList.map(app=>'open '+app.command),...effects,...lunar,...cosmos.keys(),
+    'help','apps','projects','about','skills','ask','ls','moon','contact','whoami','neofetch','theme','sound',
+    'echo','history','clear','cat','decrypt','lucy','david','rebecca','jack','neverfadeaway','exit',
+    'rewrite_fate','secrets','ghost','weather','time','aurora','silent','lang','date','portfolio','open ghost'
+  ]);
+  try {
+    const saved=JSON.parse(localStorage.getItem(knownKey));
+    if(Array.isArray(saved))for(const name of saved)if(recordable.has(name))known.add(name);
+  } catch {}
+
   async function run(raw) {
     if (!raw) return;
+    remember(raw);
     const [name, ...rest] = raw.split(/\s+/);
     const key = name.toLowerCase();
     const arg = rest.join(' ');
@@ -820,7 +1079,8 @@ if (new URLSearchParams(location.search).get('embed') === 'os') {
     const fn = Object.hasOwn(CMDS, key) && CMDS[key];
     if (fn) return fn(arg);
     blip(2);
-    await out([`<span class="r">command not found:</span> ${esc(name)}  <span class="m">— try</span> <span class="c">help</span>`]);
+    line('<span class="r">'+tr('Unknown command','Nieznane polecenie')+'</span> · '+esc(name));
+    actions([...completions(key.slice(0,2)).slice(0,3),'help']);
   }
 
   // ---------- boot ----------
@@ -831,53 +1091,114 @@ if (new URLSearchParams(location.search).get('embed') === 'os') {
     '| (_| | (_| | |  |   <| |_| |  __/\\__ \\   ',
     ' \\__,_|\\__,_|_|  |_|\\_\\\\___/ \\___||___/.exe',
   ];
-  async function intro(fast) {
-    const seq = [
-      ['<span class="m">[BIOS] Militech Paraline cyberdeck ............. </span><span class="g">OK</span>', 2],
-      ['<span class="m">[BOOT] mounting /dev/neural0 ................... </span><span class="g">OK</span>', 2],
-      ['<span class="y">$ initialize neural_link</span>', 25],
-      ['<span class="c">→</span> loading python modules...', 3],
-      ['<span class="c">→</span> loading llm stack...', 3],
-      ['<span class="c">→</span> loading vector databases...', 3],
-      ['<span class="c">→</span> connecting to agents...', 3],
-      ['<span class="c">→</span> <span class="g">access granted.</span>', 3],
-    ];
-    if (!fast) for (const [l, s] of seq) { await typeLine(l, s); await sleep(120); }
+  // Brief, skippable run through a perspective tunnel. The input is already live underneath.
+  function arrival() {
+    const cover=document.createElement('div');
+    cover.id='arrival'; cover.setAttribute('aria-hidden','true');
+    cover.innerHTML='<canvas></canvas><div class="mark"><span>NIGHT CITY</span><b>TERMINAL 3.0</b></div>'+
+      '<div class="readout"><i></i><span>'+tr('Tap or type to skip','Dotknij lub pisz, aby pominąć')+'</span></div>';
+    const canvas=cover.querySelector('canvas'), ctx=canvas.getContext('2d');
+    if(!ctx)return;
+    document.body.appendChild(cover);
+    const readout=cover.querySelector('i'), start=performance.now(), duration=embedded?1450:2300;
+    let raf=0, finished=false;
+    const end=()=>{
+      if(finished)return;
+      finished=true;cancelAnimationFrame(raf);cover.remove();
+      removeEventListener('keydown',end,true);
+      document.removeEventListener('visibilitychange',end);
+      clearTimeout(limit);
+    };
+    const limit=setTimeout(end,duration+180);
+    cover.addEventListener('pointerdown',end);
+    addEventListener('keydown',end,true);
+    document.addEventListener('visibilitychange',end);
+    const gates=[[-.75,-.53],[.75,-.53],[1,-.28],[1,.28],[.75,.53],[-.75,.53],[-1,.28],[-1,-.28]];
+    function frame(ms) {
+      const t=Math.max(0,(ms-start)/duration);
+      if(t>=1 || reducedMotion())return end();
+      const w=innerWidth,h=innerHeight,d=Math.min(1.5,devicePixelRatio||1);
+      if(canvas.width!==Math.round(w*d) || canvas.height!==Math.round(h*d)) {
+        canvas.width=Math.round(w*d);canvas.height=Math.round(h*d);
+      }
+      ctx.setTransform(d,0,0,d,w*d/2,h*d/2);
+      const scale=Math.max(w*.65,h), depth=t*t*2.7;
+      const bg=ctx.createRadialGradient(0,0,0,0,0,scale*.76);
+      bg.addColorStop(0,'#030815');bg.addColorStop(.64,'#092945');bg.addColorStop(1,'#040b1e');
+      ctx.fillStyle=bg;ctx.fillRect(-w/2,-h/2,w,h);
+      const stroke=(color,width)=>{ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke();};
+      for(const [x,y] of gates){
+        ctx.beginPath();ctx.moveTo(x*scale*.1,y*scale*.1);ctx.lineTo(x*scale*2,y*scale*2);
+        stroke('#286078',1);
+      }
+      for(let i=0;i<24;i++) {
+        const f=1-((i/24+depth*.14)%1), s=scale*.095/(f+.025);
+        const accent=i%5===0;
+        ctx.globalAlpha=Math.min(1,(1-f)*1.6);
+        ctx.beginPath();
+        gates.forEach(([x,y],j)=>j?ctx.lineTo(x*s,y*s):ctx.moveTo(x*s,y*s));
+        ctx.closePath();
+        stroke(accent?'#32dfda':'#235271',Math.max(.7,s/scale*(accent?3:1.6)));
+        if(accent) {
+          ctx.fillStyle='#ffe26b';
+          for(const side of [-1,1])ctx.fillRect(side*s-2,-s*.2,4,s*.15);
+        }
+      }
+      ctx.globalAlpha=.74;
+      for(let i=0;i<86;i++){
+        const angle=i*2.39, radius=scale*(.15+((i*.367+depth*.48)%1));
+        const dx=Math.cos(angle), dy=Math.sin(angle)*.58;
+        const to=radius*(1+.015+t*t*.19);
+        ctx.beginPath();ctx.moveTo(dx*radius,dy*radius);ctx.lineTo(dx*to,dy*to);
+        stroke(i%7?'#79e5ff':'#fed3a1',i%4 ? .85 : 1.45);
+      }
+      readout.textContent=String(Math.floor(100*t)).padStart(2,'0')+'% / '+tr('Linking','Łączenie');
+      cover.style.opacity=String(Math.min(1,(1-t)*5));
+      raf=requestAnimationFrame(frame);
+    }
+    raf=requestAnimationFrame(frame);
+  }
+  async function intro() {
+    const pre=line('','logo');pre.textContent=LOGO.join('\n');pre.setAttribute('aria-hidden','true');
     line('');
-    const pre = line('', 'logo'); pre.textContent = LOGO.join('\n'); pre.setAttribute('aria-hidden', 'true');
-    glitch();
-    line('');
-    await typeLine('<span class="y b">[ NEURAL LINK ESTABLISHED // WELCOME TO NIGHT CITY ]</span>', fast ? 0 : 8);
-    line('<span class="m">Type a command or pick one below. Tab completes a prefix. ↑↓ history.</span>');
+    line('<span class="y b">'+tr('TERMINAL 3.0 // WELCOME TO NIGHT CITY','TERMINAL 3.0 // WITAJ W NIGHT CITY')+'</span>');
+    line('<span class="m">'+tr('Type a command or tap a shortcut. Tab completes · ↑↓ history.',
+      'Wpisz polecenie lub wybierz skrót. Tab uzupełnia · ↑↓ historia.')+'</span>');
   }
   async function boot(fast) {
     if (embedded) {
-      line('<span class="g">●</span> <span class="w b">neural_link.sh</span> <span class="m">/</span> <span class="y">~/apps</span>');
+      line('<span class="g">●</span> <span class="w b">Terminal 3.0</span> <span class="m">/</span> <span class="y">~/apps</span>');
       line('<span class="m">' + radioText('Try', 'Wpisz') + '</span> <span class="c">open city</span>' +
         '<span class="m"> · Tab ' + radioText('completes · ↑↓ history', 'uzupełnia · ↑↓ historia') + '</span>');
     } else await intro(fast);
     if (radioEntry) line('<span class="c">((( 24.12 )))</span> GHOST  //  <span class="y">WINTER SQUARE</span>');
-    const shortcuts = line('', 'shortcuts');
-    const actions = embedded ? ['apps', 'ls', 'help', 'fm', 'inbox', 'open city'] : ['help', 'skills', 'projects', 'open flight', 'contact'];
-    if (radioEntry) actions.unshift('tune 24.12');
-    for (const action of actions) {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.textContent = action;
-      // Touch shortcuts should leave room for their output instead of summoning the keyboard.
-      button.addEventListener('click', e => submit(action, document.getElementById('cmd')?.value, e.pointerType !== 'touch'));
-      shortcuts.appendChild(button);
-    }
+    const shortcuts=embedded ? ['apps','help','secrets','moon','ghost dream','weather','lang'] :
+      ['help','skills','projects','apps','secrets','moon','ghost dream','open flight','contact'];
+    if(radioEntry)shortcuts.unshift('tune 24.12');
+    actions(shortcuts);
   }
 
-  boot(reducedMotion() || radioEntry || mottoEntry).then(async()=>{
+  const requested=(params.get('cmd') || params.get('command') || params.get('run') || '').trim().slice(0,120).toLowerCase().replace(/\s+/g,' ');
+  // Never run arbitrary text from a link. Unknown requests stay editable in the prompt.
+  const linkable=new Set([...recordable, ...weather.map(([key])=>'weather '+key),
+    ...lunar.flatMap(name=>['moon '+name,'moon --ascii --'+name,'moon --ascii '+name]),
+    'history found','discoveries','help','time travel','ghost dream']);
+  const quick=linkable.has(requested);
+  const fastBoot=reducedMotion() || radioEntry || mottoEntry || !!requested || params.get('intro')==='0';
+  boot(fastBoot).then(async()=>{
     if(mottoEntry) {
       const controls=term.querySelectorAll('.shortcuts button');
       controls.forEach(button=>button.disabled=true);
       try { await CMDS['0+2=1'](); }
       finally { controls.forEach(button=>button.disabled=false); }
     }
-    newPrompt('',!mottoEntry && (!embedded || !matchMedia('(pointer:coarse)').matches));
+    newPrompt(quick?'':requested,!mottoEntry && !coarse());
+    if(quick && !mottoEntry) {
+      const here=new URL(location.href);
+      here.searchParams.delete('cmd');here.searchParams.delete('command');here.searchParams.delete('run');
+      try { window.history.replaceState(window.history.state,'',here); } catch {}
+      await submit(requested,'',!coarse());
+    } else if(!fastBoot) arrival();
   });
 })();
 </script>
