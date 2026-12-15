@@ -1,0 +1,80 @@
+:root{color-scheme:dark;--g:#86f7ba;--r:#ff7f9d;--m:#adbecf;--line:#273849}
+[hidden],body::after{display:none!important}
+body{overflow-wrap:anywhere}
+header{flex-wrap:wrap;padding:6px clamp(10px,3vw,24px)}
+header .brand{margin-right:auto;letter-spacing:.06em}
+header a{display:flex;align-items:center;min-height:44px}
+a:hover{text-decoration:underline}
+button,#lang,summary{min-height:44px;letter-spacing:.025em}
+#lang{padding:6px 12px;color:var(--c);border-color:#386677}
+#lang:hover{color:#03060a}
+:focus-visible{outline:2px solid var(--c);outline-offset:3px}
+input:focus-visible{outline:2px solid var(--w);outline-offset:1px}
+[tabindex="-1"]:focus{outline:none;color:var(--c)}
+[tabindex="-1"]{scroll-margin-top:70px}
+.lite *{animation:none!important;transition:none!important}
+main{max-width:900px;padding:20px clamp(10px,3vw,22px) 28px}
+h1{font-size:clamp(18px,4.6vw,32px);line-height:1.26;letter-spacing:.02em;text-shadow:none}
+.note,.sub,.privacy,#summary{font-size:13px;border:none;padding:0;letter-spacing:0;color:var(--m);margin:8px 0 15px}
+.sub{color:var(--w)}
+.modes{display:flex;gap:4px;padding:4px;border:1px solid var(--line);background:#09101a;margin:15px 0}
+.modes button{flex:1;padding:8px 3px;border:0;color:var(--m);font-size:14px}
+.modes button[aria-pressed=true]{color:var(--c);font-weight:bold;background:#103139;box-shadow:inset 0 -2px var(--c)}
+.modes button:hover:not(:disabled){background:#18414a;color:white}
+.levels button:disabled{opacity:.7}
+.panel,.results section{background:linear-gradient(115deg,#101d2a,#0b1118 75%);border-radius:8px}
+.head .lv{color:var(--c);font-size:12px;letter-spacing:.09em}
+.head h2,#report h2{letter-spacing:.02em;line-height:1.28;margin:7px 0}
+.head p,.meta{font-size:14px}
+.pipe{gap:4px;letter-spacing:.025em}
+.pipe .ar{color:var(--m);padding:0 2px}
+.pipe .st{min-width:0;padding:7px 4px}
+.pipe .st small{font-size:12px}
+.pipe .st.off{opacity:.85}
+.log{height:clamp(130px,24vh,240px);overscroll-behavior:contain}
+.log:focus-visible{outline-offset:-2px}
+.row input{width:100%}
+.row.key input{letter-spacing:.06em}
+.meta{gap:6px 18px;font-size:13px}
+.meta button{border-color:#425264}
+.meta span:last-child{display:flex;gap:8px;flex-wrap:wrap}
+#hint{padding:14px}
+#final button{margin:12px 8px 0 0}
+#offline{font-size:13px;color:var(--o)}
+#defense .head,.caseActions{padding:clamp(14px,3vw,24px)}
+#defense .head p{font-size:16px;margin-bottom:0}
+#meter{display:block;width:100%;height:7px;accent-color:var(--c);margin:9px 0 20px}
+#task{font-size:14px;color:var(--w);margin:0 0 12px}
+#options{display:grid;gap:9px}
+#options button{padding:13px 15px;background:#0b141f;color:var(--w);text-align:left;border-color:#3a5064;white-space:pre-wrap;overflow-wrap:anywhere}
+#options button:enabled:hover,#options button:focus-visible{border-color:var(--c);color:var(--c);background:#0b2936}
+#options button:disabled{opacity:1;color:var(--m)}
+#options .right:disabled{color:var(--g);background:#0e2721;border-color:#4b9e77}
+#feedback:not(:empty){border-left:3px solid var(--c);padding:5px 13px;margin:20px 0;font-size:14px}
+#caseNext{background:var(--y);color:#05080c;font-weight:bold}
+#caseNext:hover{background:#fff}
+.results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.results section{border:1px solid var(--line);padding:16px}
+.results h3{margin:0;color:var(--c);font-size:18px}
+.results ol{padding-left:28px}
+.results li{padding:9px 0;border-top:1px solid var(--line);font-size:14px}
+.results small{display:block;color:var(--m);font-size:13px}
+.results summary{color:var(--y);cursor:pointer;padding:10px 0}
+.results p{margin:6px 0;font-size:13px}
+.privacy{margin-top:20px}
+@media(max-width:680px){
+  .results{grid-template-columns:minmax(0,1fr)}
+  .pipe{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .pipe .ar{display:none}
+  .row input{min-height:44px}
+}
+@media(max-width:450px){
+  .levels{grid-template-columns:repeat(4,1fr)}
+  header{gap:6px}
+  .head,.pipe,.log,.row,.meta{padding:10px}
+  #options button{padding:12px;font-size:14px}
+  .modes button{font-size:13px}
+  #caseNext{width:100%}
+  #defense .head p{font-size:15px}
+}
+@media(max-width:340px){header .brand{letter-spacing:0}header a{font-size:11px}#lang{padding:6px 8px}}

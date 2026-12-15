@@ -8,13 +8,13 @@
   <title>AI Playground // darkOes.exe</title>
   <link rel="canonical" href="https://darkoes.github.io/playground/">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2305080c'/%3E%3Cpolyline points='9,8 17,16 9,24' fill='none' stroke='%23FCEE0A' stroke-width='4'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="playground.css">
+  <link rel="stylesheet" href="playground.css?v=nc11">
   <script defer src="../ghost/ghost.js"></script>
   <script defer src="models.js"></script>
-  <script defer src="attention.js"></script>
-  <script defer src="optimizers.js"></script>
-  <script defer src="simulations.js"></script>
-  <script defer src="playground.js"></script>
+  <script defer src="attention.js?v=nc11"></script>
+  <script defer src="optimizers.js?v=nc11"></script>
+  <script defer src="simulations.js?v=nc11"></script>
+  <script defer src="playground.js?v=nc11"></script>
 </head>
 <body>
   <header>
@@ -51,6 +51,11 @@
     <section aria-labelledby="name">
       <h2 id="name"></h2>
       <p id="intro"></p>
+      <div class="snapshots">
+        <button id="save" type="button" disabled>Save</button>
+        <button id="load" type="button" disabled>Load</button>
+        <p id="storage" class="hint" role="status"></p>
+      </div>
       <div id="experiment"></div>
       <noscript>These experiments need JavaScript. <a href="../logs/">Read the engineering logs instead.</a></noscript>
     </section>

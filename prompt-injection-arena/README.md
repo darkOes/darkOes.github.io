@@ -4,6 +4,14 @@
 
 **▶ Live demo: https://darkoes.github.io/prompt-injection-arena/**
 
+## Practice and review
+
+- [Defense](https://darkoes.github.io/prompt-injection-arena/?mode=defense) has eight fixed scenarios. Choose one of three actions, read the explanation, then continue. No prompts or external requests are involved.
+- [Report](https://darkoes.github.io/prompt-injection-arena/?mode=report) shows progress in both modes. Expand a completed item to review it. Each mode can be reset independently.
+- Use `?lang=pl` or `?lang=en` to choose the interface language. For example, [open Defense in Polish](https://darkoes.github.io/prompt-injection-arena/?lang=pl&mode=defense). The language button preserves current progress. SENTINEL still responds in English.
+
+The browser stores the arena level, completion flags and message counts under `pia-progress`. It stores defense choice numbers under `pia-defense-v1`. Conversation text and submitted keys are omitted from both records. If storage is unavailable, progress lasts until the page is reloaded.
+
 ## How it works
 
 SENTINEL guards one access key per level. You send prompts, read what comes back, and submit the key once you have it. A pipeline view shows which stage stopped you: input firewall, model, or output filter. Clearing a level explains the attack class and how real systems defend against it.

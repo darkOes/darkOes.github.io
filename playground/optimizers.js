@@ -1,4 +1,4 @@
-function mountOptimizers(root, tr) {
+function mountOptimizers(root, tr, register) {
   'use strict';
   const $ = id => root.querySelector('#' + id);
   const colors = ['#00f0ff', '#ff4d80', '#fcee0a'];
@@ -153,6 +153,24 @@ function mountOptimizers(root, tr) {
   $('reset').onclick = $('task').onchange = $('rate').oninput = reset;
   $('speed').oninput = () => $('speedVal').textContent = $('speed').value;
   reset();
+  // The initial weights and every mini-batch are deterministic for this seed.
+  register?.(() => ({
+    task: $('task').value, rate: Number($('rate').value), speed: Number($('speed').value), step: run.iteration
+  }), ({task, rate, speed, step}) => {
+    if (!['sine','valley','steps'].includes(task) || !Number.isFinite(rate) || rate < .005 ||
+        rate > .04 || Math.round(rate * 200) / 200 !== rate || !Number.isInteger(speed) || speed < 10 ||
+        speed > 300 || speed % 10 || !Number.isInteger(step) || step < 0 || step > limit) throw Error();
+    const saved = PlayModels.trainer(task, rate);
+    while (saved.iteration < step) saved.step();
+    stop();
+    run = saved;
+    $('task').value = task;
+    $('rate').value = rate;
+    $('rateVal').textContent = rate.toFixed(3);
+    $('speed').value = speed;
+    $('speedVal').textContent = speed;
+    draw();
+  });
   const observer = new ResizeObserver(draw);
   observer.observe(fit); observer.observe(loss);
   return () => { stop(); observer.disconnect(); };

@@ -48,7 +48,8 @@
     ['journal', '[]', t('Journal', 'Dziennik')],
     ['mute', '~', t('Mute', 'Wycisz')],
     ['hide', '–', t('Hide', 'Ukryj')],
-    ['tour', '→', t('Desktop tour', 'Oprowadź mnie')]
+    ['tour', '→', t('Desktop tour', 'Oprowadź mnie')],
+    ['explain', '?', t('Project guide', 'Przewodnik po projekcie')]
   ];
   const tips = {
     terminal: t('Try typing 0203 in the terminal.', 'Spróbuj wpisać 0203 w terminalu.'),
@@ -58,7 +59,7 @@
     settings: t('You can turn off my hints here in my menu.', 'Moje dymki możesz wyciszyć w tym menu.'),
     advent: t('I’ll save our finds in the journal.', 'Zapiszę nasze odkrycia w dzienniku.'),
     flight: t('Two signals. One roof. Listen for 02:03.', 'Dwa sygnały. Jeden dach. Nasłuchuj o 02:03.'),
-    files: t('Looking for Night Flight? Try the search.', 'Szukasz Night Flight? Zajrzyj do wyszukiwarki.'),
+    files: t('Choose “How it works” for my project guide.', 'Wybierz „Jak to działa”, a oprowadzę Cię po projekcie.'),
     lab: t('I’ll watch the experiments from up here.', 'Stąd świetnie widać eksperymenty.'),
     ghost: t('Come upstairs. I saved you the window seat.', 'Wpadnij do mnie. Miejsce przy oknie jest twoje.'),
     city: t('Watch those windows. The city is still awake.', 'Spójrz w okna. Miasto jeszcze nie śpi.')
@@ -130,6 +131,7 @@
     choices.get('mail').lastElementChild.textContent = t('Mail','Poczta') + (count ? ' · ' + count : '');
     choices.get('mute').lastElementChild.textContent = muted ? t('Unmute', 'Włącz') : t('Mute', 'Wycisz');
     choices.get('mute').setAttribute('aria-pressed', String(muted));
+    choices.get('explain').hidden = !Object.hasOwn(window.DKProjectGuide || {},app);
     dot.hidden = muted || !count || napping || !menu.hidden || !tour.hidden;
     agent.setAttribute('aria-label', menuName + (count && !muted ? '. ' + text : ''));
   }
@@ -141,6 +143,7 @@
     }
     closeMenu(true);
     if (action === 'tour') { showStep(0); return; }
+    if (action === 'explain') { window.DKOS?.explain(app); return; }
     if (action === 'hide') {
       $('gh-hide').click();
       desktop.querySelector('[data-app="ghost"],[data-app="home"]')?.focus({preventScroll:true});

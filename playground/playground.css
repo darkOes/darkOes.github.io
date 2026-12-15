@@ -47,6 +47,16 @@ h1 span { color: white }
 h2 { color: white; font-size: clamp(22px, 3vw, 31px); letter-spacing: -.025em; line-height: 1.25; text-wrap: balance }
 #intro { margin: 10px 0 20px; font-size: 15px; color: var(--dim); max-width: 95ch }
 #experiment { margin-bottom: 32px }
+.snapshots, .replay { display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
+.snapshots { margin-bottom: 16px }
+.snapshots button { color: var(--c) }
+.snapshots p { flex: 1 1 225px }
+#storage[data-error=true] { color: #ff8da9 }
+.replay { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line) }
+.replay input[type=range] { flex: 1 0 100%; accent-color: var(--c); height: 34px }
+.replay .stat { width: 100%; color: var(--dim); font-size: 13px }
+.replay button { flex: 1 0 auto }
+.replay .decisions { flex: 1 0 100%; color: var(--c); font-size: 13px; font-variant-numeric: tabular-nums }
 button, select, input, textarea { color: var(--fg); font: inherit; max-width: 100%; min-width: 0 }
 button, select, textarea, input[type=text] {
   border: 1px solid #405669;
@@ -118,6 +128,8 @@ canvas { width: 100%; height: auto; display: block }
   .prompt button { flex: 1 }
 }
 @media (max-width: 370px) {
+  .snapshots button { flex: 1 }
+  .replay button { font-size: 12px; padding-inline: 5px }
   #notes { font-size: 11px }
   #picker a { font-size: 11px }
 }

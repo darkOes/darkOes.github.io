@@ -1,0 +1,78 @@
+/* Static SVG is the default. Keep the entrance animation in the list on
+   hover so leaving the card never restarts it. All timelines end at rest. */
+@media (prefers-reduced-motion:no-preference) {
+  html:not(.lite) :is([data-project=ghost],[data-project=flight],[data-project=arena]) .pg-art .pa-motion {
+    transform-box:fill-box;
+    transform-origin:center;
+    animation:var(--pa-intro,none);
+  }
+  html:not(.lite) :is([data-project=ghost],[data-project=flight],[data-project=arena]):is(:hover,:focus-visible) .pg-art .pa-motion {
+    animation:var(--pa-intro,none),var(--pa-action,none);
+  }
+
+  /* Six characters in both languages. The caret advances one cell per step. */
+  [data-project=ghost] .pg-art .pa-key {
+    --pa-delay:calc(.27s + var(--pa-order) * .14s);
+    --pa-intro:pa-key-in .06s var(--pa-delay) backwards;
+    --pa-action:pa-key-again .06s var(--pa-delay) backwards;
+  }
+  .pg-art .pa-key0{--pa-order:0}
+  .pg-art .pa-key1{--pa-order:1}
+  .pg-art .pa-key2{--pa-order:2}
+  .pg-art .pa-key3{--pa-order:3}
+  .pg-art .pa-key4{--pa-order:4}
+  .pg-art .pa-key5{--pa-order:5}
+  .pg-art .pa-caret{
+    --pa-intro:pa-caret-in .84s .13s steps(6,end) backwards;
+    --pa-action:pa-caret-again .84s .13s steps(6,end) backwards;
+  }
+  .pg-art .pa-float{
+    --pa-intro:pa-fade-up 1.15s ease-out;
+    --pa-action:pa-float 1.6s ease-in-out;
+  }
+  .pg-art .pa-eyes{--pa-intro:none;--pa-action:pa-blink 1.44s ease-in-out}
+
+  /* SVG translation moves the three street layers at different depths.
+     The independent transform timeline handles pitch and lift. */
+  html:not(.lite) [data-project=flight] .pg-art .pa-motion{transition:translate .75s ease-out}
+  html:not(.lite) [data-project=flight]:is(:focus-visible,:hover) .pg-art .pa-motion{
+    translate:var(--pa-shift,0px) 0;
+    transition-duration:1.75s;
+  }
+  .pg-art .pa-roof{--pa-shift:-92px;--pa-intro:pa-approach .95s ease-out;--pa-start:34px}
+  .pg-art .pa-near{--pa-shift:-56px;--pa-intro:pa-approach .95s ease-out;--pa-start:21px}
+  .pg-art .pa-far{--pa-shift:-24px;--pa-intro:pa-approach .95s ease-out;--pa-start:9px}
+  .pg-art .pa-plane{
+    --pa-shift:13px;
+    --pa-intro:pa-arrive 1.1s cubic-bezier(.15,.55,.3,1);
+    --pa-action:pa-lift 1.8s ease-in-out;
+  }
+  .pg-art .pa-wake{--pa-shift:0px;--pa-intro:none;--pa-action:pa-wake 1.55s ease-out}
+
+  /* The pink request stops at the barrier. A mint signal crosses it. */
+  .pg-art .pa-halt{--pa-intro:pa-halt-in 1.28s ease-out;--pa-action:pa-halt 1.9s ease-out}
+  .pg-art .pa-guard{--pa-intro:pa-fade-up .68s ease-out;--pa-action:pa-shield 1.9s ease}
+  .pg-art .pa-pass{--pa-intro:pa-pass-in 1.28s ease-in-out;--pa-action:pa-pass 1.9s ease-in-out}
+  .pg-art .pa-answer{--pa-intro:pa-send-in 1.28s linear;--pa-action:pa-send 1.9s linear}
+  .pg-art .pa-ok{--pa-intro:pa-ok-in 1.28s ease-out;--pa-action:pa-ok 1.9s ease-out}
+}
+@keyframes pa-key-in{from{opacity:0}to{opacity:1}}
+@keyframes pa-key-again{from{opacity:0}to{opacity:1}}
+@keyframes pa-caret-in{from{transform:translateX(-60px)}to{transform:translateX(0)}}
+@keyframes pa-caret-again{from{transform:translateX(-60px)}to{transform:translateX(0)}}
+@keyframes pa-fade-up{from{opacity:.5;transform:translateY(6px)}}
+@keyframes pa-float{45%{transform:translateY(-5px)}76%{transform:translateY(1px)}}
+@keyframes pa-blink{0%,55%,67%,100%{transform:scaleY(1)}61%{transform:scaleY(.08)}}
+@keyframes pa-approach{from{transform:translateX(var(--pa-start))}}
+@keyframes pa-arrive{from{transform:translate(-23px,6px)}}
+@keyframes pa-lift{40%{transform:translateY(-6px) rotate(-4deg)}75%{transform:translateY(-1px) rotate(2deg)}}
+@keyframes pa-wake{0%,100%{opacity:1}28%{opacity:.45}52%{opacity:1}75%{opacity:.7}}
+@keyframes pa-halt-in{from{transform:translateX(-13px);opacity:0}32%{transform:translateX(4px);opacity:1}}
+@keyframes pa-halt{0%{transform:translateX(-12px);opacity:0}22%{transform:translateX(4px);opacity:1}39%{transform:translate(-4px,-12px);opacity:0}70%{opacity:0}}
+@keyframes pa-shield{20%,48%,83%{transform:scale(1)}28%{transform:scale(1.05)}58%{transform:scale(1.06)}}
+@keyframes pa-pass-in{0%{transform:translateX(-12px);opacity:0}36%{opacity:1}64%{transform:translate(28px,-7px);opacity:0}}
+@keyframes pa-pass{0%,30%{transform:translateX(-12px);opacity:0}42%{opacity:1}59%{transform:translate(28px,-7px);opacity:0}75%{opacity:0}}
+@keyframes pa-send-in{0%,60%{transform:translateX(-14px);opacity:0}84%{transform:translateX(10px);opacity:1}}
+@keyframes pa-send{0%,57%{transform:translateX(-14px);opacity:0}64%{opacity:1}76%{transform:translateX(13px);opacity:1}84%{opacity:0}}
+@keyframes pa-ok-in{0%,73%{transform:scale(.6);opacity:0}90%{transform:scale(1.15)}}
+@keyframes pa-ok{0%,75%{transform:scale(.6);opacity:0}88%{transform:scale(1.2);opacity:1}}

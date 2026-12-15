@@ -8,10 +8,15 @@
   <title>AI Engineering Lab // darkOes.exe</title>
   <link rel="canonical" href="https://darkoes.github.io/engineering/">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2305080c'/%3E%3Cpolyline points='9,8 17,16 9,24' fill='none' stroke='%23FCEE0A' stroke-width='4'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="lab.css">
-  <script>try { if (localStorage.getItem('dk-lang')==='pl') document.documentElement.lang='pl'; } catch {}</script>
-  <script defer src="core.js"></script>
-  <script defer src="lab.js"></script>
+  <link rel="stylesheet" href="lab.css?v=3d1">
+  <script>
+    const requestedLanguage = new URLSearchParams(location.search).get('lang');
+    if (['pl','en'].includes(requestedLanguage)) document.documentElement.lang=requestedLanguage;
+    else try { if (localStorage.getItem('dk-lang')==='pl') document.documentElement.lang='pl'; } catch {}
+  </script>
+  <script defer src="core.js?v=3d1"></script>
+  <script defer src="orbit.js?v=3d1"></script>
+  <script defer src="lab.js?v=3d1"></script>
 </head>
 <body>
   <header><div class="wrap bar">
@@ -26,7 +31,7 @@
         <div id="status" role="status" data-pl="Wczytuję model GHOST…">Loading GHOST…</div>
         <h1><span>AI</span> Engineering Lab</h1>
         <p data-pl="Prześledź, jak GHOST wybiera kolejny znak. Zmień tekst i zobacz, kiedy model zmienia zdanie.">Follow GHOST as it predicts the next character. Edit the text and see where the model changes its mind.</p>
-        <button id="tour" class="primary" type="button" data-pl="Przejdź przez model ↓" disabled>Walk through the model ↓</button>
+        <button id="tour" class="primary" type="button" data-pl="Zobacz przepływ w 3D ↓" disabled>Explore the 3D flow ↓</button>
         <button id="retry" hidden type="button" data-pl="Spróbuj ponownie">Retry</button>
       </div>
       <figure id="heroDiagram" aria-hidden="true">
@@ -44,16 +49,21 @@
     <div class="wrap" id="workspace">
       <section id="tokenizer">
         <div class="title"><span>01</span><h2 data-pl="Od tekstu do liczb">From text to numbers</h2></div>
+        <div class="importRow" id="importRow" hidden>
+          <span data-pl="Wczytano tekst i ustawienia z linku.">Prompt and settings loaded from the link.</span>
+          <a href="#layers" data-pl="Przepływ w 3D ↓">3D flow ↓</a>
+          <a href="#predictions" data-pl="Porównaj A/B ↓">Compare A/B ↓</a>
+        </div>
         <div class="panel split tokenize">
           <div class="pad">
             <label for="prompt" data-pl="Tekst wejściowy">Prompt</label>
-            <textarea id="prompt" maxlength="80" rows="2" lang="en" spellcheck="false" autocorrect="off" autocomplete="off" aria-describedby="promptHint">The Robots are </textarea>
+            <textarea id="prompt" maxlength="128" rows="2" lang="en" spellcheck="false" autocorrect="off" autocomplete="off" aria-describedby="promptHint">The Robots are </textarea>
             <div class="chips">
               <button type="button" data-example="The Robots are ">The Robots are…</button>
               <button type="button" data-example="The time traveller ">The time traveller…</button>
               <button type="button" data-example="Żółw 🐢">Żółw 🐢</button>
             </div>
-            <p class="hint" id="promptHint" data-pl="GHOST zna 75 znaków i uczył się na tekstach angielskich. Wpisz do 80 znaków. Obliczenia odbywają się na tym urządzeniu.">GHOST knows 75 characters and learned from English books. Enter up to 80 characters. Computation stays on this device.</p>
+            <p class="hint" id="promptHint" data-pl="GHOST zna 75 znaków i uczył się na tekstach angielskich. Wpisz do 128 znaków. Obliczenia odbywają się na tym urządzeniu.">GHOST knows 75 characters and learned from English books. Enter up to 128 characters. Computation stays on this device.</p>
           </div>
           <div class="pad">
             <div class="row"><h3 data-pl="Tokeny i ich identyfikatory">Tokens and IDs</h3><span class="meter" id="tokenCount"></span></div>
@@ -73,6 +83,29 @@
           <div class="rail">
             <div class="context"><span class="cap" data-pl="Kontekst">Context</span> <code id="context" lang="en"></code></div>
             <div class="controls"><button id="step" type="button" data-pl="Następny krok">Next step</button><button type="button" id="play" class="primary" data-pl="Odtwórz ▶">Play ▶</button></div>
+          </div>
+          <div class="observatory" id="orbit">
+            <div class="scene">
+              <div class="row"><h3 data-pl="Uwaga w 3D">Attention in 3D</h3>
+                <div class="controls">
+                  <button type="button" id="spinLeft">↶</button>
+                  <button type="button" id="spinRight">↷</button>
+                  <button type="button" id="centerView" data-pl="Wyśrodkuj">Reset view</button>
+                </div>
+              </div>
+              <canvas id="volume" tabindex="0" role="img" aria-describedby="orbitHint"></canvas>
+              <p id="orbitFocus"></p>
+              <div id="planes"></div>
+              <p class="hint" id="orbitHint" data-pl="Przeciągnij lub użyj strzałek. Każda kropka to pozycja w tekście. Jej wielkość pokazuje wagę uwagi. Linia łączy najsilniejsze pozycje w czterech blokach.">Drag or use arrow keys. Each dot is a position in the text. Size shows attention weight. The line links the strongest positions across four blocks.</p>
+            </div>
+            <div class="lesson">
+              <div class="row"><span class="cap" data-pl="Eksperymenty">Experiments</span><span class="meter" id="lessonCount"></span></div>
+              <h3 id="lessonTitle"></h3>
+              <p id="lessonText"></p>
+              <button type="button" id="testIdea"></button>
+              <p id="finding" aria-live="polite"></p>
+              <div class="row"><button id="prevLesson" type="button" data-pl="← Wstecz">← Back</button><button id="nextLesson" type="button"></button></div>
+            </div>
           </div>
           <div class="split">
             <div class="pad">
@@ -105,10 +138,11 @@
           <div class="rail samples">
             <div><h3 data-pl="Porównaj kontynuacje">Compare continuations</h3><p class="hint" data-pl="Obie próby używają tego samego ciągu liczb losowych.">Both runs use the same sequence of random numbers.</p></div>
             <div class="controls">
-              <label class="seed"><span data-pl="Ziarno">Seed</span><input id="seed" inputmode="numeric" type="number" min="0" max="99999" value="203"></label>
+              <label class="seed"><span data-pl="Ziarno">Seed</span><input id="seed" inputmode="numeric" type="number" min="0" max="4294967295" value="203"></label>
               <button type="button" id="generate" class="primary" data-pl="Generuj 40 znaków">Generate 40 chars</button>
             </div>
           </div>
+          <p id="rollover" class="hint" hidden data-pl="Po 128 znakach GHOST zachowuje ostatnie 64 i na nich kontynuuje losowanie.">When the context fills up at 128 characters, GHOST keeps the last 64 and continues sampling.</p>
           <div id="samples" class="split" aria-live="polite" hidden></div>
         </div>
       </section>

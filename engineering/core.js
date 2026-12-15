@@ -5,6 +5,21 @@
     let n=seed>>>0;
     return () => { n=(Math.imul(n,1664525)+1013904223)>>>0; return (n+.5)/4294967296; };
   }
+  function fromHash(hash) {
+    const params=new URLSearchParams(hash.replace(/^#/,''));
+    if(!params.has('prompt'))return null;
+    const read=(key,fallback,min,max,steps=1)=>{
+      const raw=params.get(key),v=Number(raw);
+      if(!raw?.trim()||!Number.isFinite(v))return fallback;
+      return Math.round(Math.max(min,Math.min(max,v))*steps)/steps;
+    };
+    return {
+      prompt:params.get('prompt').replace(/\r\n?/g,'\n').slice(-128),
+      seed:read('seed',203,0,4294967295),
+      settings:[{temperature:read('temperature',.6,.1,2,20),k:read('k',8,1,75)},
+        {temperature:read('temperatureB',1.2,.1,2,20),k:read('kB',45,1,75)}]
+    };
+  }
   function tokenize(text, model) {
     const ids=[], cells=[];
     for (const raw of text) {
@@ -36,14 +51,15 @@
         Math.fround(bytes[word.offset+id*w+i]*word.scale)+
         Math.fround(bytes[position.offset+pos*w+i]*position.scale));
     }
-    let history=[], last=[];
+    let history=[], last=[], previous=null;
     function trace(ids) {
       if (ids.length>B) throw new RangeError('Context too long');
       if (history.length>ids.length || history.some((id,i)=>id!==ids[i])) {
         for(const m of probes) m.reset();
-        history=[]; last=[];
+        history=[]; last=[]; previous=null;
       }
       for(let i=history.length;i<ids.length;i++) {
+        if(i===ids.length-1)previous=i?full.probs(last[L],1,0):null;
         last=probes.map(m=>m.step(ids[i]));
         history.push(ids[i]);
       }
@@ -58,12 +74,13 @@
       const prefix=ids.slice(0,n);
       const states=trace(prefix);
       const compare=n?settings.map(({temperature,k})=>full.probs(last[L],temperature,k)):[];
-      return {cells,ids,prefix,states,compare,embedding:n?embedding(prefix[n-1],n-1):null};
+      return {cells,ids,prefix,states,compare,previous,embedding:n?embedding(prefix[n-1],n-1):null};
     }
     // Generation never changes the inspected prefix or attention buffers.
     let sampler;
     function generate(ids,settings,seed,count) {
-      if (!ids.length || ids.length+count>B) throw new RangeError('Invalid sample');
+      // The public sampler rebuilds its KV cache from the last half at capacity.
+      if (!ids.length || ids.length>B || !Number.isInteger(count) || count<1 || count>B) throw new RangeError('Invalid sample');
       sampler??=Ghost.build(meta,buffer);
       return settings.map(({temperature,k})=>{
         const random=rng(seed);
@@ -119,7 +136,7 @@
     }
     return {epoch,metrics,trainCount:split,valCount:ids.length-split};
   }
-  const api={engine,trainer,tokenize};
+  const api={engine,trainer,tokenize,fromHash};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   else root.Engineering=api;
 })(typeof self!=='undefined'?self:this);

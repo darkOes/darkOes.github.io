@@ -4,12 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#05080c">
-  <meta name="description" content="Explore the 128-character context in GHOST and the procedural streets in Night Flight through two interactive engineering notes by darkOes.">
+  <meta name="description" content="Explore GHOST’s memory, the procedural streets of Night Flight and the local progress report in Prompt Injection Arena.">
   <title>Engineering logs // darkOes.exe</title>
   <link rel="canonical" href="https://darkoes.github.io/logs/">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2305080c'/%3E%3Cpolyline points='9,8 17,16 9,24' fill='none' stroke='%23FCEE0A' stroke-width='4'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="logs.css">
-  <script defer src="logs.js"></script>
+  <link rel="stylesheet" href="logs.css?v=nc11">
+  <script defer src="logs.js?v=nc11"></script>
 </head>
 <body>
   <nav>
@@ -17,6 +17,7 @@
       <a class="brand" href="../#projects">&lt; darkOes.exe</a>
       <a href="#ghost">GHOST</a>
       <a href="#flight">Night Flight</a>
+      <a href="#arena">Arena</a>
       <button id="lang" type="button" lang="pl" aria-label="Zmień język na polski" hidden>PL</button>
     </div>
   </nav>
@@ -83,6 +84,28 @@
           <a class="go" href="../night-flight/" data-pl="Zagraj ▸">Fly the city ▸</a>
           <a href="../night-flight/world/" data-pl="Silnik miasta (EN)">Inside the engine</a>
           <a href="https://github.com/darkOes/darkOes.github.io/blob/main/night-flight/index.html" data-pl="Kod gry ↗">Game code ↗</a>
+        </div>
+      </div>
+    </article>
+    <article id="arena">
+      <div class="copy">
+        <p class="label">03 &nbsp; / &nbsp; Prompt Injection Arena</p>
+        <h2 data-pl="Co zapisuje raport?">What does the report keep?</h2>
+        <p data-pl="W trybie obrony każda z ośmiu sytuacji ma trzy możliwe odpowiedzi. Po wybraniu odpowiedzi do listy trafia jej numer, liczony od zera. Pozycja na liście wskazuje, którego pytania dotyczy wybór.">Each of the eight defence scenarios has three possible responses. Choosing one appends its zero-based number to a list. Its position tells the report which question you answered.</p>
+        <p data-pl="Po odświeżeniu strony Arena odczytuje listę z pamięci przeglądarki. Porównuje każdą decyzję z odpowiedzią zapisaną w scenariuszu i ponownie oblicza wynik.">On reload, the Arena reads the list from browser storage. It compares each decision with the answer in its scenario and calculates the score again.</p>
+      </div>
+      <figure>
+        <div class="readout"><label for="rounds" data-pl="Liczba decyzji">Decisions</label><b id="progress">3 / 8</b></div>
+        <input id="rounds" type="range" min="0" max="8" value="3">
+        <code>pia-defense-v1</code>
+        <output id="saved" for="rounds">[2,0,1]</output>
+        <figcaption data-pl="Przesuń suwak, żeby podejrzeć przykładowy zapis. Twój wynik w Arenie się nie zmieni.">Move the slider to inspect a sample record. Your own Arena progress stays untouched.</figcaption>
+      </figure>
+      <div class="end">
+        <p data-pl="Dlatego w raporcie widać wybrane decyzje i ich ocenę. Do zapisu obrony nie trafiają rozmowy ani klucze z gry.">This is how the report shows your choices and their outcomes. The defence record contains no conversation text or game keys.</p>
+        <div class="actions">
+          <a class="go" href="../prompt-injection-arena/" data-pl="Otwórz Arenę ▸">Open Arena ▸</a>
+          <a href="https://github.com/darkOes/darkOes.github.io/tree/main/prompt-injection-arena" data-pl="Kod symulacji ↗">Simulation code ↗</a>
         </div>
       </div>
     </article>

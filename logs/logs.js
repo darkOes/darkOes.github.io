@@ -5,6 +5,16 @@
   const language = $('lang');
   let pl = false;
   try { pl = localStorage.getItem('dk-lang') === 'pl'; } catch {}
+  const requested = new URLSearchParams(location.search).get('lang');
+  if (requested === 'pl' || requested === 'en') pl = requested === 'pl';
+  const rounds = $('rounds');
+  function showRecord() {
+    const sample = [2,0,1,1,2,0,1,0].slice(0,Number(rounds.value));
+    $('progress').textContent = sample.length+' / 8';
+    $('saved').textContent = JSON.stringify(sample);
+  }
+  rounds.addEventListener('input',showRecord);
+  showRecord();
 
   // Recorded using ghost.js with prompt "The Time Traveller", T=.76, top-k=20.
   // LCG: seed=12345, multiplier=1664525, increment=1013904223, modulus=2^32.

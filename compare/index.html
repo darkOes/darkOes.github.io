@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#070e18">
+  <meta name="description" content="Train two binary classifiers on identical examples, draw data and compare their decision boundaries, loss and errors.">
+  <title>Compare models · Neural Net Playground</title>
+  <link rel="stylesheet" href="compare.css">
+  <script defer src="network.js"></script>
+  <script defer src="compare.js"></script>
+</head>
+<body>
+<header>
+  <nav class="wrap">
+    <a class="brand" href="../?boot=files"><span>&lt;_</span> darkOes <span class="path" data-pl="/ projekty">/ projects</span></a>
+    <a class="editor" href="https://darkoes.github.io/neural-net-playground/" target="_blank" rel="noopener noreferrer" data-pl="Pełny edytor ↗">Full editor ↗</a>
+    <button id="lang" type="button">PL</button>
+  </nav>
+</header>
+<main class="wrap">
+  <div class="top">
+    <div>
+      <div class="kicker"><svg viewBox="0 0 34 22" width="32" height="22" aria-hidden="true"><path d="M4 5L17 4 4 17 17 18 4 5M17 4L30 11 17 18" fill="none" stroke="currentColor"/><g fill="currentColor"><circle cx="4" cy="5" r="3"/><circle cx="4" cy="17" r="3"/><circle cx="17" cy="4" r="3"/><circle cx="17" cy="18" r="3"/><circle cx="30" cy="11" r="3"/></g></svg>Neural Net Playground</div>
+      <h1 data-pl="Porównaj modele">Compare models</h1>
+    </div>
+    <div class="transport">
+      <div class="epoch"><span data-pl="Epoka">Epoch</span><strong id="epoch">0</strong></div>
+      <button id="train" class="primary" type="button">▶ Train</button>
+      <button id="step" type="button" data-pl="+1 epoka">+1 epoch</button>
+      <button id="reset" type="button" data-pl="↺ Reset">↺ Reset</button>
+    </div>
+  </div>
+  <noscript>This experiment requires JavaScript. / Ten eksperyment wymaga JavaScriptu.</noscript>
+  <section class="toolbar" aria-label="Dataset" data-aria="Dane">
+    <div class="group">
+      <label for="preset" data-pl="Dane">Dataset</label>
+      <select id="preset">
+        <option value="rings" data-pl="Pierścienie">Rings</option>
+        <option value="xor">XOR</option>
+        <option value="moons" data-pl="Półksiężyce">Moons</option>
+        <option value="spiral" data-pl="Spirale">Spirals</option>
+        <option value="blank" data-pl="Pusta mapa">Blank map</option>
+      </select>
+      <button id="sample" type="button" data-pl="Nowa próbka">Resample</button>
+    </div>
+    <div class="group">
+      <span data-pl="Rysuj">Draw</span>
+      <button id="mint" type="button" aria-pressed="true"><i></i><span data-pl="Klasa 0">Class 0</span></button>
+      <button id="gold" type="button" aria-pressed="false"><i></i><span data-pl="Klasa 1">Class 1</span></button>
+      <button id="undo" type="button" data-pl="Cofnij">Undo</button>
+    </div>
+  </section>
+  <div class="info">
+    <span id="feedback" role="status"></span>
+    <span class="seed"><span id="count"></span> · <span data-pl="Ziarno">Seed</span> <b id="seed"></b></span>
+  </div>
+  <div id="pair"></div>
+  <template id="panel">
+    <article>
+      <div class="model"><span class="id"></span><h2></h2><span class="params"></span></div>
+      <div class="plot">
+        <canvas tabindex="0" aria-describedby="pointer"></canvas>
+      </div>
+      <div class="results">
+        <div><span data-pl="Trafność">Accuracy</span><strong class="accuracy"></strong></div>
+        <div><span data-pl="Błędy">Errors</span><strong class="errors"></strong></div>
+        <div><span data-pl="Strata">Loss</span><strong class="loss"></strong></div>
+        <svg class="trend" viewBox="0 0 104 42" aria-hidden="true"><path class="area"/><path class="line"/></svg>
+      </div>
+      <div class="settings">
+        <label><span data-pl="Neurony ukryte">Hidden units</span>
+          <select class="width"><option value="0" data-pl="Brak">None</option><option>4</option><option>8</option><option>12</option><option>24</option></select>
+        </label>
+        <label><span data-pl="Aktywacja">Activation</span>
+          <select class="act"><option value="tanh">tanh</option><option value="relu">ReLU</option></select>
+        </label>
+        <label><span data-pl="Krok uczenia">Learning rate</span>
+          <select class="rate"><option>0.001</option><option>0.005</option><option>0.01</option><option selected>0.03</option><option>0.06</option></select>
+        </label>
+      </div>
+    </article>
+  </template>
+  <div class="notes">
+    <p id="pointer" data-pl="Klikaj lub rysuj na jednej z map. Klawiaturą ustaw kursor strzałkami i dodaj punkt spacją. Zmiana danych lub ustawień zeruje oba modele.">Click or draw on either map. Use the arrow keys to move the cursor and Space to add a point. Data or setting changes reset both models.</p>
+    <details>
+      <summary data-pl="Jak czytać wyniki?">How to read the results</summary>
+      <p data-pl="Koła i romby to klasy przykładów. Kolor tła pokazuje przewidywaną klasę. Biała linia wyznacza próg 50%, a jasna obwódka oznacza pomyłkę.">Circles and diamonds are the example labels. Background color shows the predicted class. The white boundary marks 50% probability. A bright ring marks a mistake.</p>
+      <p data-pl="Jedna epoka obejmuje wszystkie punkty. Sieci dostają je w tej samej kolejności, w partiach do 32 punktów. Optymalizator Adam aktualizuje wagi po każdej partii. Reset przywraca te same wagi początkowe dla wybranej architektury.">Each epoch covers every point. Both models receive the same shuffled batches of up to 32 points. Adam updates the weights after each batch. Reset restores the initial weights for each architecture.</p>
+      <p data-pl="Wyniki dotyczą danych treningowych. Strata to średnia binarna entropia krzyżowa. Mniejsza wartość jest lepsza. Wykresy pokazują ostatnie 100 epok we wspólnej skali.">Scores use training data. Loss is mean binary cross-entropy, where lower is better. The charts show the last 100 epochs on a shared scale.</p>
+    </details>
+  </div>
+</main>
+</body>
+</html>

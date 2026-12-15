@@ -2,10 +2,70 @@
   'use strict';
   const $ = id => document.getElementById(id);
   const links = [...$('picker').querySelectorAll('a')];
-  let pl = false, cleanup;
+  let pl = false, cleanup, capture;
   try { pl = localStorage.getItem('dk-lang') === 'pl'; } catch {}
+  const preferred = new URLSearchParams(location.search).get('lang');
+  if (preferred === 'pl' || preferred === 'en') pl = preferred === 'pl';
   const tr = (en, polish) => pl ? polish : en;
-  function show() {
+  function snapshots(id, current) {
+    const key = 'dk-playground-' + id;
+    const save = $('save'), load = $('load'), status = $('storage');
+    const message = (text, error = false) => {
+      status.dataset.error = String(error);
+      status.textContent = text;
+    };
+    const stamp = time => new Date(time).toLocaleString(pl ? 'pl-PL' : 'en-GB', {
+      day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'
+    });
+    const invalid = () => message(tr('Invalid save. Save again to replace it.', 'Błędny zapis. Zapisz ponownie, aby go zastąpić.'), true);
+    function read(restore) {
+      let raw;
+      try { raw = localStorage.getItem(key); }
+      catch {
+        message(tr('Browser storage unavailable.', 'Pamięć przeglądarki jest niedostępna.'), true);
+        return;
+      }
+      load.disabled = !raw;
+      if (!raw) {
+        message(tr('One local save per experiment.', 'Jeden lokalny zapis na eksperyment.'));
+        return;
+      }
+      try {
+        if (raw.length > 300000) throw Error();
+        const data = JSON.parse(raw);
+        if (data.version !== 1 || data.id !== id || !Number.isSafeInteger(data.time) || !data.state) throw Error();
+        if (restore) restore(data.state);
+        message((restore ? tr('Loaded · ', 'Wczytano · ') : tr('Saved locally · ', 'Zapis lokalny · ')) + stamp(data.time));
+      } catch { invalid(); }
+    }
+    save.disabled = load.disabled = true;
+    save.onclick = load.onclick = capture = null;
+    save.textContent = tr('Save', 'Zapisz');
+    load.textContent = tr('Load', 'Wczytaj');
+    message('');
+    return (snapshot, restore) => {
+      capture = snapshot;
+      if (current) {
+        try { restore(current); } catch { invalid(); }
+      }
+      save.disabled = false;
+      save.onclick = () => {
+        try {
+          const time = Date.now();
+          const raw = JSON.stringify({version: 1, id, time, state: snapshot()});
+          if (raw.length > 300000) throw Error();
+          localStorage.setItem(key, raw);
+          load.disabled = false;
+          message(tr('Saved locally · ', 'Zapisano lokalnie · ') + stamp(time));
+        } catch {
+          message(tr('Save failed. Check browser storage and free space.', 'Błąd zapisu. Sprawdź pamięć przeglądarki i wolne miejsce.'), true);
+        }
+      };
+      load.onclick = () => read(restore);
+      read();
+    };
+  }
+  function show(current) {
     cleanup?.();
     cleanup = null;
     const pages = {
@@ -57,15 +117,16 @@
     const root = $('experiment');
     root.replaceChildren();
     root.dataset.lab = id;
-    if (id === 'transformer') cleanup = mountAttention(root, tr);
-    else if (id === 'optimizers') cleanup = mountOptimizers(root, tr);
-    else cleanup = window.mountSimulation(id, root, pl);
+    const register = snapshots(id, current);
+    if (id === 'transformer') cleanup = mountAttention(root, tr, register);
+    else if (id === 'optimizers') cleanup = mountOptimizers(root, tr, register);
+    else cleanup = window.mountSimulation(id, root, pl, register);
   }
   $('lang').addEventListener('click', () => {
     pl = !pl;
     try { localStorage.setItem('dk-lang', pl ? 'pl' : 'en'); } catch {}
-    show();
+    show(capture?.());
   });
-  window.addEventListener('hashchange', show);
+  window.addEventListener('hashchange', () => show());
   show();
 })();

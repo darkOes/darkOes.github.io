@@ -1,5 +1,5 @@
 'use strict';
-importScripts('../ghost/ghost.js','core.js');
+importScripts('../ghost/ghost.js','core.js?v=3d1');
 let engine;
 async function read(path,format) {
   const response=await fetch('../ghost/'+path);

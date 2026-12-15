@@ -73,6 +73,7 @@ textarea:focus{border-color:var(--cyan)}
 .chips{gap:6px;margin-bottom:14px}
 .chips button{font-size:12px;padding:7px 10px;min-height:36px}
 .strip{display:flex;flex-wrap:wrap;gap:5px;margin:15px 0}
+#tokens,#attention:not(.vector){position:relative;max-height:258px;overflow:auto;padding:4px;scroll-padding:5px}
 .token{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:3px;min-width:36px;min-height:51px;font-size:18px;background:#0e202d;border:1px solid #285168;color:#e5faff}
 .token small{color:#9dbbd1;font-size:11px}
 .token[aria-pressed=true]:enabled{border-color:var(--yellow);background:#28260a;color:var(--yellow)}
@@ -121,7 +122,8 @@ input[type=range]{width:100%;margin:0;grid-column:1/-1;min-height:30px;accent-co
 .choice i:nth-of-type(2),.choice em:nth-of-type(2){color:var(--pink)}
 .choice:disabled{opacity:1}
 .seed{font-size:13px;font-weight:400;color:#b8c6cf}
-#seed{width:85px;font-size:16px;padding:7px}
+#seed{width:135px;font-size:16px;padding:7px}
+#rollover{padding:10px 20px}
 #samples strong{display:block;margin-bottom:10px}
 #samples code{display:block;color:#9daebe}
 #samples code span{color:#fff;font-weight:bold}
@@ -169,3 +171,60 @@ footer{margin-top:56px;padding-block:20px 35px;border-top:1px solid var(--line)}
   #lossChart text{font-size:18px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* A single shared view of the four measurements and the guided experiments. */
+.importRow{
+  display:flex;gap:8px 18px;align-items:center;flex-wrap:wrap;font-size:13px;
+  padding:10px 14px;background:#08202b;border-left:2px solid var(--cyan);margin:0 0 15px;
+}
+.importRow span{margin-right:auto}
+.observatory{
+  display:grid;grid-template-columns:minmax(0,1.9fr) minmax(288px,1fr);
+  border-bottom:1px solid var(--line);scroll-margin-top:88px
+}
+.scene,.lesson{min-width:0;padding:clamp(15px,2.1vw,24px)}
+.scene{background:#050e18}
+.scene .row{gap:7px}
+.scene .controls{gap:5px}
+.scene button,.lesson button{font-size:13px;min-height:36px;padding:6px 10px}
+.scene :is(#spinLeft,#spinRight){width:38px;font-size:21px;line-height:1}
+#volume{
+  display:block;margin:10px auto 0;width:100%;height:clamp(195px,28vw,317px);
+  background:radial-gradient(ellipse at center,#00415840,transparent 71%),
+    radial-gradient(#284153 1px,transparent 1px) center / 20px 20px;
+  cursor:grab;touch-action:pan-y;
+}
+#volume:active{cursor:grabbing}
+#orbitFocus{color:var(--yellow);font-size:12px;line-height:1.55;text-align:center;padding:5px 0}
+#planes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:8px 0 12px}
+#planes button{display:grid;align-items:center;justify-items:center;grid-template-columns:auto auto;gap:3px;padding:7px 3px}
+#planes span{grid-column:1/-1;color:var(--muted);font-size:12px}
+#planes b{color:var(--cyan);font-size:18px}
+#planes small{font-size:12px}
+#planes button[aria-pressed=true]{border-color:var(--yellow);background:#292713}
+#planes button[aria-pressed=true] :is(span,b,small){color:var(--yellow)}
+.lesson{
+  display:flex;flex-direction:column;gap:14px;border-left:1px solid var(--line);
+  background:linear-gradient(145deg,#102032,#080e15 75%);
+}
+.lesson h3{font-size:clamp(18px,2vw,24px);letter-spacing:-.04em;line-height:1.28}
+.lesson p{font-size:14px;color:#c4d2df}
+.lesson #testIdea{border-color:var(--cyan);color:var(--cyan);background:#09303b;min-height:43px}
+.lesson #testIdea:hover:enabled{background:var(--cyan);color:#00101a}
+.lesson #finding{white-space:pre-wrap;color:var(--yellow);line-height:1.7;font-size:14px;overflow-wrap:anywhere}
+.lesson .row:last-child{border-top:1px solid var(--line);margin-top:auto;padding-top:14px}
+#nextLesson{color:var(--cyan)}
+@media(max-width:850px){
+  .observatory{grid-template-columns:1fr}
+  .lesson{border-left:0;border-top:1px solid var(--line);gap:10px}
+  .lesson #testIdea{align-self:flex-start}
+  #volume{height:clamp(163px,40vw,284px)}
+}
+@media(max-width:480px){
+  #planes button{grid-template-columns:1fr}
+  #planes small,#planes span{font-size:11px}
+  .scene .row{justify-content:center;gap:7px 14px}
+  .scene h3{font-size:13px}
+  #tokens,#attention:not(.vector){max-height:190px}
+  #volume{margin-top:5px}
+}

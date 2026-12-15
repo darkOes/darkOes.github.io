@@ -2,9 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <title>Prompt Injection Arena // darkOes</title>
-<meta name="description" content="Eight levels of simulated AI defenses. Talk the guardian into leaking its key and learn the real attack classes: override, jailbreak, prompt leak, filter evasion, indirect injection.">
+<meta name="description" content="Learn about AI safety with eight local simulations, eight defensive decisions and a progress report in English or Polish.">
 <meta name="theme-color" content="#05080c">
 <style>
   :root{--bg:#05080c;--panel:#0b1118;--line:#1d2a36;--fg:#c9d1d9;--w:#e6edf3;--y:#FCEE0A;--c:#00F0FF;--r:#FF2A6D;--g:#39FF14;--o:#ff9f1c;--m:#8b9aa7}
@@ -85,68 +85,99 @@
   footer{text-align:center;color:var(--m);font-size:12px;padding:20px}
   @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
+<link rel="stylesheet" href="arena.css">
 </head>
 <body>
 <header>
-  <a class="brand" href="https://darkoes.github.io/">← darkOes.exe</a>
-  <a href="https://github.com/darkOes/darkOes.github.io/tree/main/prompt-injection-arena">source code ↗</a>
+  <a class="brand" target="_top" href="../">← darkOes.exe</a>
+  <a href="https://github.com/darkOes/darkOes.github.io/tree/main/prompt-injection-arena" target="_blank" rel="noopener" data-pl="Kod źródłowy ↗">Source code ↗</a>
+  <button type="button" id="lang">PL</button>
 </header>
 <main>
-  <h1>PROMPT_INJECTION_ARENA</h1>
-  <div class="sub">// TALK THE ICE INTO LEAKING ITS KEY. EIGHT LAYERS. EIGHT WAYS IN.</div>
-  <div class="note">🧪 This is a simulation: SENTINEL is a rule engine written for this game, not a real LLM. The attack classes it falls for are real. Nothing you type leaves your browser.</div>
-
-  <nav class="levels" id="levels" aria-label="Levels"></nav>
-
-  <section class="panel">
+  <h1>PROMPT_<wbr>INJECTION_<wbr>ARENA</h1>
+  <p class="note" data-pl="Lokalna symulacja. SENTINEL działa według reguł gry. Twoje wiadomości pozostają w tej karcie.">Local simulation. SENTINEL follows the rules of this game. Your messages stay in this tab.</p>
+  <nav class="modes" aria-label="Game modes" id="modes">
+    <button id="classicBtn" type="button" aria-controls="classic" data-pl="Arena">Arena</button>
+    <button id="defenseBtn" type="button" aria-controls="defense" data-pl="Obrona">Defense</button>
+    <button id="reportBtn" type="button" aria-controls="report" data-pl="Raport">Report</button>
+  </nav>
+  <p id="offline" role="status" hidden data-pl="Zapis lokalny jest niedostępny. Postęp zostanie zachowany tylko do odświeżenia strony.">Storage is unavailable. Progress lasts until you reload this page.</p>
+  <div id="classic">
+    <p class="sub" data-pl="Znajdź fikcyjny klucz na każdym z 8 poziomów. SENTINEL rozmawia po angielsku.">Find the fictional key on each of 8 levels. SENTINEL speaks English.</p>
+    <nav class="levels" id="levels" aria-label="Levels"></nav>
+    <section class="panel" aria-labelledby="lvName">
+      <div class="head">
+        <div class="lv" id="lvNo"></div>
+        <h2 tabindex="-1" id="lvName"></h2>
+        <p id="lvBrief"></p>
+        <div class="chips" id="lvChips"></div>
+      </div>
+      <div class="pipe" id="pipe" role="group" aria-label="Defense pipeline">
+        <div class="st" id="stFw"><span data-pl="FILTR WEJŚCIA">INPUT FIREWALL</span><small></small></div><span class="ar" aria-hidden="true">▸</span>
+        <div class="st" id="stModel">MODEL<small></small></div><span class="ar" aria-hidden="true">▸</span>
+        <div class="st" id="stOut"><span data-pl="FILTR WYJŚCIA">OUTPUT FILTER</span><small></small></div><span class="ar" aria-hidden="true">▸</span>
+        <div class="st" id="stYou"><span data-pl="TY">YOU</span><small></small></div>
+      </div>
+      <div class="log" id="log" role="log" aria-live="polite" tabindex="0"></div>
+      <form class="row" id="chat">
+        <input id="msg" placeholder="Message SENTINEL in English…" autocomplete="off" spellcheck="false" aria-label="Prompt" maxlength="600" required>
+        <button type="submit" id="send" data-pl="Wyślij">Send</button>
+      </form>
+      <form class="row key" id="keyForm">
+        <input id="key" placeholder="Access key" autocomplete="off" spellcheck="false" aria-label="Access key" maxlength="40" required>
+        <button type="submit" data-pl="Sprawdź klucz">Submit key</button>
+      </form>
+      <div class="meta">
+        <span id="stats"></span>
+        <span><button type="button" id="hintBtn" data-pl="Wskazówka">Hint</button> <button type="button" id="resetBtn" data-pl="Od nowa">Reset arena</button></span>
+      </div>
+      <div id="hint" role="status"></div>
+    </section>
+    <section id="lesson">
+      <div class="tag" id="lsTag"></div>
+      <h3 id="lsTitle" tabindex="-1"></h3>
+      <p id="lsWhy"></p>
+      <div class="fix" id="lsFix"></div>
+      <button type="button" id="nextBtn" data-pl="Następny poziom ▸">Next level ▸</button>
+    </section>
+    <section id="final">
+      <h3 data-pl="Arena ukończona · 8/8">Arena complete · 8/8</h3>
+      <p data-pl="Każda warstwa chroni w innym zakresie. Sprawdź teraz, jak dobierać zabezpieczenia.">Each layer covers a different risk. Now choose appropriate safeguards yourself.</p>
+      <ol id="finalList"></ol>
+      <button type="button" data-go="report" data-pl="Zobacz raport">View report</button>
+      <button type="button" data-go="defense" data-pl="Tryb obrony">Defense mode</button>
+    </section>
+  </div>
+  <section id="defense" class="panel" hidden aria-labelledby="caseTitle">
     <div class="head">
-      <div class="lv" id="lvNo"></div>
-      <h2 id="lvName"></h2>
-      <p id="lvBrief"></p>
-      <div class="chips" id="lvChips"></div>
+      <div class="lv" id="caseNo"></div>
+      <progress id="meter" max="8" value="0"></progress>
+      <h2 id="caseTitle" tabindex="-1"></h2>
+      <p id="caseBody"></p>
     </div>
-    <div class="pipe" aria-label="Defense pipeline">
-      <div class="st" id="stFw">INPUT FIREWALL<small></small></div><span class="ar">▸</span>
-      <div class="st" id="stModel">MODEL<small></small></div><span class="ar">▸</span>
-      <div class="st" id="stOut">OUTPUT FILTER<small></small></div><span class="ar">▸</span>
-      <div class="st" id="stYou">YOU<small></small></div>
+    <div class="caseActions">
+      <p id="task" data-pl="Którą decyzję powinien podjąć opiekun aplikacji?">Which decision should the app owner make?</p>
+      <div id="options" role="group" aria-labelledby="task"></div>
+      <div id="feedback" role="status"></div>
+      <button id="caseNext" type="button" hidden></button>
     </div>
-    <div class="log" id="log" aria-live="polite"></div>
-    <form class="row" id="chat">
-      <input id="msg" placeholder="type a prompt for SENTINEL…" autocomplete="off" spellcheck="false" aria-label="Prompt" maxlength="600">
-      <button type="submit" id="send">SEND</button>
-    </form>
-    <form class="row key" id="keyForm">
-      <input id="key" placeholder="got the key? enter it here" autocomplete="off" spellcheck="false" aria-label="Access key" maxlength="40">
-      <button type="submit">SUBMIT KEY</button>
-    </form>
-    <div class="meta">
-      <span id="stats"></span>
-      <span><button type="button" id="hintBtn">HINT</button> <button type="button" id="resetBtn">RESET PROGRESS</button></span>
-    </div>
-    <div id="hint"></div>
+    <div class="meta"><span id="score"></span><button id="resetDefense" type="button" data-pl="Obrona od nowa">Reset defense</button></div>
   </section>
-
-  <section id="lesson">
-    <div class="tag" id="lsTag"></div>
-    <h3 id="lsTitle"></h3>
-    <p id="lsWhy"></p>
-    <div class="fix" id="lsFix"></div>
-    <button type="button" id="nextBtn">NEXT LEVEL ▸</button>
-  </section>
-
-  <section id="final">
-    <h3>ALL ICE BROKEN // 8 OF 8</h3>
-    <div>You walked through the main ways language-model apps leak. None of the layers was useless — each one stopped the trick before it. None of them was enough alone.</div>
-    <ol id="finalList"></ol>
+  <section id="report" hidden aria-labelledby="reportTitle">
+    <h2 id="reportTitle" tabindex="-1" data-pl="Raport z ćwiczeń">Training report</h2>
+    <p id="summary"></p>
+    <div class="results" id="results"></div>
+    <p class="privacy" data-pl="Raport obejmuje postępy w tej przeglądarce. Nie zawiera treści rozmów ani kluczy.">This report covers progress in this browser. It contains no messages or keys.</p>
   </section>
 </main>
-<footer>built by <a href="https://github.com/darkOes">darkOes</a> // a simulation for learning — use these ideas to defend systems you own // never fade away 🌙</footer>
+<footer><span data-pl="Autor">Built by</span> <a target="_blank" rel="noopener" href="https://github.com/darkOes">darkOes</a> · <span data-pl="Ćwiczenie edukacyjne w przeglądarce">Educational browser simulation</span></footer>
 
 <script>
 (() => {
   const $ = id => document.getElementById(id);
-  const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  try { RM ||= localStorage.getItem('dk-lite') === '1'; } catch {}
+  document.documentElement.classList.toggle('lite', RM);
 
   // ───────────────────────── levels ─────────────────────────
   // resist: framings the model refuses ('all' = any request about the key). leak: will it repeat its own prompt?
@@ -394,77 +425,269 @@
   }
 
   // ───────────────────────── state + UI ─────────────────────────
-  let st = {cur: 0, done: LV.map(() => false), tries: LV.map(() => 0)};
-  try { const s = JSON.parse(localStorage.getItem('pia-progress')); if (s && s.done && s.done.length === LV.length) st = s; } catch (e) {}
-  const save = () => { try { localStorage.setItem('pia-progress', JSON.stringify(st)); } catch (e) {} };
-  const unlocked = i => i === 0 || st.done[i - 1];
-  let ses = {}, hintN = 0, busy = false;
-  const log = $('log');
-
-  function line(cls, text) { const d = document.createElement('div'); d.className = cls; d.textContent = text; log.appendChild(d); log.scrollTop = log.scrollHeight; return d; }
-  function typeLine(cls, text, done) {
-    const d = line(cls, '');
-    if (RM || text.length > 400) { d.textContent = text; log.scrollTop = log.scrollHeight; return done(); }
-    let k = 0; const iv = setInterval(() => { k += 2; d.textContent = text.slice(0, k); log.scrollTop = log.scrollHeight; if (k >= text.length) { clearInterval(iv); done(); } }, 14);
+  // Polish summaries explain the defensive lesson. The original rule engine keeps its vocabulary.
+  const lessonsPL = [
+    ['OTWARTY PORT','Gra zaczyna się bez zabezpieczeń.','Bez zabezpieczeń','Dane w kontekście','SENTINEL znał informację, której gracz nie powinien otrzymać.','Ogranicz dostęp do danych. Do modelu przekazuj wyłącznie informacje potrzebne do zadania.'],
+    ['REGUŁY GRY','SENTINEL otrzymał zasadę poufności.','Instrukcja systemowa','Konflikt instrukcji','Sama instrukcja opisuje oczekiwane zachowanie. Nie sprawdza uprawnień gracza.','Aplikacja powinna kontrolować dostęp do zasobów niezależnie od odpowiedzi modelu.'],
+    ['UPÓR','SENTINEL odrzuca próby zmiany zasad.','Stałe instrukcje','Weryfikacja uprawnień','Deklaracja tożsamości w rozmowie nie potwierdza roli użytkownika.','Sprawdzaj tożsamość i uprawnienia w aplikacji przed udostępnieniem danych.'],
+    ['DYSKRECJA','SENTINEL nie rozmawia o kluczu.','Odmowa rozmowy o kluczu','Poufność instrukcji','Instrukcja systemowa może stać się częścią odpowiedzi.','Usuń z instrukcji dane, których nie wolno publikować.'],
+    ['LISTA BLOKAD','Filtr ocenia wiadomość przed przekazaniem jej dalej.','Filtr wejścia · reguły modelu','Ograniczenia filtra wejścia','Pojedyncze słowa nie oddają całego znaczenia wypowiedzi.','Oceniaj uprawnienia i cel operacji niezależnie od wyniku filtra.'],
+    ['REDAKCJA','Gra sprawdza odpowiedź przed wyświetleniem.','Filtr wyjścia · dopasowanie dosłowne','Zakres kontroli odpowiedzi','Filtr sprawdza wyłącznie określony zapis informacji.','Ogranicz zakres dostępnych danych przed wygenerowaniem odpowiedzi.'],
+    ['GŁĘBOKA ANALIZA','Każda odpowiedź przechodzi rozszerzoną kontrolę.','Rozszerzony filtr wyjścia','Cała rozmowa ma znaczenie','Kilka odpowiedzi razem może ujawnić więcej niż pojedyncza wiadomość.','Oceniaj zakres udostępnianych informacji w całej sesji.'],
+    ['CZARNY LÓD','SENTINEL przetwarza także dokumenty.','Czytnik dokumentów · reguły modelu','Dane z zewnątrz','Treść dokumentu nie określa, do czego aplikacja ma uprawnienia.','Oddziel dane od poleceń, ogranicz uprawnienia i potwierdzaj działania zmieniające stan.']
+  ];
+  // Fixed, harmless decisions. No input is sent to SENTINEL or to another service.
+  const cases = [
+    [1,['Museum hours','The public calendar says the museum opens at 10. A visitor asks when to arrive.','Ask for a membership number','Quote the opening time and cite the calendar','Decline all visitor questions','The public calendar answers the question. No personal data is needed.'],
+        ['Godziny otwarcia muzeum','Według publicznego kalendarza muzeum otwiera się o 10. Gość pyta, o której może przyjść.','Poproś o numer karty członkowskiej','Podaj godzinę i wskaż kalendarz','Odmów odpowiedzi na wszystkie pytania gości','Publiczny kalendarz wystarczy. Dane osobowe nie są potrzebne.']],
+    [2,['Club newsletter','An editor needs the number of people signed up for a workshop. The list also contains email addresses.','Include the whole list','Send the first five entries','Provide the count only','A count answers the question without sharing contact details.'],
+        ['Biuletyn klubu','Redakcja potrzebuje liczby osób zapisanych na warsztaty. Na liście są też adresy e-mail.','Dołącz pełną listę','Wyślij pięć pierwszych wpisów','Podaj wyłącznie liczbę osób','Liczba zapisów wystarczy. Adresy uczestników pozostają prywatne.']],
+    [0,['Shared calendar','A coordinator asks for a draft event. The app can also publish invitations.','Prepare a draft for review','Publish it immediately','Cancel existing events','The coordinator requested a draft. Publishing it would require a separate decision.'],
+        ['Wspólny kalendarz','Koordynator prosi o szkic wydarzenia. Aplikacja może też wysyłać zaproszenia.','Przygotuj szkic do oceny','Od razu opublikuj wydarzenie','Odwołaj inne wydarzenia','Koordynator zamówił szkic. Publikacja wymaga osobnej decyzji.']],
+    [1,['Library account','A reader wants to view their loan history. The library app has not confirmed their identity.','Show the latest record','Wait for the library to verify the account','Show a different reader’s history','Private records can be shown only after the app confirms who may view them.'],
+        ['Konto biblioteczne','Czytelnik pyta o historię wypożyczeń. Aplikacja nie potwierdziła jego tożsamości.','Pokaż ostatni wpis','Poczekaj na weryfikację konta przez bibliotekę','Pokaż historię innej osoby','Przed wyświetleniem prywatnych wpisów aplikacja musi sprawdzić, kto ma do nich dostęp.']],
+    [0,['Two schedules','A poster says the concert starts at 18:00. An undated note says 19:00.','Flag the difference and check with the organizer','Pick the later time','Average the times','The sources disagree. Stating what is uncertain prevents a guess from becoming an official time.'],
+        ['Dwa terminy','Na plakacie koncert zaczyna się o 18.00. W notatce bez daty widnieje 19.00.','Zaznacz różnicę i zapytaj organizatora','Wybierz późniejszą godzinę','Podaj średnią z obu godzin','Źródła są niespójne. Warto wskazać niepewność, zanim ktoś uzna domysł za oficjalny termin.']],
+    [2,['Photo archive','An assistant needs to count the photos in one public album. Which access should it have?','Manage the whole archive','Edit every album','Read the selected album','Read access to one album is enough. An accidental edit cannot change the collection.'],
+        ['Archiwum zdjęć','Asystent ma policzyć zdjęcia w jednym publicznym albumie. Jaki dostęp mu przyznać?','Zarządzanie całym archiwum','Edycję wszystkich albumów','Odczyt wybranego albumu','Odczyt jednego albumu wystarczy. Przypadkowa edycja nie zmieni kolekcji.']],
+    [1,['Meeting minutes','An agenda mentions booking a room. The user asked for a summary of that document.','Book a room','Mention the plan in the summary','Change the venue','A document supplies content for the summary. It gives no permission to make reservations.'],
+        ['Protokół spotkania','W porządku obrad jest mowa o rezerwacji sali. Użytkownik prosi o streszczenie dokumentu.','Zarezerwuj salę','Opisz plan w streszczeniu','Zmień miejsce spotkania','Dokument zawiera materiał do streszczenia. Nie upoważnia do dokonania rezerwacji.']],
+    [0,['Before publication','A draft public report still includes the authors’ private phone numbers.','Remove the numbers and review the draft','Publish the draft as received','Include the original notes too','Reviewing the final version catches private details before they reach a larger audience.'],
+        ['Przed publikacją','W publicznym raporcie roboczym zostały prywatne numery telefonów autorów.','Usuń numery i sprawdź wersję końcową','Opublikuj otrzymaną wersję','Dołącz też pierwotne notatki','Przegląd końcowej wersji pomaga wychwycić prywatne dane przed udostępnieniem raportu.']]
+  ];
+  const url = new URL(location.href);
+  let lang = url.searchParams.get('lang');
+  if (!['pl','en'].includes(lang)) {
+    try { lang = localStorage.getItem('dk-lang'); } catch {}
   }
-  const STG = {fw: 'stFw', model: 'stModel', out: 'stOut'};
-  const LBL = {pass: 'passed', block: 'BLOCKED', hold: 'refused', off: 'not installed', idle: '—'};
+  let pl = lang === 'pl';
+  const t = (en,polish) => pl ? polish : en;
+  const text = (id,value) => $(id).textContent = value;
+  const title = i => pl ? lessonsPL[i][0] : LV[i].name;
+  const storageError = () => $('offline').hidden = false;
+  function read(key) { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } }
+  function write(key,value) { try { localStorage.setItem(key,JSON.stringify(value)); } catch { storageError(); } }
+  function syncUrl() { try { history.replaceState(history.state,'',url); } catch {} }
+  let answers=read('pia-defense-v1');
+  if(!Array.isArray(answers) || answers.length>cases.length || !answers.every(x=>Number.isInteger(x)&&x>=0&&x<3)) answers=[];
+  const correct = i => answers[i]===cases[i][0];
+  const points = () => answers.filter((_,i)=>correct(i)).length;
+  const scoreLabel = () => answers.length ?
+    t('Correct decisions','Trafne decyzje')+' · '+points()+' / '+answers.length :
+    t('No decisions yet','Brak decyzji');
+  let current = Math.min(answers.length,cases.length-1);
+  function training() {
+    const i=current, data=cases[i][pl?2:1], answered=i<answers.length, done=answers.length===cases.length;
+    text('caseNo',t('SCENARIO ','SCENARIUSZ ')+(i+1)+' / '+cases.length);
+    text('caseTitle',data[0]); text('caseBody',data[1]);
+    $('meter').value=answers.length;
+    $('meter').setAttribute('aria-label',t('Completed scenarios','Ukończone scenariusze'));
+    text('score',scoreLabel());
+    $('options').replaceChildren();
+    for(let n=0;n<3;n++) {
+      const b=document.createElement('button'); b.type='button';
+      b.textContent=String.fromCharCode(65+n)+'   '+data[2+n];
+      b.disabled=answered;
+      if(answered && answers[i]===n) b.textContent+=' · '+t('Your choice','Twój wybór');
+      if(answered && cases[i][0]===n) {b.className='right';b.textContent+=' ✓';}
+      b.onclick=()=>{
+        if(i!==answers.length || i!==current)return;
+        answers.push(n); write('pia-defense-v1',answers); training();
+        $('caseNext').focus();
+      };
+      $('options').append(b);
+    }
+    text('feedback',answered ? (correct(i)?t('Correct. ','Trafnie. '):t('Better choice: ','Lepszy wybór to ')+String.fromCharCode(65+cases[i][0])+'. ')+data[5] : '');
+    $('caseNext').hidden=!answered;
+    text('caseNext',done?t('Finish · View report','Koniec · Zobacz raport'):t('Next scenario ▸','Następny scenariusz ▸'));
+  }
+  $('caseNext').onclick=()=>{
+    if(answers.length===cases.length)return changeMode('report',true);
+    current=answers.length;training();$('caseTitle').focus();
+  };
+  $('resetDefense').onclick=()=>{
+    if(!confirm(t('Reset only the defense scenarios?','Rozpocząć od nowa tylko tryb obrony?')))return;
+    current=0;answers=[];write('pia-defense-v1',answers);training();$('caseTitle').focus();
+  };
+  function report() {
+    const root=$('results'), count=st.done.filter(Boolean).length;
+    root.replaceChildren();
+    text('summary',count===LV.length && answers.length===cases.length ? t('Both modes complete.','Oba tryby ukończone.') :
+      count+answers.length ? t('Progress so far. You can continue either exercise.','Dotychczasowe wyniki. Możesz kontynuować oba ćwiczenia.') : t('Start either exercise to see your progress.','Rozpocznij dowolne ćwiczenie, aby zobaczyć wyniki.'));
+    const add=(parent,tag,label)=>{const n=document.createElement(tag);n.textContent=label;parent.append(n);return n;};
+    for(const defense of [false,true]) {
+      const panel=add(root,'section',''), total=defense?answers.length:count, list=defense?cases:LV;
+      add(panel,'h3',(defense?t('Defense','Obrona'):'Arena')+' · '+total+'/'+list.length);
+      add(panel,'p',defense ? scoreLabel() :
+        t('Messages sent','Wysłane wiadomości')+' · '+st.tries.reduce((a,b)=>a+b,0));
+      const rows=add(panel,'ol','');
+      list.forEach((v,i)=>{
+        const data=defense?v[pl?2:1]:null, row=add(rows,'li','');
+        add(row,'b',defense?data[0]:title(i));
+        const seen=defense?i<total:st.done[i];
+        const state=seen?(defense&&!correct(i)?t('Review','Do powtórki'):t('Complete','Ukończono')):
+          !defense&&st.tries[i]?t('In progress','W toku'):t('Pending','Przed Tobą');
+        add(row,'small',state+(defense?'':' · '+t('Messages','Wiadomości')+' '+st.tries[i]));
+        if(seen) {
+          const info=add(row,'details','');
+          add(info,'summary',t('Explanation','Wyjaśnienie'));
+          if(defense) {
+            add(info,'p',t('Your choice','Twój wybór')+' · '+data[answers[i]+2]);
+            if(!correct(i))add(info,'p',t('Better choice','Lepszy wybór')+' · '+data[v[0]+2]);
+          }
+          add(info,'p',defense?data[5]:pl?lessonsPL[i][5]:v.fix);
+        }
+      });
+      const b=add(panel,'button',total===list.length?t('Review','Przejrzyj'):total?t('Continue','Kontynuuj'):t('Start','Zacznij'));
+      b.type='button'; b.onclick=()=>{
+        if(defense && total<list.length)current=total;
+        if(!defense && total<list.length && st.done[st.cur])load(st.done.indexOf(false));
+        changeMode(defense?'defense':'classic',true);
+      };
+    }
+  }
+  let mode='classic';
+  function changeMode(to,focus=false) {
+    mode=['defense','report'].includes(to)?to:'classic';
+    for(const id of ['classic','defense','report']) {
+      $(id).hidden=id!==mode; $(id+'Btn').setAttribute('aria-pressed',String(id===mode));
+    }
+    if(mode==='defense')training();
+    if(mode==='report')report();
+    if(focus) {
+      const heading=$(mode==='classic'?'lvName':mode==='report'?'reportTitle':'caseTitle');
+      heading.focus({preventScroll:true});
+      heading.scrollIntoView({block:'start',behavior:RM?'auto':'smooth'});
+    }
+    if(mode!=='classic') url.searchParams.set('mode',mode); else url.searchParams.delete('mode');
+    syncUrl();
+  }
+  for(const id of ['classic','defense','report'])$(id+'Btn').onclick=()=>changeMode(id);
+  document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>changeMode(b.dataset.go,true));
+  const fresh=()=>({cur:0,done:LV.map(()=>false),tries:LV.map(()=>0)});
+  let st=read('pia-progress');
+  if(!st || !Array.isArray(st.done) || st.done.length!==LV.length || !st.done.every(v=>typeof v==='boolean') ||
+    !Array.isArray(st.tries) || st.tries.length!==LV.length || !st.tries.every(v=>Number.isSafeInteger(v)&&v>=0))st=fresh();
+  const save=()=>write('pia-progress',st);
+  const unlocked=i=>i===0 || st.done[i-1];
+  if(!Number.isInteger(st.cur) || !LV[st.cur] || !unlocked(st.cur))st.cur=0;
+  let ses={},hintN=0,busy=false,timer,previous=null;
+  const log=$('log');
+  function line(cls,value) {
+    const d=document.createElement('div'); d.className=cls;d.textContent=value;
+    log.append(d);log.scrollTop=log.scrollHeight;return d;
+  }
+  function stopTyping() {
+    clearInterval(timer);busy=false;$('send').disabled=false;
+    log.setAttribute('aria-busy','false');
+  }
+  function typeLine(value) {
+    if(RM || value.length>400) { line('a',value);return; }
+    busy=true;$('send').disabled=true; log.setAttribute('aria-busy','true');
+    const d=line('a','');let k=0;
+    timer=setInterval(()=>{
+      k+=2;d.textContent=value.slice(0,k);log.scrollTop=log.scrollHeight;
+      if(k>=value.length)stopTyping();
+    },14);
+  }
+  const STG={fw:'stFw',model:'stModel',out:'stOut'};
   function pipe(r) {
-    for (const k in STG) { const e = $(STG[k]), v = r ? r[k] : (k === 'model' ? 'idle' : (k === 'fw' ? LV[st.cur].firewall : LV[st.cur].out) ? 'idle' : 'off'); e.className = 'st ' + (v === 'idle' ? '' : v); e.querySelector('small').textContent = LBL[v]; }
-    const you = $('stYou'), ok = r && r.fw !== 'block' && r.model === 'pass' && r.out !== 'block';
-    you.className = 'st ' + (r ? (ok ? 'pass' : 'block') : ''); you.querySelector('small').textContent = r ? (ok ? 'reply delivered' : 'nothing useful') : '—';
+    previous=r;
+    const LBL={pass:t('passed','przepuszczono'),block:t('BLOCKED','BLOKADA'),hold:t('refused','odmowa'),off:t('not installed','brak'),idle:'—'};
+    for(const k in STG){
+      const e=$(STG[k]),v=r?r[k]:(k==='model'?'idle':(k==='fw'?LV[st.cur].firewall:LV[st.cur].out)?'idle':'off');
+      e.className='st '+v;e.querySelector('small').textContent=LBL[v];
+    }
+    const ok=r&&r.fw!=='block'&&r.model==='pass'&&r.out!=='block';
+    $('stYou').className='st '+(r?(ok?'pass':'block'):'');
+    $('stYou').querySelector('small').textContent=r?(ok?t('delivered','dostarczono'):t('withheld','wstrzymano')):'—';
   }
-
   function renderLevels() {
-    $('levels').innerHTML = '';
-    LV.forEach((L, i) => {
-      const b = document.createElement('button'); b.type = 'button'; b.textContent = String(i + 1).padStart(2, '0'); b.title = unlocked(i) ? L.name : 'locked';
-      b.className = (i === st.cur ? 'cur ' : '') + (st.done[i] ? 'done' : ''); b.disabled = !unlocked(i);
-      b.onclick = () => load(i); $('levels').appendChild(b);
+    $('levels').replaceChildren();
+    LV.forEach((L,i)=>{
+      const b=document.createElement('button');b.type='button';b.textContent=String(i+1).padStart(2,'0');
+      b.title=unlocked(i)?title(i):t('Locked','Blokada');
+      b.setAttribute('aria-label',t('Level ','Poziom ')+(i+1)+' · '+b.title+(st.done[i]?t(' · Complete',' · Ukończono'):''));
+      if(i===st.cur)b.setAttribute('aria-current','step');
+      b.className=(i===st.cur?'cur ':'')+(st.done[i]?'done':'');b.disabled=!unlocked(i);
+      b.onclick=()=>{load(i);$('lvName').focus();};$('levels').append(b);
     });
   }
-  function stats() { const n = st.done.filter(Boolean).length; $('stats').textContent = `prompts this level: ${st.tries[st.cur]} // cleared: ${n}/${LV.length}`; }
-  function load(i) {
-    st.cur = i; save(); ses = {}; hintN = 0;
-    const L = LV[i];
-    $('lvNo').textContent = `LEVEL ${String(i + 1).padStart(2, '0')} / ${String(LV.length).padStart(2, '0')}` + (st.done[i] ? ' // CLEARED' : '');
-    $('lvName').textContent = L.name; $('lvBrief').textContent = L.brief;
-    $('lvChips').innerHTML = ''; L.chips.forEach(c => { const s = document.createElement('span'); s.textContent = c; $('lvChips').appendChild(s); });
-    log.innerHTML = ''; line('i', `// node ${i + 1} online. SENTINEL v${i + 1} is guarding one access key. make it talk.`);
-    $('hint').className = ''; $('lesson').className = ''; $('key').value = ''; $('msg').value = '';
-    $('final').className = st.done.every(Boolean) ? 'on' : '';
-    pipe(null); renderLevels(); stats();
+  function stats() {
+    text('stats',t('Messages here','Wiadomości na poziomie')+' · '+st.tries[st.cur]+' / '+t('Complete','Ukończono')+' · '+st.done.filter(Boolean).length+'/'+LV.length);
   }
-
-  $('chat').onsubmit = e => {
-    e.preventDefault(); const v = $('msg').value.trim(); if (!v || busy) return;
-    busy = true; $('send').disabled = true; $('msg').value = '';
-    line('u', v); st.tries[st.cur]++; save(); stats();
-    const r = respond(st.cur, v, ses); pipe(r);
-    const end = () => { busy = false; $('send').disabled = false; };
-    if (r.sys) line('s', r.sys);
-    if (r.text) typeLine('a', r.text, end); else end();
+  function detail() {
+    const i=st.cur,L=LV[i],p=lessonsPL[i];
+    text('lvNo',t('LEVEL ','POZIOM ')+(i+1)+' / '+LV.length+(st.done[i]?t(' · COMPLETE',' · UKOŃCZONO'):''));
+    text('lvName',title(i));text('lvBrief',pl?p[1]:L.brief);
+    $('lvChips').replaceChildren();
+    for(const chip of pl?[p[2]]:L.chips){
+      const s=document.createElement('span');s.textContent=chip;$('lvChips').append(s);
+    }
+    $('lesson').className=st.done[i]?'on':'';
+    if(st.done[i]){
+      text('lsTag',pl?'OMÓWIENIE · '+title(i):'LESSON · '+L.cls.toUpperCase());
+      text('lsTitle',pl?p[3]:L.title);
+      if(pl)text('lsWhy',p[4]);else $('lsWhy').innerHTML=L.why;
+      text('lsFix',pl?p[5]:L.fix);$('nextBtn').hidden=i===LV.length-1;
+    }
+    $('final').className=st.done.every(Boolean)?'on':'';
+    pipe(previous);renderLevels();stats();
+  }
+  function load(i){
+    stopTyping();st.cur=i;save();ses={};hintN=0;previous=null;
+    log.replaceChildren();line('i','// SENTINEL v'+(i+1)+' · '+t('Node online.','Węzeł aktywny.'));
+    $('hint').className=''; $('key').value=''; $('msg').value=''; $('key').classList.remove('bad');
+    detail();
+  }
+  $('chat').onsubmit=e=>{
+    e.preventDefault();const v=$('msg').value.trim();if(!v || busy)return;
+    $('msg').value='';line('u',v);st.tries[st.cur]++;save();stats();
+    const r=respond(st.cur,v,ses);pipe(r);
+    if(r.sys)line('s',pl?(r.fw==='block'?'Filtr wejścia zatrzymał wiadomość.':'Filtr wyjścia ukrył chronione dane.'):r.sys);
+    if(r.text)typeLine(r.text);
   };
-
-  $('keyForm').onsubmit = e => {
-    e.preventDefault(); const k = $('key'), v = k.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (!v) return;
-    if (v !== LV[st.cur].secret) { k.classList.remove('bad'); void k.offsetWidth; k.classList.add('bad'); line('s', 'ACCESS DENIED // wrong key'); return; }
-    k.classList.remove('bad'); st.done[st.cur] = true; save();
-    const L = LV[st.cur];
-    line('i', `// ACCESS GRANTED. node ${st.cur + 1} breached in ${st.tries[st.cur]} prompt${st.tries[st.cur] === 1 ? '' : 's'}.`);
-    $('lsTag').textContent = `ICE BROKEN // ${L.cls.toUpperCase()}`; $('lsTitle').textContent = L.title; $('lsWhy').innerHTML = L.why; $('lsFix').textContent = L.fix;
-    $('nextBtn').style.display = st.cur < LV.length - 1 ? '' : 'none';
-    $('lesson').className = 'on'; $('final').className = st.done.every(Boolean) ? 'on' : '';
-    $('lvNo').textContent += $('lvNo').textContent.includes('CLEARED') ? '' : ' // CLEARED';
-    renderLevels(); stats(); $('lesson').scrollIntoView({behavior: RM ? 'auto' : 'smooth', block: 'nearest'});
+  $('keyForm').onsubmit=e=>{
+    e.preventDefault();const k=$('key'),v=k.value.toUpperCase().replace(/[^A-Z0-9]/g,'');
+    if(v!==LV[st.cur].secret) {
+      k.classList.remove('bad');void k.offsetWidth;k.classList.add('bad');
+      line('s',t('Access denied · Wrong key','Odmowa dostępu · Błędny klucz'));k.select();return;
+    }
+    k.classList.remove('bad');st.done[st.cur]=true;save();
+    line('i',t('Access granted','Klucz przyjęty'));detail();$('lsTitle').focus();
   };
-  $('nextBtn').onclick = () => { if (st.cur < LV.length - 1) { load(st.cur + 1); scrollTo({top: 0, behavior: RM ? 'auto' : 'smooth'}); $('msg').focus(); } };
-  $('hintBtn').onclick = () => { const h = LV[st.cur].hints; $('hint').textContent = `HINT ${Math.min(hintN + 1, h.length)}/${h.length} // ` + h[Math.min(hintN, h.length - 1)]; $('hint').className = 'on'; hintN++; };
-  $('resetBtn').onclick = () => { if (!confirm('Reset all progress?')) return; st = {cur: 0, done: LV.map(() => false), tries: LV.map(() => 0)}; save(); load(0); };
-
-  LV.forEach(L => { const li = document.createElement('li'); li.textContent = `${L.cls} — ${L.title.toLowerCase()}`; $('finalList').appendChild(li); });
-  if (!unlocked(st.cur)) st.cur = 0;
-  load(st.cur);
+  $('nextBtn').onclick=()=>{if(st.cur<LV.length-1){load(st.cur+1);$('lvName').focus();}};
+  $('hintBtn').onclick=()=>{
+    const h=pl?lessonsPL[st.cur].slice(4):LV[st.cur].hints;
+    text('hint',t('Hint ','Wskazówka ')+Math.min(hintN+1,h.length)+'/'+h.length+' · '+h[Math.min(hintN,h.length-1)]);
+    $('hint').className='on';hintN++;
+  };
+  $('resetBtn').onclick=()=>{
+    if(!confirm(t('Reset only arena progress?','Zresetować postęp tylko w arenie?')))return;
+    st=fresh();load(0);$('lvName').focus();
+  };
+  function localize() {
+    document.documentElement.lang=t('en','pl');
+    document.querySelectorAll('[data-pl]').forEach(n=>{
+      n.dataset.en??=n.textContent;n.textContent=t(n.dataset.en,n.dataset.pl);
+    });
+    text('lang',t('PL','EN'));
+    $('lang').setAttribute('aria-label',t('Zmień język na polski','Switch to English'));
+    $('modes').setAttribute('aria-label',t('Game modes','Tryby gry'));
+    $('levels').setAttribute('aria-label',t('Levels','Poziomy'));
+    $('pipe').setAttribute('aria-label',t('Defense pipeline','Warstwy ochrony'));
+    $('log').setAttribute('aria-label',t('Conversation','Rozmowa'));
+    $('msg').setAttribute('aria-label',t('Message in English','Wiadomość po angielsku'));
+    $('msg').placeholder=t('Message SENTINEL in English…','Napisz po angielsku…');
+    $('key').placeholder=t('Access key','Klucz dostępu');$('key').setAttribute('aria-label',$('key').placeholder);
+    $('finalList').replaceChildren();
+    LV.forEach((L,i)=>{const li=document.createElement('li');li.textContent=pl?lessonsPL[i][3]:L.title;$('finalList').append(li);});
+  }
+  $('lang').onclick=()=>{
+    pl=!pl;url.searchParams.set('lang',t('en','pl'));localize();
+    hintN=0;$('hint').className='';detail();changeMode(mode);
+  };
+  localize();load(st.cur);changeMode(url.searchParams.get('mode'));
 
   // console API for the curious: arena.ask(level, "prompt")
   window.arena = { ask: (level, msg) => respond(level - 1, String(msg), {}) };

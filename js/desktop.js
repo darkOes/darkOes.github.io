@@ -54,6 +54,7 @@
     about:[t('Skills','Warsztat'),'M7 6l-5 6 5 6m10-12 5 6-5 6M14 4l-4 16','#72ffde'],
     security:[t('Security','Bezpieczeństwo'),'M12 2 3 6v5q1 7 9 11 8-4 9-11V6zM8 11l3 3 5-6','#ff98ae'],
     playground:['AI Playground','M3 4h18v16H3zM10 9l5 3-5 3z','#baa6ff'],
+    neural:['Neural Net Playground','M3 4h7v16H3zM14 4h7v16h-7zM5 8h3m8 7h3','#78e5f6'],
     logs:[t('Engineering logs','Dziennik inżyniera'),'M5 3h14v18H5zM9 8h6m-6 4h6m-6 4h4','#a3e0ff'],
     moon:['Moon ASCII','M18 18A9 9 0 1 1 7 4q-3 14 11 14Z','#ffe7ad'],
     arena:['Prompt Injection Arena','M3 5h18v14H3zM7 9l3 3-3 3m6 0h4','#ff829b']
@@ -61,9 +62,9 @@
   const spaces=['city','files','lab','arcade','flight','ghost'];
   const sizes={files:[970,680],arcade:[878,650],terminal:[642,465],fm:[478,510],mail:[550,442],settings:[440,575],
     whoami:[940,679],contact:[458,356],about:[884,590],lab:[1030,700],flight:[1160,810],ghost:[920,675],playground:[960,690],
-    moon:[930,655],logs:[880,640],arena:[890,645]};
+    moon:[930,655],logs:[880,640],arena:[890,645],neural:[1020,710]};
   const routes={terminal:'terminal/',lab:'engineering/',flight:'night-flight/',ghost:'ghost/',playground:'playground/',
-    moon:'moon-ascii/',logs:'logs/',arena:'prompt-injection-arena/'};
+    moon:'moon-ascii/',logs:'logs/',arena:'prompt-injection-arena/',neural:'compare/'};
   const missions={'0203':'0203',newyear:'newyear',silent:'silent'};
   const wallpaperIds=['afterglow','borealis','blue'];
   let wallpaper=read('wallpaper','city');
@@ -123,7 +124,7 @@
   for(const [label,keys] of [
     ['Portfolio',['whoami','files','about','logs','contact','classic']],
     ['Arcade',['arcade','flight','0203','silent','newyear','moon']],
-    [t('Lab & tools','Lab i narzędzia'),['lab','playground','security','arena','terminal']],
+    [t('Lab & tools','Lab i narzędzia'),['lab','playground','neural','security','arena','terminal']],
     ['GHOST',['ghost','chat','home','journal','mail']],
     [t('City & system','Miasto i system'),['panorama','fm','advent','settings','lock']]
   ]){
@@ -385,7 +386,8 @@
     const frame=el('iframe');win.frame=frame;
     const url=new URL(path,location.href);
     url.searchParams.set('embed','os');
-    if(win.key==='flight')url.searchParams.set('lang',DK.pl?'pl':'en');
+    if(win.key!=='terminal')url.searchParams.set('lang',DK.pl?'pl':'en');
+    frame.loading='lazy';
     frame.title=apps[win.key][0];frame.src=url.href;
     frame.addEventListener('load',()=>{
       if(win.key==='flight'){win.rendering=null;relayFlight();}
@@ -409,8 +411,10 @@
           return;
         }
         const target=Object.keys(routes).find(key=>'/'+routes[key]===to.pathname);
-        if(target&&target!==win.key&&!to.hash&&!to.search){
-          e.preventDefault();launch(target);
+        if(target&&target!==win.key&&[...to.searchParams.keys()].every(k=>k==='lang')){
+          e.preventDefault();launch(target,false,null,to.hash);
+        }else if(!target&&link.target!=='_blank'){
+          link.target='_blank';link.rel='noopener';
         }
       });
       if(win.key!=='terminal')doc.addEventListener('keydown',e=>{
@@ -451,7 +455,7 @@
     const close=control('×','os-close',t('Close','Zamknij'),()=>hide(win,true));
     head.append(glyph(key),el('b','',apps[key][0]));
     if(path&&key!=='terminal'){
-      const pop=el('a','os-external','↗');pop.href=path;pop.target='_blank';pop.rel='noopener';
+      const pop=el('a','os-external','↗');win.pop=pop;pop.href=path;pop.target='_blank';pop.rel='noopener';
       pop.title=t('Open in a new tab','Otwórz w nowej karcie');pop.setAttribute('aria-label',pop.title);head.append(pop);
     }
     head.append(win.tile,mini,win.maxButton,close);box.append(head);
@@ -484,7 +488,7 @@
     head.onlostpointercapture=()=>{drag=null;delete work.dataset.snap;document.dispatchEvent(new Event('dk-window-move'));};
     focusWin(win);
     if(key==='files'||key==='arcade'){
-      win.filter=window.DKGallery(body,key,(id,card)=>launch(id,false,{gallery:win,card}));
+      win.filter=window.DKGallery(body,key,(id,card,hash)=>launch(id,false,{gallery:win,card},hash));
     }
     if(key==='settings')window.DKControls?.mount(body);
     if(key==='fm')window.DKRadio?.mount(body);
@@ -501,7 +505,7 @@
       {title:'darkOes OS',body:'Odwiedzony pulpit · '+apps[key][0]+'.'});
     return win;
   }
-  function launch(key='city',toggle=false,origin=null){
+  function launch(key='city',toggle=false,origin=null,hash=''){
     if(!hasApp(key))return;
     if(key==='menu'){toggleMenu(icons.get('menu'));return;}
     if(!menu.hidden){toggleMenu();returnToMenuButton();}
@@ -536,7 +540,8 @@
     if(!Object.hasOwn(sizes,key))return;
     let win=windows.get(key);
     if(win===active&&toggle)return hide(win);
-    const path=mission?routes.flight+'?story='+mission:routes[key];
+    const anchor=typeof hash==='string'&&hash.startsWith('#')?hash:'';
+    const path=mission?routes.flight+'?story='+mission:routes[key]&&routes[key]+anchor;
     if(key==='flight'&&win&&path!==win.path&&(mission||origin)){
       const prompt=mission?t('Leave the current flight and open this mission?','Opuścić obecny lot i otworzyć misję?'):
         t('Leave the current mission and open the Night Flight menu?','Opuścić obecną misję i otworzyć menu Night Flight?');
@@ -545,6 +550,15 @@
     }
     if(spaces.includes(key))space=key;
     if(win){
+      if(anchor&&win.frame){
+        // Change just the fragment. Keep a running experiment and the OS language.
+        const url=new URL(win.frame.src);url.hash=anchor;
+        if(win.frame.contentDocument?.URL?.startsWith(location.origin+'/')){
+          win.frame.contentWindow.location.hash=anchor;
+        }else win.frame.src=url.href;
+        win.path=path;
+        if(win.pop)win.pop.href=path;
+      }
       win.space=space;focusWin(win);
     }else win=spawn(key,path);
     win.origin=origin;
@@ -667,6 +681,7 @@
     switchShortcut(e);
     if(e.key!=='Escape'||e.repeat)return;
     if(!menu.hidden){e.preventDefault();toggleMenu();returnToMenuButton();return;}
+    if(active?.filter?.back?.()){e.preventDefault();return;}
     if(active){e.preventDefault();hide(active);}
   });
   document.addEventListener('pointerdown',e=>{
@@ -682,7 +697,11 @@
     activateClassic(id);$(id).scrollIntoView();
   };
   window.addEventListener('hashchange',syncHash);
-  window.DKOS=Object.freeze({open:launch,close:()=>launch('classic'),setTheme,
+  function explain(id){
+    if(!Object.hasOwn(window.DKProjectGuide||{},id))return;
+    launch('files');windows.get('files').filter.explain(id);
+  }
+  window.DKOS=Object.freeze({open:launch,close:()=>launch('classic'),setTheme,explain,
     get theme(){return {accent:colors[accent],wallpaper};},
     get space(){return space;},get active(){return active?.key||null;}
   });
@@ -702,15 +721,18 @@
   const advent=$('open-advent');
   if(window.DKAdvent){advent.hidden=false;advent.onclick=()=>launch('advent');}
   const link=new URL(location.href),target=link.searchParams.get('boot');
+  const project=target==='files'&&link.searchParams.get('project');
   const requested=target&&hasApp(target);
   if(requested){
     link.searchParams.delete('boot');
+    if(project)link.searchParams.delete('project');
     try{history.replaceState(history.state,'',link);}catch{}
   }
   const classic=target==='classic'||(!requested&&(!!location.hash||read('classic',false)===true));
   if(!classic)boot();
   tick();setInterval(()=>{if(os.open)tick();},15000);
   document.addEventListener('DOMContentLoaded',()=>{
-    if(!classic)launch(requested?target:'city');
+    if(project&&Object.hasOwn(window.DKProjectGuide||{},project))explain(project);
+    else if(!classic)launch(requested?target:'city');
   },{once:true});
 })();

@@ -27,48 +27,167 @@
   #st{color:var(--dim)}
   p.note{color:var(--dim);font-size:13px;line-height:1.7;max-width:900px;margin:18px 0 0}
   p.note b{color:#cfd8e3;font-weight:400}
-  /* ?embed: only the picture, for use inside another page */
-  .embed header,.embed .bar,.embed p.note{display:none}
+  :root{--dim:#a1b5c5;--line:#243544;color-scheme:dark}
+  header{align-items:center;background:#050a11;padding:9px clamp(14px,3vw,34px)}
+  header span{flex:1}
+  #language{display:inline-grid;place-items:center;min-height:34px;width:42px;border:1px solid var(--line);color:#eaf6ff}
+  #language:hover{border-color:var(--c)}
+  main{max-width:1260px;padding:12px clamp(12px,2.4vw,25px) 28px}
+  .stage{display:grid;place-items:center;background:radial-gradient(ellipse,#09131d,#010306);overflow:hidden}
+  canvas{max-width:calc(95svh);margin:auto}
+  .console{display:grid;gap:12px;grid-template-columns:1.04fr 1fr;margin-block:12px}
+  .unit{min-width:0;padding:16px 18px;background:linear-gradient(114deg,#101d2a,#070f18);border:1px solid var(--line)}
+  .head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:5px;font-weight:bold;color:#f1f8ff;font-size:15px}
+  .head label{font-size:12px;letter-spacing:.11em;text-transform:uppercase;color:#b1ccdf}
+  .head output{color:#ffdc91;font-size:14px}
+  #blendValue{color:var(--c)}
+  input[type=range]{width:100%;margin:1px 0;display:block;cursor:pointer;background:transparent;height:34px;accent-color:var(--c)}
+  #phase{accent-color:#ffdc91}
+  .steps,.grp{display:flex;gap:5px}
+  .steps button,.grp button{flex:1}
+  .steps button{color:#ffe7b0;display:grid;place-items:center;padding:0;min-width:0}
+  .steps svg{width:24px;height:24px}
+  .steps button[aria-pressed=true]{background:#47341b;border-color:#ffc565}
+  .steps button:is(:hover,:focus-visible){border-color:#ffdc91}
+  .unit p{color:var(--dim);font-size:12px;margin:9px 0 0;line-height:1.45}
+  .unit .grp{font-size:14px}
+  button{border:1px solid #304557;min-height:39px;background:#07111d;color:#cee4ef;padding:7px 12px}
+  .grp button+button{border-left:1px solid #304557}
+  :is(button,input,a):focus-visible{outline:2px solid #fff;outline-offset:3px}
+  #play{min-width:93px;border-color:#438896;color:#7fe8fa}
+  .bar{margin:10px 0 0;gap:8px}
+  .bar .grp{gap:3px}
+  .bar .grp button{white-space:nowrap}
+  #st{display:block;color:#9eb4c5;font-size:12px;margin:17px 0 0}
+  .note{border-top:1px solid var(--line);padding-top:12px}
+  .embed header,.embed .console,.embed .bar,.embed p.note,.embed #st{display:none}
   .embed,.embed body{background:#000;overflow:hidden}
   .embed main{max-width:none;padding:0}
   .embed .stage{border:0}
+  .embed canvas{max-width:none}
+  .os header{display:none}
+  .os main{padding-block:0 12px}
+  .os canvas{max-width:87svh}
+  .os .note{margin-top:8px}
+  @media(max-width:750px){
+    .console{grid-template-columns:1fr;gap:8px;margin:9px 0}
+    .unit{padding:10px 12px}
+    .head{font-size:13px}
+    .unit p{font-size:12px;margin-top:6px}
+    button{min-height:41px;padding:6px 9px}
+    .bar .grp{order:2;width:100%}
+    .bar .sp{display:none}
+    .bar .rec{margin-left:auto}
+    .bar{gap:5px}
+    .steps{gap:3px}
+    .stage{margin-inline:-8px}
+    .os canvas{max-width:100%}
+    .os main{padding-inline:10px}
+  }
+  @media(max-width:450px){
+    .bar .rec{order:3;flex:1 0 100%}
+    .bar>button:not(.rec){flex:1;padding-inline:5px}
+    header{font-size:13px}
+    .steps svg{width:21px;height:21px}
+    .head output{font-size:13px}
+  }
 </style>
 </head>
 <body>
-<header><a href="/">darkOes.exe</a><span>// moon.ascii</span></header>
+<header><a href="../">darkOes.exe</a><span>// moon.ascii</span><a id="language" href="?lang=pl" lang="pl" aria-label="Polski">PL</a></header>
 <main>
-  <div class="stage"><canvas id="out" width="1920" height="1080" role="img" aria-label="Animation drawn with text characters: a launch out of a neon city, a flight through stars toward the moon, and two figures sitting on the lunar horizon."></canvas></div>
-  <div class="bar">
-    <button id="play" type="button">pause</button>
-    <button id="again" type="button">restart</button>
-    <div class="grp" role="group" aria-label="view">
-      <button data-mode="ascii" aria-pressed="true" type="button">ascii</button>
-      <button data-mode="split" aria-pressed="false" type="button">split</button>
-      <button data-mode="source" aria-pressed="false" type="button">source</button>
-    </div>
-    <div class="grp" role="group" aria-label="density">
-      <button data-dens="coarse" aria-pressed="false" type="button">coarse</button>
-      <button data-dens="normal" aria-pressed="true" type="button">normal</button>
-      <button data-dens="fine" aria-pressed="false" type="button">fine</button>
-    </div>
-    <button id="glow" aria-pressed="true" type="button">glow</button>
-    <span class="sp"></span>
-    <span id="st"></span>
-    <button id="rec" class="rec" type="button">● record clip</button>
+  <div class="stage"><canvas id="out" width="1920" height="1080" role="img" aria-label="A flight from a neon city to the Moon. Two people sit on the lunar horizon."></canvas></div>
+  <div class="console">
+    <section class="unit" aria-labelledby="phaseLabel">
+      <div class="head"><label for="phase" id="phaseLabel" data-pl="Faza Księżyca">Moon phase</label><output id="phaseValue" for="phase"></output></div>
+      <input id="phase" type="range" min="0" max="360" step="1" value="135" aria-describedby="phaseTip">
+      <div class="steps" role="group" aria-labelledby="phaseLabel"></div>
+      <p id="phaseTip" data-pl="Wybierz fazę, by zatrzymać lot przy Księżycu. Wznów lot przyciskiem ▶.">Pick a phase to pause near the Moon. Press ▶ to resume the flight.</p>
+    </section>
+    <section class="unit" aria-labelledby="blendLabel">
+      <div class="head"><label for="blend" id="blendLabel" data-pl="Obraz ↔ ASCII">Image ↔ ASCII</label><output id="blendValue" for="blend"></output></div>
+      <input id="blend" type="range" min="0" max="100" step="1" value="100" aria-describedby="blendTip">
+      <div class="grp" role="group" aria-labelledby="blendLabel">
+        <button data-mode="source" aria-pressed="false" type="button" data-pl="Obraz">Image</button>
+        <button data-mode="split" aria-pressed="false" type="button" data-pl="Porównaj">Split</button>
+        <button data-mode="ascii" aria-pressed="true" type="button">ASCII</button>
+      </div>
+      <p id="blendTip" data-pl="Przeciągnij suwak, by zamienić obraz w znaki. Porównaj obie wersje obok siebie.">Drag to turn the image into text. Split shows both versions side by side.</p>
+    </section>
   </div>
-  <p class="note">Every frame is text. The scene is drawn to a small hidden canvas, each <b>2 × 4 pixel block</b> is averaged, and its brightness picks one of 70 characters while its colour tints it. Nothing here is a video file: the whole animation is about 300 lines of JavaScript. <b>split</b> shows the hidden canvas next to the characters made from it. <b>record clip</b> captures one full loop at 1920 × 1080 and saves it to your disk.</p>
+  <div class="bar">
+    <button id="play" type="button">Ⅱ Pause</button>
+    <button id="again" type="button" data-pl="Od nowa">Restart</button>
+    <button id="glow" aria-pressed="true" type="button" data-pl="Poświata">Glow</button>
+    <div class="grp" role="group" aria-label="Character density" id="density">
+      <button data-dens="coarse" aria-pressed="false" type="button" data-pl="Rzadko">Coarse</button>
+      <button data-dens="normal" aria-pressed="true" type="button" data-pl="Średnio">Normal</button>
+      <button data-dens="fine" aria-pressed="false" type="button" data-pl="Gęsto">Fine</button>
+    </div>
+    <span class="sp"></span>
+    <button id="rec" class="rec" type="button">● Record clip</button>
+  </div>
+  <span id="st"></span>
+  <p class="note" data-pl="Każdy blok 2 × 4 piksele staje się jednym znakiem. Jasność wybiera znak, a barwa obrazu nadaje mu kolor. Fazy pokazują model oświetlenia Księżyca, niezależny od daty. Nagrywanie zapisuje na urządzeniu pełny lot w rozdzielczości 1920 × 1080.">Each 2 × 4 pixel block becomes one character. Brightness selects the glyph and the image supplies its colour. The phase dial models illumination independently of the date. Record a complete 1920 × 1080 flight to your device.</p>
 </main>
 <script src="../js/ascii.js"></script>
 <script>
 (() => {
   'use strict';
-  if (new URLSearchParams(location.search).has('embed')) document.documentElement.classList.add('embed');
+  const params=new URLSearchParams(location.search), $=id=>document.getElementById(id);
+  const embedded=params.has('embed') && params.get('embed')!=='os';
+  if(params.has('embed'))document.documentElement.classList.add(embedded?'embed':'os');
+  let lang=params.get('lang');
+  if(!['pl','en'].includes(lang))try{lang=localStorage.getItem('dk-lang');}catch{}
+  const pl=lang==='pl', tr=(en,polish)=>pl?polish:en;
+  document.documentElement.lang=pl?'pl':'en';
+  if(pl){
+    document.querySelectorAll('[data-pl]').forEach(e=>e.textContent=e.dataset.pl);
+    $('density').setAttribute('aria-label','Gęstość znaków');
+    $('out').setAttribute('aria-label','Lot z neonowego miasta na Księżyc. Dwie osoby siedzą na księżycowym horyzoncie.');
+    document.title='KSIĘŻYC // ASCII — darkOes.exe';
+  }
+  const link=$('language'), other=pl?'en':'pl', switchURL=new URL(location.href);
+  switchURL.searchParams.set('lang',other);link.href=switchURL.href;
+  link.textContent=other.toUpperCase();link.lang=other;link.setAttribute('aria-label',pl?'English':'Polski');
   const OUT_W = 1920, OUT_H = 1080, SX = 2, SY = 4;
   const RAMP = Ascii.RAMP;
   const DENS = {coarse: [12, 24], normal: [8, 16], fine: [6, 12]};
   const LAUNCH = 2600, FLIGHT = 9400, LANDED = 10600, TITLE = 11400, END = 18000, FADE = 700;
   const LOG = [[0, '> course plotted: MOON'], [900, '> passengers:     2'], [1900, '> leaving Night City ...'], [4200, '> escape velocity reached'], [FLIGHT, '> touchdown.']];
-  const TITLE_TEXT = 'N E V E R   F A D E   A W A Y';
+  if(pl)['> kurs: KSIĘŻYC','> pasażerów: 2','> opuszczamy Night City ...','> prędkość ucieczki osiągnięta','> lądowanie.'].forEach((line,i)=>LOG[i][1]=line);
+  const TITLE_TEXT = tr('N E V E R   F A D E   A W A Y','N I E   G A Ś N I J   N I G D Y');
+  const phaseNames=pl?['Nów','Sierp przybywający','Pierwsza kwadra','Przed pełnią','Pełnia','Po pełni','Ostatnia kwadra','Sierp ubywający']:
+    ['New moon','Waxing crescent','First quarter','Waxing gibbous','Full moon','Waning gibbous','Last quarter','Waning crescent'];
+  const phase=$('phase'), blend=$('blend');
+  let angle=135, mix=1, transition=null, preview=false, dirty=false;
+  // Orthographic projection of the sunlit hemisphere. The terminator is a
+  // half ellipse. Mirroring the whole path puts waning light on the left.
+  function illumination(degrees){
+    const c=Math.cos(degrees*Math.PI/180);
+    return {terminator:c,fraction:(1-c)/2,side:degrees<=180?1:-1};
+  }
+  let light=illumination(angle);
+  const steps=document.querySelector('.steps');
+  phaseNames.forEach((name,i)=>{
+    const {terminator:c,side}=illumination(i*45);
+    const button=document.createElement('button');
+    button.type='button';button.title=name;button.setAttribute('aria-label',name);
+    button.dataset.phase=String(i*45);
+    button.innerHTML=`<svg viewBox="-12 -12 24 24" aria-hidden="true"><circle r="10" stroke="#90abba" fill="#121e2c"/>
+      <path transform="scale(${side} 1)" fill="currentColor" d="M0 -10A10 10 0 0 1 0 10A${Math.abs(c)<.001?0:Math.abs(c)*10} 10 0 0 ${c>0?0:1} 0 -10Z"/></svg>`;
+    button.onclick=()=>choosePhase(i*45);
+    steps.appendChild(button);
+  });
+  function updatePhase(degrees){
+    angle=degrees;phase.value=angle;light=illumination(angle);
+    const ix=angle%360===0?0:angle<90?1:angle===90?2:angle<180?3:angle===180?4:angle<270?5:angle===270?6:7;
+    const percent=Math.round(100*light.fraction);
+    const name=phaseNames[ix]+' · '+percent+'%';
+    $('phaseValue').textContent=name;
+    phase.setAttribute('aria-valuetext',name+tr(' illuminated',' oświetlenia'));
+    for(const b of steps.children)b.setAttribute('aria-pressed',+b.dataset.phase===angle%360);
+  }
   const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const out = document.getElementById('out'), octx = out.getContext('2d');
@@ -94,13 +213,14 @@
   function density(name) {
     [cw, ch] = DENS[name]; cols = Math.floor(OUT_W / cw); rows = Math.floor(OUT_H / ch); offY = (OUT_H - rows * ch) / 2;
     w = src.width = cols * SX; h = src.height = rows * SY; k = w / 960; first = true; fit();
-    label = cols + ' × ' + rows + ' = ' + (cols * rows).toLocaleString('en-US') + ' characters per frame'; st.textContent = label;
+    label = cols+' × '+rows+' = '+(cols*rows).toLocaleString(pl?'pl-PL':'en-US')+tr(' characters per frame',' znaków na klatkę');
+    st.textContent=label;g1.width=w>>1;g1.height=h>>1;
   }
 
   /* ---------- the scene, drawn small ---------- */
   function moonDisc(cx, cy, r) {
     ctx.save();
-    ctx.shadowColor = 'rgba(255,246,194,.55)'; ctx.shadowBlur = r * .6;
+    ctx.shadowColor='rgba(255,246,194,'+(.055+.48*light.fraction)+')';ctx.shadowBlur=r*.52;
     const g = ctx.createRadialGradient(cx - r * .3, cy - r * .3, r * .1, cx, cy, r);
     g.addColorStop(0, '#fffbe0'); g.addColorStop(.6, '#ece2ab'); g.addColorStop(1, '#a99d63');
     ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, r, 0, 6.3); ctx.fill(); ctx.shadowBlur = 0;
@@ -110,7 +230,16 @@
       ctx.fillStyle = 'rgba(120,110,70,.45)'; ctx.beginPath(); ctx.arc(x, y, cr, 0, 6.3); ctx.fill();
       ctx.fillStyle = 'rgba(255,251,224,.25)'; ctx.beginPath(); ctx.arc(x + cr * .18, y + cr * .18, cr * .8, 0, 6.3); ctx.fill();
     }
-    ctx.fillStyle = 'rgba(2,3,6,.55)'; ctx.beginPath(); ctx.arc(cx + r * .55, cy + r * .35, r * 1.05, 0, 6.3); ctx.fill();
+    // Subtract the night side with a cool earthshine tint. Even at new
+    // moon the outline and surface keep a little reflected light.
+    if(light.fraction<1){
+      const c=light.terminator, half=Math.PI/2;
+      ctx.translate(cx,cy);ctx.scale(light.side,1);
+      ctx.beginPath();ctx.arc(0,0,r,-half,half,true);
+      if(Math.abs(c)<1e-6)ctx.lineTo(0,-r);
+      else ctx.ellipse(0,0,r*Math.abs(c),r,0,half,3*half,c>0);
+      ctx.closePath();ctx.fillStyle='rgba(5,16,31,.947)';ctx.fill();
+    }
     ctx.restore();
   }
   function person(x, base, s, lean) {
@@ -207,21 +336,27 @@
   let grid;
   function fit() { grid = Ascii.grid(octx, cols, rows, cw, ch); }
   function render(dt) {
-    scene(t, dt);
+    if(preview)first=true;
+    scene(t,dt);
+    compose();
+  }
+  function compose() {
     octx.setTransform(1, 0, 0, 1, 0, 0); octx.globalAlpha = 1; octx.globalCompositeOperation = 'source-over';
     octx.fillStyle = '#000'; octx.fillRect(0, 0, OUT_W, OUT_H);
     if (mode !== 'source') {
       Ascii.paint(grid, ctx.getImageData(0, 0, w, h).data, w, {sx: SX, sy: SY, floor: 14, lift: .45, offY, overlay: overlay(t)});   // 14: the near-black background stays empty
       if (glow) {   // bloom comes from the small scene canvas itself, softened once more
-        g1.width = w >> 1; g1.height = h >> 1; g1x.drawImage(src, 0, 0, g1.width, g1.height);
+        g1x.drawImage(src, 0, 0, g1.width, g1.height);
         octx.globalCompositeOperation = 'lighter'; octx.globalAlpha = .5; octx.drawImage(g1, 0, offY, cols * cw, rows * ch); octx.globalAlpha = 1;
       }
       octx.globalCompositeOperation = 'source-over';
     }
     if (mode !== 'ascii') {
       const x0 = mode === 'split' ? OUT_W / 2 : 0, f = x0 / OUT_W;
-      octx.fillStyle = '#020306'; octx.fillRect(x0, 0, OUT_W - x0, OUT_H);
+      // One source-over pass blends the original image with the same ASCII frame.
+      octx.globalAlpha=mode==='blend'?1-mix:1;
       octx.drawImage(src, w * f, 0, w * (1 - f), h, x0, offY, OUT_W - x0, rows * ch);
+      octx.globalAlpha=1;
       if (mode === 'split') { octx.fillStyle = '#FCEE0A'; octx.fillRect(x0 - 1, 0, 2, OUT_H); }
     }
     const fade = Math.max(clamp((t - (END - FADE)) / FADE), 1 - clamp(t / 400));
@@ -234,44 +369,114 @@
   function seek(T) { reset(); for (let x = 0; x < Math.min(T, FLIGHT); x += 16.67) scene(x, 16.67); t = T; render(0); }   // ?t=12000 opens a still frame
   function tick(now) {
     const dt = Math.min(50, now - (prev || now)); prev = now;
-    if (playing && visible) {
-      t += dt;
-      if (t >= END) { if (rec) stopRec(); t = 0; reset(); }
-      const a = performance.now(); render(dt); cost = cost * .9 + (performance.now() - a) * .1;
-      if (++frames % 20 === 0) st.textContent = label + ' · ' + cost.toFixed(1) + ' ms to draw';
+    if(transition){
+      const p=clamp((now-transition.start)/480);
+      setMix(transition.from+(transition.to-transition.from)*ease(p));
+      if(p===1)transition=null;
+    }
+    if ((visible || rec) && (playing || dirty)) {
+      if(playing){
+        t += dt;
+        if(t>=END){if(rec)stopRec();t=0;reset();}
+      }
+      const a=performance.now();
+      if(playing || dirty===2)render(playing?dt:0);
+      else compose();
+      dirty=false;cost=cost*.9+(performance.now()-a)*.1;
+      if(++frames%20===0)st.textContent=label+' · '+cost.toFixed(1)+tr(' ms to draw',' ms na klatkę');
     }
     requestAnimationFrame(tick);
   }
-  const recBtn = document.getElementById('rec');
-  function stopRec() { if (rec) { rec.stop(); rec = null; recBtn.classList.remove('on'); recBtn.textContent = '● record clip'; } }
-  recBtn.onclick = () => {
-    if (rec) return stopRec();
-    if (!window.MediaRecorder || !out.captureStream) { st.textContent = 'recording is not supported in this browser'; return; }
-    const type = ['video/mp4;codecs=avc1.640028', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find(x => MediaRecorder.isTypeSupported(x));
-    const chunks = [], r = new MediaRecorder(out.captureStream(60), {mimeType: type, videoBitsPerSecond: 16e6});
-    r.ondataavailable = e => e.data.size && chunks.push(e.data);
-    r.onstop = () => {
-      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(chunks, {type}));
-      a.download = 'moon-ascii.' + (type.includes('mp4') ? 'mp4' : 'webm'); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-    };
-    t = 0; reset(); playing = true; playBtn.textContent = 'pause'; rec = r; r.start();
-    recBtn.classList.add('on'); recBtn.textContent = '■ recording …';
+  const recBtn=$('rec'), playBtn=$('play'), modes=document.querySelectorAll('[data-mode]');
+  const setPlay=value=>{
+    playing=value;
+    playBtn.textContent=playing?tr('Ⅱ Pause','Ⅱ Pauza'):tr('▶ Play','▶ Wznów');
+    if(playing)preview=false;
   };
-  const playBtn = document.getElementById('play');
-  playBtn.onclick = () => { playing = !playing; playBtn.textContent = playing ? 'pause' : 'play'; };
-  document.getElementById('again').onclick = () => { t = 0; reset(); if (!playing) render(16.67); };
-  const group = (attr, fn) => document.querySelectorAll('[data-' + attr + ']').forEach(b => b.onclick = () => {
-    document.querySelectorAll('[data-' + attr + ']').forEach(x => x.setAttribute('aria-pressed', x === b)); fn(b.dataset[attr]); if (!playing) render(0);
+  function choosePhase(degrees){
+    updatePhase(degrees);
+    // Inspect from a stable point just before touchdown. Scrubbing needs
+    // just one canvas render per display frame, never a seek through the film.
+    if(!rec){
+      if(!preview)reset();
+      preview=true;t=7980;setPlay(false);
+    }
+    dirty=2;
+  }
+  phase.oninput=()=>choosePhase(+phase.value);
+  function setMix(value,split=false){
+    mix=clamp(value);
+    mode=split?'split':mix===0?'source':mix===1?'ascii':'blend';
+    blend.value=Math.round(mix*100);
+    const valueText=split?tr('Split view','Porównanie'):Math.round(mix*100)+'% ASCII';
+    $('blendValue').textContent=valueText;blend.setAttribute('aria-valuetext',valueText);
+    for(const button of modes)button.setAttribute('aria-pressed',mode===button.dataset.mode);
+    dirty=dirty||1;
+  }
+  blend.oninput=()=>{transition=null;setMix(+blend.value/100);};
+  modes.forEach(b=>b.onclick=()=>{
+    transition=null;
+    if(b.dataset.mode==='split')return setMix(.5,true);
+    const target=b.dataset.mode==='source'?0:1;
+    if(RM || target===mix)setMix(target);
+    else transition={start:performance.now(),from:mix,to:target};
   });
-  group('mode', v => { mode = v; });
-  group('dens', v => { density(v); });
-  const glowBtn = document.getElementById('glow');
-  glowBtn.onclick = () => { glow = !glow; glowBtn.setAttribute('aria-pressed', glow); if (!playing) render(0); };
-
-  density('normal'); reset();
-  const still = new URLSearchParams(location.search).get('t');
-  if (still !== null) { playing = false; playBtn.textContent = 'play'; seek(Math.max(0, Math.min(END - FADE, +still || 0))); }
-  else if (RM) { playBtn.textContent = 'play'; if (document.documentElement.classList.contains('embed')) seek(13000); else render(16.67); }   // reduced motion: embedded, show the finished frame instead of an empty start
+  document.querySelectorAll('[data-dens]').forEach(b=>b.onclick=()=>{
+    document.querySelectorAll('[data-dens]').forEach(x=>x.setAttribute('aria-pressed',x===b));
+    density(b.dataset.dens);dirty=2;
+  });
+  $('glow').onclick=()=>{
+    glow=!glow;$('glow').setAttribute('aria-pressed',glow);dirty=dirty||1;
+  };
+  playBtn.onclick=()=>setPlay(!playing);
+  $('again').onclick=()=>{t=0;reset();setPlay(true);};
+  const recordLabel=tr('● Record clip','● Nagraj klip');
+  recBtn.textContent=recordLabel;
+  function stopRec(){
+    if(!rec)return;
+    const r=rec;rec=null;
+    if(r.state!=='inactive')r.stop();
+    recBtn.classList.remove('on');recBtn.textContent=recordLabel;
+    playBtn.disabled=false;$('again').disabled=false;
+  }
+  recBtn.onclick=()=>{
+    if(rec)return stopRec();
+    let stream;
+    try{
+      const type=['video/mp4;codecs=avc1.640028','video/mp4','video/webm;codecs=vp9','video/webm'].find(x=>MediaRecorder.isTypeSupported(x));
+      stream=out.captureStream(60);
+      const chunks=[],r=new MediaRecorder(stream,{mimeType:type,videoBitsPerSecond:16e6});
+      r.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
+      r.onstop=()=>{
+        stream.getTracks().forEach(track=>track.stop());
+        if(rec===r)stopRec();
+        if(!chunks.length)return;
+        const format=type||r.mimeType||chunks[0].type;
+        const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(chunks,{type:format}));
+        a.download='moon-ascii.'+(format.includes('mp4')?'mp4':'webm');
+        a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+      };
+      r.start();rec=r;t=0;reset();setPlay(true);
+      recBtn.classList.add('on');recBtn.textContent=tr('■ Stop recording','■ Zakończ nagranie');
+      playBtn.disabled=true;$('again').disabled=true;
+    } catch{
+      stream?.getTracks().forEach(track=>track.stop());
+      recBtn.textContent=tr('Recording unavailable','Nagranie niedostępne');recBtn.disabled=true;
+    }
+  };
+  function configured(key,limit,fallback){
+    return params.has(key) && Number.isFinite(+params.get(key))?
+      Math.max(0,Math.min(limit,Math.round(+params.get(key)))):fallback;
+  }
+  density('normal');reset();
+  updatePhase(configured('phase',360,135));setMix(configured('mix',100,100)/100);
+  const still=params.get('t');
+  if(still!==null){setPlay(false);seek(Math.max(0,Math.min(END-FADE,+still||0)));dirty=false;}
+  else if(params.has('phase'))choosePhase(angle);
+  else if(RM){
+    if(embedded){setPlay(false);seek(13000);dirty=false;}
+    else choosePhase(angle);
+  } else setPlay(true);
   requestAnimationFrame(tick);
 })();
 </script>

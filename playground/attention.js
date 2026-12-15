@@ -1,5 +1,5 @@
 let ghostModel;
-function mountAttention(root, tr) {
+function mountAttention(root, tr, register) {
   'use strict';
   const $ = id => root.querySelector('#' + id);
   const mark = ch => ch === ' ' ? '·' : ch === '\n' ? '↵' : ch;
@@ -158,6 +158,20 @@ function mountAttention(root, tr) {
     $('example').onclick = () => { prompt.value = examples[example++ % examples.length]; inspect(); };
     prompt.oninput = inspect;
     inspect();
+    register?.(() => ({prompt: prompt.value, row, layer, example}), state => {
+      if (typeof state.prompt !== 'string' || state.prompt.length > max ||
+          !Number.isInteger(state.layer) || state.layer < 0 || state.layer >= model.config.n_layer ||
+          !Number.isSafeInteger(state.example) || state.example < 0) throw Error();
+      const n = model.clean(state.prompt).length;
+      if (!Number.isInteger(state.row) || state.row < (n ? 0 : -1) || state.row >= n) throw Error();
+      prompt.value = state.prompt;
+      layer = state.layer;
+      example = state.example;
+      inspect();
+      row = state.row;
+      slider.value = Math.max(1, row + 1);
+      render();
+    });
     observer = new ResizeObserver(draw);
     observer.observe(canvas);
   }

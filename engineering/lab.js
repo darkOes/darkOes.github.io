@@ -15,14 +15,17 @@
   let pl=document.documentElement.lang==='pl';
   const t=(en,polish)=>pl?polish:en;
   const number=(num,digits=0)=>num.toLocaleString(pl?'pl-PL':'en-US',{minimumFractionDigits:digits,maximumFractionDigits:digits});
-  const pct=v=>v>0&&v<.0005?'<0.1%':number(v*100,1)+'%';
+  const pct=v=>v>0&&v<.0005?t('<0.1%','<0,1%'):number(v*100,1)+'%';
   const show=ch=>ch===' '?'␣':ch==='\n'?'↵':ch;
   const spoken=ch=>ch===' '?t('space','spacja'):ch==='\n'?t('newline','nowy wiersz'):ch;
   const best=values=>values.indexOf(Math.max(...values));
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  let lite=false;
+  try{lite=localStorage.getItem('dk-lite')==='1';}catch{}
+  const lowMotion=()=>lite || reduced.matches;
   const settings=[{temperature:.6,k:8},{temperature:1.2,k:45}];
   let worker,meta,result,seq=0,pos=null,timer,focus=4,clock,loading='busy',runningSample=false;
-  let training,history=[],trainingTimer,logView=false;
+  let training,history=[],trainingTimer,logView=false,lesson=0,revealed=false;
   const prompt=$('prompt');
   const valid=()=>!!result?.prefix.length;
   const prefix=()=>result.prefix.map(id=>meta.vocab[id]).join('');
@@ -35,6 +38,8 @@
     $('lang').textContent=t('PL','EN');
     $('lang').lang=t('pl','en');
     $('lang').setAttribute('aria-label',t('Zmień język na polski','Switch to English'));
+    $('spinLeft').setAttribute('aria-label',t('Rotate left','Obróć w lewo'));
+    $('spinRight').setAttribute('aria-label',t('Rotate right','Obróć w prawo'));
     for(let i=0;i<2;i++) {
       $('head'+i).textContent=(i?'B':'A')+'  /  '+t('Sampling','Losowanie');
       $('temp'+i).textContent=t('Temperature','Temperatura');
@@ -47,7 +52,12 @@
   }
   $('lang').onclick=()=>{
     pl=!pl;
-    try{localStorage.setItem('dk-lang',pl?'pl':'en');}catch{}
+    if(window.self===window.top)try{localStorage.setItem('dk-lang',pl?'pl':'en');}catch{}
+    if(new URLSearchParams(location.search).has('lang')){
+      const url=new URL(location.href);
+      url.searchParams.set('lang',pl?'pl':'en');
+      window.history.replaceState(null,'',url);
+    }
     localize();
   };
   function nav() {
@@ -76,7 +86,7 @@
     worker?.terminate();
     loading='busy';status();
     try {
-      worker=new Worker('worker.js');
+      worker=new Worker('worker.js?v=3d1');
       worker.onerror=failed;
       worker.onmessage=({data})=>{
         if(data.type==='error')return failed();
@@ -110,6 +120,7 @@
   }
   function inspect(delay=0){
     stopPlay();clearSamples();
+    revealed=false;
     $('generate').disabled=true;
     $('workspace').setAttribute('aria-busy','true');
     const id=++seq;
@@ -148,6 +159,13 @@
       (!n?empty():t('Select a token to stop the context there.','Kliknij token, by zakończyć na nim kontekst.'));
     $('whole').disabled=!n||result.ids.length===n;
     $('context').textContent=n?prefix():'—';
+    const active=tokens.querySelector('[aria-pressed=true]');
+    if(active)keepVisible(tokens,active);
+  }
+  function keepVisible(list,item) {
+    if(item.offsetTop<list.scrollTop || item.offsetTop+item.offsetHeight>list.scrollTop+list.clientHeight){
+      list.scrollTop=item.offsetTop-(list.clientHeight-item.offsetHeight)/2;
+    }
   }
   function drawCircuit() {
     const root=$('circuit');root.replaceChildren();
@@ -200,8 +218,9 @@
   $('step').onclick=()=>{stopPlay();focus=(focus+1)%5;renderFlow();};
   $('tour').onclick=()=>{
     if(!valid()){prompt.value='The Robots are ';pos=null;inspect();prompt.focus();return;}
-    $('layers').scrollIntoView({behavior:reduced.matches?'instant':'smooth'});
-    stopPlay();play();
+    $('orbit').scrollIntoView({behavior:lowMotion()?'instant':'smooth'});
+    stopPlay();
+    if(lowMotion()){focus=1;renderFlow();}else play();
   };
   const stages=Array.from({length:5},(_,i)=>{
     const button=el('button','stage');
@@ -209,10 +228,96 @@
     button.onclick=()=>{stopPlay();focus=i;renderFlow();};
     $('flow').append(button);return button;
   });
+  function selectLayer(index) {
+    if(!valid())return;
+    stopPlay();focus=index;renderFlow();
+  }
+  const orbit=EngineeringOrbit.mount($('volume'),selectLayer,lowMotion);
+  const planes=Array.from({length:4},(_,i)=>{
+    const b=el('button');b.type='button';
+    b.onclick=()=>selectLayer(i+1);
+    $('planes').append(b);
+    return b;
+  });
+  const symbol=probs=>show(meta.vocab[best(probs)]);
+  const prediction=probs=>symbol(probs)+' · '+pct(probs[best(probs)]);
+  function renderOrbit(){
+    const {states}=result;
+    orbit(states,focus);
+    const labels=[];
+    planes.forEach((b,i)=>{
+      const p=states[i+1]?.probs;
+      b.disabled=!p;
+      b.setAttribute('aria-pressed',String(focus===i+1));
+      b.replaceChildren(el('span','',layerName(i+1)),el('b','',p?symbol(p):'—'),el('small','',p?pct(p[best(p)]):'—'));
+      if(p)labels.push(layerName(i+1)+' · '+prediction(p));
+    });
+    $('volume').setAttribute('aria-label',labels.join('. ')||empty());
+    const attention=states[focus]?.attention;
+    const index=attention?best(attention):null;
+    $('orbitFocus').textContent=!valid()?empty():!focus?
+      t('Embedding · before the first block','Osadzenie · przed pierwszym blokiem'):
+      layerName(focus)+t(' · Peak attention ',' · Największa uwaga ')+
+      '#'+(index+1)+' '+show(meta.vocab[result.prefix[index]])+' · '+pct(attention[index]);
+    renderLesson();
+  }
+  const tasks=[
+    ['Does the winner change?', 'Czy lider się zmienia?',
+      'Start with the embedding. Which character leads after four blocks?',
+      'Zacznij od osadzenia. Jaki znak wygra po czterech blokach?',
+      'Compare predictions','Porównaj prognozy'],
+    ['Where does attention go?', 'Dokąd płynie uwaga?',
+      'Look for the brightest point in block 1. Does block 4 focus on the same position?',
+      'Znajdź jasny punkt w bloku 1. Czy w bloku 4 wygra ta sama pozycja?',
+      'Compare positions','Porównaj pozycje'],
+    ['One character less', 'O znak mniej',
+      'What would GHOST predict without the last character? Compare both contexts.',
+      'Co przewidzi GHOST po usunięciu ostatniego znaku? Porównaj oba konteksty.',
+      'Test shorter context','Sprawdź krótszy tekst']
+  ];
+  function renderLesson(){
+    const {states:s,previous,prefix:ids}=result;
+    const task=tasks[lesson],run=$('testIdea'),output=$('finding');
+    $('lessonCount').textContent=(lesson+1)+' / '+tasks.length;
+    $('lessonTitle').textContent=t(task[0],task[1]);
+    $('lessonText').textContent=t(task[2],task[3]);
+    $('prevLesson').disabled=!lesson;
+    $('nextLesson').textContent=lesson===2?t('Restart','Od nowa'):t('Next →','Dalej →');
+    run.textContent=revealed?t('Try again','Spróbuj ponownie'):t(task[4],task[5]);
+    run.disabled=!valid()||(lesson===2&&!previous);
+    if(run.disabled){
+      output.textContent=lesson===2?t('Use at least two tokens.','Użyj przynajmniej dwóch tokenów.'):empty();
+      return;
+    }
+    const position=i=>{
+      const a=s[i].attention,index=best(a);
+      return '#'+(index+1)+' '+show(meta.vocab[ids[index]])+' · '+pct(a[index]);
+    };
+    const pair=(a,b)=>a+(revealed?'  →  '+b:'  →  ?');
+    if(lesson===0)output.textContent=pair(prediction(s[0].probs),prediction(s[4].probs));
+    if(lesson===1)output.textContent=pair(position(1),position(4));
+    if(lesson===2)output.textContent=ids.length+' → '+(ids.length-1)+t(' tokens',' tokenów')+'\n'+pair(prediction(s[4].probs),prediction(previous));
+    if(!revealed)return;
+    const same=lesson===1?best(s[1].attention)===best(s[4].attention):
+      best(lesson===0?s[0].probs:previous)===best(s[4].probs);
+    output.textContent+='\n'+(lesson===1?
+      (same?t('Same position.','Ta sama pozycja.'):t('The peak moved.','Zmieniła się pozycja.')):
+      (same?t('Same top character.','Nadal prowadzi ten sam znak.'):t('A different character leads.','Prowadzi inny znak.')));
+  }
+  function changeTask(index) {
+    lesson=index;revealed=false;stopPlay();focus=[0,1,4][lesson];renderFlow();
+  }
+  $('prevLesson').onclick=()=>changeTask(Math.max(0,lesson-1));
+  $('nextLesson').onclick=()=>changeTask((lesson+1)%tasks.length);
+  $('testIdea').onclick=()=>{
+    if(revealed)return changeTask(lesson);
+    revealed=true;selectLayer(4);
+  };
   function renderFlow(){
     drawCircuit();
     const {states,embedding,prefix:ids}=result;
     const ok=valid(), strip=$('attention');
+    renderOrbit();
     strip.replaceChildren();strip.classList.toggle('vector',focus===0&&ok);
     $('step').disabled=$('play').disabled=!ok;
     $('play').textContent=clock?t('Pause','Pauza'):t('Play ▶','Odtwórz ▶');
@@ -249,6 +354,7 @@
       chip.style.setProperty('--strength',.09+.86*rel);
       chip.title='#'+(i+1)+' · '+pct(v);chip.append(el('small','',pct(v)));strip.append(chip);
     });
+    keepVisible(strip,strip.children[strongest]);
     $('attentionHint').textContent=t('Attention for this block, averaged over four heads. Brighter cells carry more weight.','Uwaga w tym bloku, uśredniona po czterech głowach. Jaśniejsze pola mają większą wagę.');
   }
   function settingsLabel(i) {
@@ -271,7 +377,7 @@
   const choices=Array.from({length:6},()=>{
     const button=el('button','choice');button.type='button';
     button.onclick=()=>{
-      if(!valid()||result.prefix.length>=80)return;
+      if(!valid()||result.prefix.length>=128)return;
       prompt.value=prefix()+meta.vocab[+button.dataset.id];pos=null;focus=4;inspect();
     };
     $('distribution').append(button);return button;
@@ -284,7 +390,7 @@
     choices.forEach((btn,i)=>{
       const id=ids[i];btn.hidden=id===undefined;
       if(btn.hidden)return;
-      btn.disabled=result.prefix.length>=80;
+      btn.disabled=result.prefix.length>=128;
       btn.dataset.id=id;btn.replaceChildren(el('b','',show(meta.vocab[id])));
       let description=spoken(meta.vocab[id]);
       compare.forEach((p,j)=>{
@@ -296,8 +402,9 @@
       btn.setAttribute('aria-label',description);
     });
     $('remainder').textContent=!valid()?empty():
-      (result.prefix.length>=80?t('80 characters reached. ','Osiągnięto 80 znaków. '):'')+
+      (result.prefix.length>=128?t('128 characters reached. ','Osiągnięto 128 znaków. '):'')+
       t('Other characters','Pozostałe znaki')+'   A '+pct(Math.max(0,left[0]))+'  ·  B '+pct(Math.max(0,left[1]));
+    $('rollover').hidden=result.prefix.length+40<=128;
     $('generate').disabled=!valid()||runningSample;
   }
   $('seed').oninput=()=>{if(runningSample)seq++;clearSamples();};
@@ -387,5 +494,22 @@
   document.addEventListener('visibilitychange',()=>{
     if(document.hidden){stopPlay();stopTrain();if(meta)drawLoss();}
   });
-  localize();drawCircuit();init();
+  function receive() {
+    const incoming=Engineering.fromHash(location.hash);
+    if(!incoming)return;
+    $('importRow').hidden=false;
+    prompt.value=incoming.prompt;
+    $('seed').value=incoming.seed;
+    pos=null;focus=4;lesson=0;
+    incoming.settings.forEach((s,i)=>{
+      Object.assign(settings[i],s);
+      $('temperatureInput'+i).value=s.temperature;
+      $('kInput'+i).value=s.k;
+      settingsLabel(i);
+    });
+    if(loading==='ready')inspect();
+    $('tokenizer').scrollIntoView({block:'start'});
+  }
+  addEventListener('hashchange',receive);
+  localize();receive();drawCircuit();init();
 })();
