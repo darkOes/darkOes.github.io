@@ -61,6 +61,10 @@
       a.classList.toggle('sky-active',live && a.dataset.skyApp===(detail.app||space));
       const label=labels[a.dataset.skyApp];
       if(label)a.setAttribute('aria-label',live?(DK.pl?'Otwórz ':'Open ')+label:a.dataset.classicLabel);
+      if(changed&&a.dataset.skyApp==='lab'){
+        a.setAttribute('href',live?'engineering/':a.dataset.classicHref);
+        a.querySelector('span').textContent=live?'AI Engineering Lab':a.dataset.classicHint;
+      }
     }
     if(changed){
       trip=null;drift=skin.offset;
@@ -157,6 +161,10 @@
     byId('sky-settings').append(expand);city.append(exitCity);
     for(const [i,a] of Array.from(map.children).entries()){
       const app=destinations[i];a.dataset.skyApp=app;
+      if(app==='lab'){
+        a.dataset.classicHref=a.getAttribute('href');
+        a.dataset.classicHint=a.querySelector('span').textContent;
+      }
       if(labels[app]){
         a.dataset.classicLabel=a.getAttribute('aria-label');
         const label=document.createElement('strong');

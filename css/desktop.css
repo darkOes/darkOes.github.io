@@ -26,7 +26,7 @@ body.city-open #lost-channel{display:none}
 body.city-open #gh-buddy{visibility:hidden}
 body:has(#dk-os[open],#sky-story[open]){overflow:hidden}
 /* darkOes OS */
-#dk-os{--os-accent:#68f6e2;--edge:#304052;--panel:#0a101d;width:100%;height:100%;height:100dvh;
+#dk-os{--edge:#304052;--panel:#0a101d;width:100%;height:100%;height:100dvh;
   max-width:none;max-height:none;inset:0;border:0;margin:0;padding:0;background:#080b1a;color:#e1e9fa;
   font:14px/1.5 'JetBrains Mono',Consolas,monospace;overflow:hidden;color-scheme:dark;isolation:isolate}
 #dk-os[open]{display:flex;flex-direction:column}

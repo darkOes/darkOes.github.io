@@ -64,6 +64,10 @@
           <button type="button" data-cc="sky-winter">${icon('winter')}<span>${t('Winter','Zima')}</span><i></i></button>
           <button type="button" data-cc="effects">${icon('effects')}<span>${t('Effects','Efekty')}</span><i></i></button>
         </div>
+        <div class="dkcc-city-hint" data-cc="hint" role="status" hidden>
+          <span>${t('Time and weather only affect the city wallpaper.','Pora dnia i pogoda są widoczne na tapecie Miasto.')}</span>
+          <button type="button" data-cc="show-city">${t('Use city','Włącz Miasto')}</button>
+        </div>
         <section>
           <h3>${t('Wallpaper','Tapeta')}</h3>
           <div class="dkcc-paper">${papers.map(([id,en,pl])=>`
@@ -132,6 +136,7 @@
       const {accent,wallpaper}=theme();
       colors.forEach(([c],i)=>pressed(find('sw'+i),c===accent.toLowerCase()));
       papers.forEach(([id])=>pressed(find(id),id===wallpaper));
+      find('hint').hidden=wallpaper==='city';
     }
     function setTheme(delta){
       window.DKOS.setTheme({...theme(),...delta});
@@ -140,6 +145,10 @@
     }
     colors.forEach(([accent],i)=>on(find('sw'+i),'click',()=>setTheme({accent})));
     papers.forEach(([wallpaper])=>on(find(wallpaper),'click',()=>setTheme({wallpaper})));
+    on(find('show-city'),'click',()=>{
+      setTheme({wallpaper:'city'});
+      find('city').focus({preventScroll:true});
+    });
     const links=['sky-hour','sky-wx','sky-winter','effects','lang'];
     function syncLinks(){
       for(const id of links){

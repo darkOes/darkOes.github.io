@@ -105,6 +105,10 @@
   brand.setAttribute('aria-label','darkOes OS · '+apps.menu[0]);
   const menu=el('div','os-drawer');menu.hidden=true;menu.id='os-apps';
   const launchGrid=el('div','os-grid');
+  function returnToMenuButton(){
+    const target=prevMenu===brand||!compact()?brand:icons.get('menu');
+    target.focus({preventScroll:true});
+  }
   function toggleMenu(source){
     const opening=!!source&&menu.hidden;
     menu.hidden=!opening;
@@ -129,7 +133,7 @@
     launchGrid.append(category);
   }
   const menuTop=el('div','os-drawer-head');
-  const dismiss=button('×','',()=>{toggleMenu();prevMenu?.focus();});
+  const dismiss=button('×','',()=>{toggleMenu();returnToMenuButton();});
   dismiss.setAttribute('aria-label',t('Close menu','Zamknij menu'));
   menuTop.append(el('strong','',t('Applications','Aplikacje')),tile('search','os-tool',true),dismiss);
   menu.append(menuTop,group,launchGrid);
@@ -341,11 +345,6 @@
         }else if(key!=='menu'&&b.classList.contains('os-shortcut'))b.setAttribute('aria-pressed',String(selected));
       }
     }
-    group.replaceChildren();
-    for(const win of windows.values()){
-      const b=button('','os-recall',()=>{toggleMenu();recall(win);});
-      b.append(glyph(win.key),el('span','',apps[win.key][0]));group.append(b);
-    }
     group.hidden=!windows.size;
     syncMenu();relayFlight();
   }
@@ -363,11 +362,20 @@
   function dispose(win){
     if(win.key==='fm')window.DKRadio?.unmount();
     if(win.key==='settings')window.DKControls?.unmount();
+    for(const child of windows.values())if(child.origin?.gallery===win)child.origin=null;
     if(win.marker)win.marker.replaceWith(win.section);
+    win.recallButton.remove();
     win.box.remove();windows.delete(win.key);
   }
   function hide(win,destroy=false){
     if(destroy)dispose(win);else win.min=true;
+    const origin=win.origin;
+    win.origin=null;
+    if(origin&&windows.get(origin.gallery.key)===origin.gallery&&!origin.gallery.min){
+      recall(origin.gallery);
+      if(!origin.card.hidden)origin.card.focus({preventScroll:true});
+      return;
+    }
     const next=showing().sort((a,b)=>b.box.style.zIndex-a.box.style.zIndex)[0];
     if(!next)space='city';
     focusWin(next||null);
@@ -384,6 +392,9 @@
       // Internal pages remain usable as standalone sites. In the shell, keep local links in the right workspace.
       const doc=frame.contentDocument;
       if(!doc)return;
+      doc.addEventListener('keydown',e=>{
+        if(win===active&&!doc.querySelector('dialog[open]'))switchShortcut(e);
+      },true);
       doc.addEventListener('pointerdown',()=>{if(win!==active)focusWin(win,false);if(!menu.hidden)toggleMenu();},true);
       doc.addEventListener('click',e=>{
         const link=e.target.closest('a[href]');
@@ -420,6 +431,9 @@
       x:(work.clientWidth-w)*(spaces.includes(key)||key==='whoami'||key==='contact'?.5:.23)+n*32,
       y:(work.clientHeight-h)*.41+n*22};
     windows.set(key,win);
+    win.recallButton=button('','os-recall',()=>{toggleMenu();recall(win);});
+    win.recallButton.append(glyph(key),el('span','',apps[key][0]));
+    group.append(win.recallButton);
     box.tabIndex=-1;box.dataset.window=key;
     box.setAttribute('role','group');box.setAttribute('aria-label',apps[key][0]);
     const control=(symbol,cls,label,run)=>{
@@ -469,7 +483,9 @@
     head.onpointerup=()=>{if(drag?.snap){win.snap=drag.snap;place(win);}};
     head.onlostpointercapture=()=>{drag=null;delete work.dataset.snap;document.dispatchEvent(new Event('dk-window-move'));};
     focusWin(win);
-    if(key==='files'||key==='arcade')win.filter=window.DKGallery(body,key,launch);
+    if(key==='files'||key==='arcade'){
+      win.filter=window.DKGallery(body,key,(id,card)=>launch(id,false,{gallery:win,card}));
+    }
     if(key==='settings')window.DKControls?.mount(body);
     if(key==='fm')window.DKRadio?.mount(body);
     if(key==='mail')inbox(body);
@@ -485,10 +501,10 @@
       {title:'darkOes OS',body:'Odwiedzony pulpit · '+apps[key][0]+'.'});
     return win;
   }
-  function launch(key='city',toggle=false){
+  function launch(key='city',toggle=false,origin=null){
     if(!hasApp(key))return;
     if(key==='menu'){toggleMenu(icons.get('menu'));return;}
-    if(!menu.hidden)toggleMenu();
+    if(!menu.hidden){toggleMenu();returnToMenuButton();}
     if(expanded())window.DKCity?.close();
     if(key==='classic'){
       save('classic',true);activateClassic();return;
@@ -520,15 +536,18 @@
     if(!Object.hasOwn(sizes,key))return;
     let win=windows.get(key);
     if(win===active&&toggle)return hide(win);
-    if(spaces.includes(key))space=key;
     const path=mission?routes.flight+'?story='+mission:routes[key];
-    if(mission&&win&&path!==win.path){
-      if(!window.confirm(t('Leave the current flight and open this mission?','Opuścić obecny lot i otworzyć misję?'))) {recall(win);return;}
+    if(key==='flight'&&win&&path!==win.path&&(mission||origin)){
+      const prompt=mission?t('Leave the current flight and open this mission?','Opuścić obecny lot i otworzyć misję?'):
+        t('Leave the current mission and open the Night Flight menu?','Opuścić obecną misję i otworzyć menu Night Flight?');
+      if(!window.confirm(prompt))return;
       dispose(win);win=null;
     }
+    if(spaces.includes(key))space=key;
     if(win){
       win.space=space;focusWin(win);
     }else win=spawn(key,path);
+    win.origin=origin;
     if(security){win.filter('security');win.security=true;}
     else if(key==='files'&&win.security){win.filter('');win.security=false;}
   }
@@ -637,13 +656,17 @@
       }
     },{passive:false});
   }
+  function switchShortcut(e){
+    if(!e.ctrlKey||!e.altKey||e.shiftKey||e.metaKey||e.isComposing||e.defaultPrevented||
+       !['ArrowRight','ArrowLeft'].includes(e.key)||!os.open||dialogOpen()||expanded()||$('gw').classList.contains('on'))return;
+    e.preventDefault();e.stopPropagation?.();
+    if(!e.repeat)stepSpace(e.key==='ArrowRight'?1:-1);
+  }
   document.addEventListener('keydown',e=>{
     if(!os.open||dialogOpen()||expanded()||e.defaultPrevented||$('gw').classList.contains('on'))return;
-    if(e.ctrlKey&&e.altKey&&['ArrowRight','ArrowLeft'].includes(e.key)){
-      e.preventDefault();stepSpace(e.key==='ArrowRight'?1:-1);
-    }
+    switchShortcut(e);
     if(e.key!=='Escape'||e.repeat)return;
-    if(!menu.hidden){e.preventDefault();toggleMenu();prevMenu?.focus();return;}
+    if(!menu.hidden){e.preventDefault();toggleMenu();returnToMenuButton();return;}
     if(active){e.preventDefault();hide(active);}
   });
   document.addEventListener('pointerdown',e=>{

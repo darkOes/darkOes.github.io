@@ -16,9 +16,9 @@
     ['arena','Prompt Injection Arena','security','prompt-injection-arena/',['AI',t('Simulation','Symulacja')],
       'Test eight simulated guards and see why they accept or reject a prompt.',
       'Sprawdź, jak ośmiu wirtualnych strażników ocenia Twoje polecenia.'],
-    ['playground','AI Playground','ai','playground/',['JavaScript','Canvas'],
-      'Steer a car with a neural network and explore four more experiments.',
-      'Sprawdź, jak sieć kieruje autem i wypróbuj cztery inne eksperymenty.'],
+    ['playground','AI Playground','ai','playground/',['Q-learning','Canvas','JavaScript'],
+      'Watch a car learn to drive by trial and error. Try four more experiments.',
+      'Zobacz, jak auto uczy się jeździć metodą prób i błędów. Sprawdź też cztery inne eksperymenty.'],
     ['0203','PROJECT 02:03','arcade','night-flight/?story=0203',['Night Flight','0+2=1'],
       'Pick up a signal at 02:03. Decide who gets to hear the recording.',
       'Odbierz sygnał o 02:03. Zdecyduj, kto usłyszy nagranie.'],
@@ -85,7 +85,7 @@
         heading.append(el('span','pg-sr',' · '+card.title));
       }else card.onclick=e=>{
         if(e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
-        e.preventDefault();launch(id);
+        e.preventDefault();launch(id,card);
       };
       art.setAttribute('aria-hidden','true');art.append(window.DKProjectArt(id));
       for(const tag of tags)tech.append(el('span','',tag));
@@ -95,7 +95,8 @@
         copy.prepend(el('span','pg-feature',t('Free flight  /  Neon Rush','Swobodny lot  /  Neon Rush')));
       }
       card.append(art,copy);grid.append(card);
-      cards.push({card,kind,words:clean([title,group,options[kind],...tags,tags.includes('JS')?'JavaScript':'',en,pl].join(' '))});
+      const aliases=tags.includes('JS')||tags.includes('JavaScript')?'JavaScript JS':'';
+      cards.push({card,kind,words:clean([id,title,group,options[kind],...tags,aliases,en,pl].join(' '))});
     }
     function render(){
       const words=clean(input.value).split(/\s+/);
@@ -120,6 +121,11 @@
     }
     const show=cat=>{input.value='';select(cat);};
     reset.onclick=()=>{show('all');input.focus();};
+    input.addEventListener('keydown',e=>{
+      if(e.key==='Escape'&&input.value&&!e.isComposing){
+        e.preventDefault();input.value='';render();
+      }
+    });
     input.oninput=render;select('all');
     return show;
   };

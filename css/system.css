@@ -43,10 +43,15 @@ body.os-live.city-open #dk-os{visibility:hidden}
 .os-menu-name{border-left:1px solid #354354;padding-left:17px;margin-left:8px;color:#c5d6e8;font-size:13px;font-weight:normal}
 .os-spaces{margin-left:1vw}
 .os-tray{gap:6px;margin-left:auto}
-#dk-os .os-tab{width:26px;height:100%;display:grid;place-items:center}
+#dk-os .os-tab{position:relative;width:26px;height:100%;display:grid;place-items:center}
 #dk-os .os-tab:before{content:'';width:7px;height:7px;background:#627893;border-radius:4px}
 #dk-os .os-tab[aria-current]:before{width:23px;background:var(--os-accent)}
 #dk-os .os-tab:hover:before{background:var(--y)}
+#dk-os .os-tab:is(:focus-visible,:hover):after{
+  content:attr(title);position:absolute;top:calc(100% + 4px);left:50%;transform:translateX(-50%);
+  font-size:12px;color:var(--os-accent);background:#091424;white-space:nowrap;pointer-events:none;
+  padding:5px 9px;border-radius:4px;border:1px solid #38506b;box-shadow:0 3px 10px #0007
+}
 .os-current{color:#b8cce1;margin-left:10px;font-size:12px;white-space:nowrap}
 #dk-os :is(.os-brand,.os-contact):hover{color:var(--y)}
 #dk-os .os-contact{height:100%;font-size:13px;white-space:nowrap;color:var(--os-accent);padding-inline:10px}
@@ -157,7 +162,10 @@ body:has(.os-drawer:not([hidden])) #sys-ghost{visibility:hidden}
  #dk-os .os-dock .os-shortcut{width:16.666%;min-width:0;font-size:clamp(10px,2.8vw,12px);min-height:56px;padding:4px 0}
  #dk-os .os-dock .os-shortcut[data-app=menu]{display:flex}
  #dk-os .os-win{border-radius:0;border:0}
- #dk-os .os-head{height:42px;touch-action:pan-y}
+ #dk-os .os-head{min-height:46px;height:46px;touch-action:pan-y}
+ #dk-os .os-head :is(button,.os-external){min-height:42px;min-width:42px}
+ #dk-os .os-drawer,#dk-os .os-body{scroll-padding-top:62px}
+ #dk-os .os-recall{min-height:40px;padding-inline:9px;font-size:12px}
  #dk-os .os-drawer{width:100%;inset:var(--os-bar) 0 var(--os-foot);border:0;border-radius:0;max-height:none;padding:14px 12px}
  #dk-os .os-app{min-height:46px;font-size:13px}
  .os-drawer-head{position:sticky;top:-14px;background:#0a1322;z-index:1;margin:0;padding:4px 6px 8px}

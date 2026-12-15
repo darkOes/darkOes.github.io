@@ -35,6 +35,9 @@
 }
 .dkcc button svg {flex:none}
 .dkcc button:disabled {opacity:.55;cursor:default}
+.dkcc-city-hint:not([hidden]){display:flex;align-items:center;gap:12px;color:#bfcede;font-size:13px}
+.dkcc .dkcc-city-hint button{flex:none;padding:0 10px;border:1px solid var(--cc-edge);color:var(--cc);border-radius:6px}
+.dkcc .dkcc-city-hint button:hover{border-color:var(--cc)}
 .dkcc :is(button,input):focus-visible {outline:2px solid white;outline-offset:-2px}
 .dkcc .dkcc-player {
   display:grid;

@@ -69,6 +69,11 @@
   .pg-filters{gap:2px}
   .pg-tags{font-size:11px}
 }
+@media(min-height:610px){
+  @container(max-width:625px){
+    .pg-tools{position:sticky;top:-56px}
+  }
+}
 @media(max-height:500px){.pg-tools{position:static}}
 /* Keep both contact channels directly visible, including on narrow screens. */
 .os-reach{padding:22px 24px}
