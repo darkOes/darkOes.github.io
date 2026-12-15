@@ -27,7 +27,7 @@
 <link rel="stylesheet" href="css/site.css?v=nc3">
 <link rel="stylesheet" href="css/ghost-demo.css?v=nc3">
 <link rel="stylesheet" href="css/guide.css?v=nc6">
-<link rel="stylesheet" href="css/city.css?v=nc8">
+<link rel="stylesheet" href="css/city.css?v=nc10">
 <link rel="stylesheet" href="css/skyline-fm.css?v=nc6">
 <link rel="stylesheet" href="css/advent.css?v=nc6">
 <link rel="stylesheet" href="css/desktop.css?v=nc9">
@@ -36,7 +36,7 @@
 <link rel="stylesheet" href="css/control-center.css?v=nc9">
 <link rel="stylesheet" href="css/system-ghost.css?v=nc8">
 <link rel="stylesheet" href="css/launcher.css?v=nc7">
-<link rel="stylesheet" href="css/lock.css?v=nc7">
+<link rel="stylesheet" href="css/lock.css?v=nc10">
 <script>
   const preference = key => {
     const value = new URLSearchParams(location.search).get(key);
@@ -335,9 +335,11 @@
     <h2 class="reveal"><span>//</span> WHOAMI</h2>
     <p class="lead reveal" data-pl="Współpraca, pytania o kod albo pomysł na projekt? Napisz do mnie.">One handle, two channels. Pick your protocol.</p>
     <div class="who reveal">
-    <div class="portrait-frame">
-    <canvas id="face" role="img" aria-label="Portrait drawn with text characters: a woman in profile looking up to the right, and above her a wolf in profile facing the same way, her hair flowing into its fur"></canvas>
-    </div>
+    <button class="portrait-frame" type="button" aria-pressed="false" aria-label="ASCII portrait" data-label="Portret ASCII" aria-describedby="face">
+      <canvas id="face" width="672" height="672" role="img" aria-label="A woman gently holds a wolf's face. They rest their foreheads together, eyes closed." data-label="Dziewczyna delikatnie obejmuje pysk wilka. Stykają się czołami, oboje mają zamknięte oczy."></canvas>
+      <canvas class="portrait-code" width="672" height="672" aria-hidden="true"></canvas>
+      <span class="portrait-caption" aria-hidden="true"><span>0+2=1</span><span>ASCII</span></span>
+    </button>
     <div class="term">
       <div class="l"><span class="p"><i>netrunner</i>@night-city:~$</span> cat mission.txt</div>
       <div class="l o" data-pl="Jestem darkOes. Tworzę sieci neuronowe i narzędzia bezpieczeństwa, które uruchomisz w przeglądarce.">I'm darkOes. I build neural systems and security tools, and I ship them as things you can open in a browser.</div>
@@ -378,8 +380,8 @@
 <script src="js/hero.js?v=nc9"></script>
 <script src="js/dividers.js"></script>
 <script src="js/card-ascii.js"></script>
-<script src="js/portrait-data.js"></script>
-<script src="js/portrait.js"></script>
+<script src="js/portrait-data.js?v=nc10"></script>
+<script src="js/portrait.js?v=nc10"></script>
 <script src="js/cards.js"></script>
 <script src="js/guide-chat.js?v=nc8"></script>
 <script src="js/companion.js?v=nc7"></script>
@@ -393,7 +395,7 @@
 <script src="js/gallery.js?v=nc9"></script>
 <script src="js/desktop.js?v=nc9"></script>
 <script src="js/launcher.js?v=nc8"></script>
-<script src="js/lock.js?v=nc7"></script>
+<script src="js/lock.js?v=nc10"></script>
 <script src="js/system-ghost.js?v=nc8"></script>
 </body>
 </html>

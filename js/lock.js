@@ -38,13 +38,12 @@
         </button>
         <p id="dkl-hint"></p>
       </div>
-    </div>
-    <div class="dkl-stage" aria-hidden="true"></div>`;
+    </div>`;
   const $=selector=>panel.querySelector(selector);
   $('.dkl-local').textContent=t('Local time','Czas lokalny');
   $('.dkl-back span').textContent=t('Unlock','Odblokuj');
   $('#dkl-hint').textContent=t('Swipe up, press Enter or Esc','Przesuń w górę lub wciśnij Enter albo Esc');
-  const copy=$('.dkl-copy'), stage=$('.dkl-stage');
+  const copy=$('.dkl-copy');
   copy.setAttribute('aria-label',t('ASCII portrait of a girl and a wolf','Dziewczyna z wilkiem. Portret ASCII.'));
   panel.classList.toggle('dkl-quiet',RM);
   document.body.append(panel);
@@ -81,7 +80,7 @@
   const clock=$('.dkl-time'), calendar=$('.dkl-calendar'), sweep=$('.dkl-track i');
   const dateFormat=new Intl.DateTimeFormat(pl?'pl-PL':'en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
   const pad=value=>String(value).padStart(2,'0');
-  let timer=0, capture=0, returnTo, frame, marker, gesture, drawn=false;
+  let timer=0, returnTo, gesture, drawn=false;
   function tick() {
     clearTimeout(timer);
     if(!panel.open || document.hidden)return;
@@ -95,56 +94,19 @@
     timer=setTimeout(tick,(RM?60-now.getSeconds():1)*1000-now.getMilliseconds()+12);
   }
 
-  // portrait.js owns every pixel. Its IntersectionObserver pauses offscreen
-  // canvases, including Contact in a minimized window. Briefly expose only
-  // the existing frame to the viewport behind this opaque dialog.
-  function restoreFrame() {
-    clearTimeout(capture);
-    if(marker?.parentNode && frame?.parentNode===stage)marker.replaceWith(frame);
-    else marker?.remove();
-    marker=frame=null;
-  }
   function portrait() {
-    const source=document.getElementById('face');
-    if(!source)return;
-    const ctx=copy.getContext('2d');
-    if(!ctx)return;
-    const rect=source.getBoundingClientRect();
-    const visible=rect.width>0 && rect.height>0 && rect.bottom>0 && rect.right>0 &&
-      rect.top<innerHeight && rect.left<innerWidth;
-    if(!RM && !visible){
-      frame=source.closest('.portrait-frame');
-      if(frame?.parentNode){
-        marker=document.createComment('whoami');
-        frame.before(marker);stage.append(frame);
-      }
-    }
-    const start=performance.now();
-    function sample() {
-      if(!panel.open || document.hidden){restoreFrame();return;}
-      // The untouched default canvas is 300 × 150. The actual portrait
-      // is square even when browser zoom makes its backing store smaller.
-      const ready=source.width>0 && source.width===source.height;
-      if(ready){
-        try {
-          if(copy.width!==source.width)copy.width=source.width;
-          if(copy.height!==source.height)copy.height=source.height;
-          ctx.clearRect(0,0,copy.width,copy.height);
-          ctx.drawImage(source,0,0);
-          copy.hidden=false;
-        } catch {restoreFrame();return;}
-      }
-      if(RM || performance.now()-start>2700){restoreFrame();return;}
-      capture=setTimeout(sample,85);
-    }
-    sample();
+    const source=DK.portrait?.ascii?.(), ctx=copy.getContext('2d');
+    if(!source || !ctx)return;
+    copy.width=source.width;copy.height=source.height;
+    ctx.drawImage(source,0,0);
+    copy.hidden=false;
   }
   function resetGesture() {
     gesture=null;
     panel.style.removeProperty('--dkl-y');
   }
   function cleanup() {
-    clearTimeout(timer);restoreFrame();resetGesture();
+    clearTimeout(timer);resetGesture();
     if(returnTo?.isConnected && !panel.open && document.activeElement!==returnTo)
       returnTo.focus({preventScroll:true});
     returnTo=null;
@@ -198,7 +160,7 @@
   });
   document.addEventListener('visibilitychange',()=>{
     if(!panel.open)return;
-    restoreFrame();resetGesture();tick();
+    resetGesture();tick();
     if(!document.hidden)portrait();
   });
   window.DKLock={open,close,get isOpen(){return panel.open;}};

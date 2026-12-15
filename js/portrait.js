@@ -1,30 +1,103 @@
 (() => {
-  const {RM, loop, hs} = DK, {RAMP, FAM} = Ascii;
-  // portrait in "whoami": one byte of brightness per character cell, kept in portrait-data.js.
-  // Brightness picks the character and the colour; on first view the cells decode in from noise.
-  const {cols: FC, rows: FR} = DK.portrait, FACE = Uint8Array.from(atob(DK.portrait.data), ch => ch.charCodeAt(0));
-  const fc = document.getElementById('face'), fx = fc.getContext('2d');
-  const tone = b => { const k = Math.min(1, b / .7); return 'rgb(' + (255 * k | 0) + ',' + (150 + 105 * k | 0) + ',' + (175 + 80 * k | 0) + ')'; };   // deep cyan in the shadows, white in the highlights
-  const fu = document.createElement('canvas'); fu.width = FC; fu.height = FR;   // soft underlay of the same tones, so the picture reads although the characters are tiny
-  { const ux = fu.getContext('2d'), im = ux.createImageData(FC, FR); for (let i = 0; i < FACE.length; i++) { const b = Math.pow(Math.max(0, Math.min(1, (FACE[i] - 10) / 125)), .75), k = Math.min(1, b / .7); im.data.set([255 * k, 150 + 105 * k, 175 + 80 * k, 255 * b], i * 4); } ux.putImageData(im, 0, 0); }
-  let f0 = 0, fn = 0;
-  function faceDraw(ms) {
-    if (fn++ % 3) return;
-    if (!f0) f0 = ms;
-    const px = Math.round(336 * Math.min(devicePixelRatio || 1, 2)), s = px / FC, top = RAMP.length - 1;   // s: width of one cell
-    const ph = Math.round(FR * 2 * s); if (fc.width !== px || fc.height !== ph) { fc.width = px; fc.height = ph; }
-    const T = RM ? 9 : (ms - f0) / 1000, scan = (T * 9) % (FR + 26);
-    fx.globalAlpha = Math.max(0, Math.min(.5, (T - 1.3) * .5)); fx.clearRect(0, 0, fc.width, fc.height); fx.drawImage(fu, 0, 0, fc.width, fc.height);
-    fx.font = 'bold ' + (s * 1.7).toFixed(1) + 'px ' + FAM; fx.textBaseline = 'middle'; fx.textAlign = 'center';
-    for (let r = 0; r < FR; r++) for (let c = 0; c < FC; c++) {
-      const v = FACE[r * FC + c], t0 = hs(c, r) * .9 + r / FR * .6;
-      let b, col, chr;
-      if (T < t0) { if (hs(c + fn, r) < .8) continue; b = 0; col = '#00F0FF'; chr = RAMP[20 + (hs(c, r + fn) * 48 | 0)]; }
-      else if (v > 14) { b = Math.pow(Math.min(1, (v - 10) / 125), .75); col = tone(b); }
-      else continue;
-      fx.globalAlpha = Math.min(1, (.55 + .45 * b) * (Math.abs(r - scan) < 1.5 || T - t0 < .15 ? 1.6 : 1)); fx.fillStyle = col;
-      fx.fillText(chr || RAMP[Math.max(1, Math.round(b * top))], c * s + s / 2, r * 2 * s + s + 1);
+  'use strict';
+  const {portrait, RM} = DK;
+  const face = document.getElementById('face');
+  const button = face.closest('.portrait-frame');
+  const code = button.querySelector('.portrait-code');
+  const n = portrait.cols, size = face.width;
+  const samples = Uint8Array.from(atob(portrait.data), c => c.charCodeAt(0));
+  const values = Float32Array.from(samples, v => Math.pow(Math.min(1, Math.max(0, v - 13) / 176), .82));
+
+  // A staggered halftone screen. Keep a little continuous tone between dots
+  // so the facial features survive scaling to a small phone viewport.
+  function print() {
+    const ctx = face.getContext('2d');
+    const page = ctx.createImageData(size, size);
+    const pitch = size / n;
+    for (let y = 0; y < size; y++) {
+      const row = Math.floor(y / pitch), shift = (row % 2) * pitch / 2;
+      const dy = (y + .5) % pitch - pitch / 2;
+      for (let x = 0; x < size; x++) {
+        const col = Math.min(n - 1, Math.floor((x + shift) / pitch));
+        const light = values[row * n + col];
+        const dx = (x + shift + .5) % pitch - pitch / 2;
+        const edge = Math.sqrt(light / Math.PI) * pitch - Math.sqrt(dx * dx + dy * dy);
+        const dot = Math.max(0, Math.min(1, .5 + edge * .85));
+        const ink = light * .51 + dot * .49;
+        const i = (y * size + x) * 4;
+        page.data[i] = 4 + 246 * ink;
+        page.data[i+1] = 9 + 245 * ink;
+        page.data[i+2] = 16 + 239 * ink;
+        page.data[i+3] = 255;
+      }
     }
+    ctx.putImageData(page, 0, 0);
   }
-  if (RM) faceDraw(0); else loop(fc, faceDraw);
+
+  // Cache both impressions. Hover moves a CSS mask, never a drawing loop.
+  let lastAccent;
+  function render() {
+    const accent = getComputedStyle(document.documentElement).getPropertyValue('--os-accent').trim() || '#68f6e2';
+    if (accent === lastAccent) return code;
+    if (!lastAccent) print();
+    const ctx = code.getContext('2d');
+    ctx.fillStyle = '#030811';
+    ctx.fillRect(0, 0, size, size);
+    ctx.globalAlpha = .67;
+    ctx.drawImage(face, 0, 0);
+    ctx.font = 'bold 16px monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const message = '0+2=1';
+    // Each character covers three dots across and four down. Average all
+    // twelve so a strand of hair can't light up a whole character.
+    for (let r = 0; r < n / 4; r++) {
+      for (let c = 0; c < n / 3; c++) {
+        let total = 0;
+        for (let dy = 0; dy < 4; dy++) {
+          const i = (r * 4 + dy) * n + c * 3;
+          total += values[i] + values[i + 1] + values[i + 2];
+        }
+        const v = total / 12;
+        if (v < .025) continue;
+        ctx.fillStyle = v > .68 ? '#efffff' : accent;
+        ctx.globalAlpha = Math.min(1, .055 + 1.16 * v);
+        ctx.fillText(message[(c + 2 * r) % message.length], c * 12 + 6, r * 16 + 8);
+      }
+    }
+    ctx.globalAlpha = 1;
+    lastAccent = accent;
+    return code;
+  }
+
+  // The clock can use the same print even when WHOAMI has never been opened.
+  portrait.ascii = render;
+  if (window.IntersectionObserver) {
+    const observer = new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) {
+        render();
+        observer.disconnect();
+      }
+    });
+    observer.observe(face);
+  } else render();
+  document.addEventListener('dk-theme-change', () => { if (lastAccent) render(); });
+
+  const clear = () => button.classList.remove('preview');
+  if (!RM) {
+    button.addEventListener('pointermove', e => {
+      if (e.pointerType === 'touch' || button.getAttribute('aria-pressed') === 'true') return;
+      const rect = face.getBoundingClientRect();
+      if (e.clientY > rect.bottom) return clear();
+      button.style.setProperty('--x', e.clientX - rect.left + 'px');
+      button.style.setProperty('--y', e.clientY - rect.top + 'px');
+      button.classList.add('preview');
+    });
+    button.addEventListener('pointerleave', clear);
+    button.addEventListener('pointercancel', clear);
+  }
+  button.addEventListener('click', () => {
+    clear();
+    button.setAttribute('aria-pressed', String(button.getAttribute('aria-pressed') !== 'true'));
+  });
 })();

@@ -13,11 +13,6 @@ body:has(#dk-lock[open]){overflow:hidden}
 }
 #dk-lock:not([open]){display:none}
 #dk-lock::backdrop{background:#030812}
-#dk-lock .dkl-stage{
-  position:fixed;inset:0;display:grid;place-items:center;opacity:0;
-  overflow:hidden;pointer-events:none;z-index:-1;
-}
-#dk-lock .dkl-stage .portrait-frame{width:min(336px,100%);line-height:0}
 #dk-lock .dkl-scene,#dk-lock .dkl-stars{position:absolute;inset:0;pointer-events:none}
 #dk-lock .dkl-scene{
   overflow:hidden;background:
