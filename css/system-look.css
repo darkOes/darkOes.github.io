@@ -1,0 +1,129 @@
+/* darkOes OS, one visual language: 14px windows, 9px controls, 12px minimum text.
+   --app is the colour of the app. Yellow marks the single main action. */
+body.os-live{--round:9px;--rim:#2b3b51;--sheet:#0b1220}
+#dk-os{--panel:var(--sheet);--edge:#223047}
+
+/* Windows */
+#dk-os .os-win{border-radius:14px;border-color:var(--rim);box-shadow:0 10px 26px #02061299}
+#dk-os .os-win.front{border-color:color-mix(in srgb,var(--app) 62%,#1d2a3e);
+  box-shadow:0 28px 80px #01040cd9,0 0 0 1px #01040c,0 0 44px color-mix(in srgb,var(--app) 15%,transparent)}
+#dk-os .os-win:not(.front)::after{content:"";position:absolute;inset:0;z-index:5;pointer-events:none;background:#04081294}
+#dk-os .os-work.tiled .os-win:not(.front)::after{background:#0408123d}
+#dk-os .os-head{position:relative;min-height:46px;gap:4px;padding:3px 7px 3px 12px;background:#0f1828;border-color:var(--edge)}
+#dk-os .front .os-head{background:linear-gradient(100deg,color-mix(in srgb,var(--app) 21%,#0f1828),#111b2d 58%)}
+#dk-os .front .os-head::before{content:"";position:absolute;inset:0 0 auto;height:2px;background:var(--app)}
+#dk-os .os-head b{font-size:14px;color:#a9b9cc;margin-left:8px}
+#dk-os .front .os-head b{color:#f4f9ff}
+#dk-os .os-head :is(button,.os-external){width:34px;height:34px;min-width:34px;min-height:34px;border-radius:var(--round);color:#b9c9da}
+#dk-os .os-head :is(button,.os-external):hover{color:#fff;background:#ffffff1c}
+#dk-os .os-head .os-close:hover{color:#fff;background:#c4365a}
+
+/* Dock */
+#dk-os .os-dock{gap:2px;padding:7px 9px;border-radius:20px;border-color:#3b4e66;background:#0a1120f2}
+#dk-os .os-dock .os-icon{box-sizing:border-box;width:38px;height:38px;padding:8px;border-radius:11px;
+  background:color-mix(in srgb,var(--app) 17%,#0d1626);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--app) 30%,transparent)}
+#dk-os .os-dock .os-shortcut{gap:4px;border-radius:12px;color:#c6d4e3;font-size:12px}
+#dk-os .os-dock .os-shortcut:hover{background:none;color:#fff}
+#dk-os .os-dock .os-shortcut[aria-pressed=true]{color:#fff;background:none}
+#dk-os .os-dock .os-shortcut[aria-pressed=true] .os-icon{color:#07101b!important;background:var(--app)}
+#dk-os .os-dock .os-shortcut.running::before{bottom:-3px;width:5px;height:5px;border-radius:5px;background:var(--app);box-shadow:none}
+#dk-os .os-dock .os-shortcut.running[aria-pressed=true]::before{width:20px;box-shadow:0 0 9px var(--app)}
+@media(min-width:760px) and (min-height:617px){
+  :root{--os-foot:108px}
+  #dk-os .os-dock{height:84px;margin:8px auto 16px}
+  #dk-os .os-dock .os-shortcut{width:clamp(70px,6.4vw,90px);min-height:66px}
+}
+@media(prefers-reduced-motion:no-preference){
+  html:not(.lite) .os-dock .os-icon{transition:transform .16s ease-out,background .16s}
+  html:not(.lite) .os-dock .os-shortcut:is(:hover,:focus-visible) .os-icon{transform:translateY(-4px) scale(1.08)}
+  html:not(.lite) .os-star{transition:transform .16s ease-out,background .16s}
+  html:not(.lite) #dk-os .os-star:hover{transform:translateY(-2px)}
+}
+
+/* App menu */
+#dk-os .os-drawer{width:min(94vw,780px);padding:14px;border-radius:18px;border-color:#3b4e66;background:var(--sheet)}
+#dk-os .os-drawer-head{margin:0 0 12px;background:var(--sheet)}
+#dk-os .os-find{flex:1;display:flex;align-items:center;gap:12px;min-height:46px;padding:0 15px;text-align:left;font-size:14px;
+  color:#a9bccf;background:#060b15;border:1px solid var(--rim);border-radius:12px}
+#dk-os .os-find:hover{color:#fff;border-color:var(--os-accent)}
+.os-find span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.os-find .os-icon{width:19px;height:19px}
+#dk-os .os-drawer-head>button:last-child{width:46px;height:46px;border-radius:12px;color:#b9c9da}
+#dk-os .os-drawer-head>button:last-child:hover{color:#fff;background:#ffffff1c}
+#dk-os .os-recent{border:0;padding:0;margin:0 0 12px}
+#dk-os .os-recall{font-size:12px;padding:7px 11px;border-radius:20px;background:#142134}
+#dk-os .os-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 14px}
+.os-stars{grid-column:1/-1;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:9px;margin-bottom:10px}
+#dk-os .os-star{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;min-height:94px;padding:10px 4px;
+  border-radius:14px;font-size:13px;line-height:1.25;color:#eef6ff;
+  background:linear-gradient(165deg,color-mix(in srgb,var(--app) 25%,#0d1626),#0d1626 78%);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--app) 32%,transparent)}
+#dk-os .os-star:hover{background:color-mix(in srgb,var(--app) 27%,#0d1626)}
+.os-star .os-icon{width:32px;height:32px}
+#dk-os .os-category{display:flex;flex-direction:column;gap:0;padding:8px 0;border-color:var(--edge)}
+#dk-os .os-category h3{font-size:12px;letter-spacing:.06em;color:#91a5ba;margin:0 8px 4px}
+#dk-os .os-app{min-height:34px;padding:5px 8px;border-radius:var(--round)}
+.os-app .os-icon{width:19px;height:19px}
+
+/* One kind of button, field and card */
+body.os-live :is(.hero,.os-win) .btn{clip-path:none;border-radius:var(--round)}
+body.os-live .os-win .btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 18px}
+body.os-live .os-win .btn:not(.fill){color:#e8f2ff;border:1px solid #42566f;background:#121d2e}
+body.os-live .os-win .btn:not(.fill):hover{border-color:var(--os-accent);color:var(--os-accent)}
+body.os-live .first-three a,body.os-live .hero :is(.os-panorama,.os-portfolio){border-radius:var(--round)}
+#dk-os .pg-detail .pg-go{background:var(--y);color:#0a0d12;border-radius:var(--round);font-weight:700}
+#dk-os .pg-detail .pg-go:hover{color:#0a0d12;background:#fff584;text-decoration:none}
+#dk-os :is(.pg-card,.pg-entry){border-radius:13px}
+#dk-os :is(.pg-filters button,.pg-tabs button,.pg-search,.os-ghost-tools button,.os-letter .os-call,.os-channel,.os-profile){border-radius:var(--round)}
+#dk-os :is(.pg-tags,.pg-count,.pg-meta,.pg-feature,.os-letters small){font-size:12px}
+
+/* WHOAMI as a profile card: portrait on the left, words get the room */
+#dk-os .os-win #contact{padding:22px 0;border:0}
+#dk-os .os-win #contact .wrap{padding-inline:28px}
+@container(min-width:711px){
+  .os-win #contact .wrap{display:grid;grid-template-columns:minmax(230px,37%) minmax(0,1fr);column-gap:32px;
+    grid-template-rows:auto auto 1fr auto;align-items:start}
+  .os-win #contact .who{display:contents}
+  #dk-os #contact .build-log{grid-template-columns:1fr 1fr}
+  .os-win #contact .portrait-frame{grid-column:1;grid-row:1/4;width:100%;margin:0;align-self:start}
+  .os-win #contact :is(h2,.lead,.term,.cta){grid-column:2}
+  .os-win #contact h2{grid-row:1}.os-win #contact .lead{grid-row:2}.os-win #contact .term{grid-row:3}
+  .os-win #contact .stack{grid-area:4/1}.os-win #contact .cta{grid-row:4}
+}
+#dk-os #contact h2{font-size:30px;line-height:1.1;margin:0}
+#dk-os #contact .lead{font-size:13px;margin:6px 0 12px}
+#dk-os #contact .portrait-frame{border-radius:14px;overflow:hidden}
+#dk-os #contact .portrait-frame::before,#dk-os #contact .portrait-frame::after{content:none}
+#dk-os #contact .term{width:auto;padding:0;border:0;background:none;box-shadow:none;clip-path:none;font-size:14px;line-height:1.65}
+#dk-os #contact .term .l{font-size:12px;color:#8296ab}
+#dk-os #contact .term .l:not(:first-child):not(.o){margin-top:11px}
+#dk-os #contact .term .l.o{font-size:14px;color:#dce8f4;margin-top:4px}
+#dk-os #contact .build-log{gap:8px;margin:8px 0 0}
+#dk-os #contact .build-log a{display:flex;align-items:baseline;gap:10px;padding:8px 11px;border-radius:var(--round);background:#121d2e;color:#eaf3fc;font-size:14px}
+#dk-os #contact .build-log a:hover{background:#1b2a40}
+#dk-os #contact .build-log time{margin:0;font-size:12px;color:#8fa5bb}
+#dk-os #contact .stack{margin-top:18px}
+#dk-os #contact .stack span:not(:first-child){border-radius:20px}
+
+@media(min-width:760px) and (max-height:616px){
+  #dk-os .os-dock .os-icon{width:26px;height:26px;padding:4px;border-radius:8px}
+  #dk-os .os-dock{border-radius:14px}
+  #dk-os .os-dock .os-shortcut{width:74px;font-size:11px}
+  #dk-os .os-dock .os-shortcut.running::before{bottom:-1px;height:3px}
+}
+@media(max-width:759px){
+  #dk-os .os-win{border-radius:0;border:0}
+  #dk-os .os-dock{border-radius:0;gap:0;padding:2px 0 calc(3px + env(safe-area-inset-bottom))}
+  #dk-os .os-dock .os-icon{width:32px;height:32px;padding:6px;border-radius:10px}
+  #dk-os .os-dock .os-shortcut{gap:3px;font-size:clamp(10px,2.9vw,12px)}
+  #dk-os .os-dock .os-shortcut.running::before{bottom:0}
+  #dk-os .os-head :is(button,.os-external){width:42px;height:42px;min-width:42px;min-height:42px}
+  #dk-os .os-drawer{width:100%;border-radius:0;border:0;padding:12px}
+  #dk-os .os-drawer-head{top:-12px;padding:4px 0 8px;margin:0}
+  .os-stars{grid-template-columns:repeat(3,minmax(0,1fr))}
+  #dk-os .os-star{min-height:84px}
+  #dk-os .os-find{min-width:0;font-size:13px}
+  #dk-os .os-app{min-height:44px}
+  #dk-os .os-win #contact .wrap{padding-inline:18px}
+}
+@media(max-width:590px){#dk-os .os-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:759px) and (max-height:510px){#dk-os .os-dock .os-icon{width:22px;height:22px;padding:2px}}

@@ -218,18 +218,6 @@
           if (safe(obstacles, left, r.top - h - 2, w + run, h)) return at(left, r.top - h - 2, run);
         }
       }
-      const head = front.querySelector('.os-head');
-      const title = box(head?.querySelector('b'));
-      const control = head && rects(head,'a,button')[0];
-      if (title && control) {
-        root.classList.add('sg-compact');
-        const left = title.right + 6, room = control.left - left - 6 - agent.offsetWidth;
-        if (room >= 0) {
-          const run = Math.min(140,room);
-          return at(left + (room - run) / 2, box(head).top + (box(head).height - agent.offsetHeight) / 2, run);
-        }
-        root.classList.remove('sg-compact');
-      }
     }
     const areas = occupied();
     const home = box(desktop.querySelector('.os-dock [data-app="ghost"]'));
@@ -242,6 +230,21 @@
     for (const x of [dock.right + 9,dock.left - w - 9,innerWidth - w - 8,8]) {
       for (const y of [dock.top, dock.top - h - 7, top + 8]) {
         if (safe(areas,x,y,w,h)) return at(x,y);
+      }
+    }
+    // Without a free spot beside the dock, share the title bar with the window.
+    if (front) {
+      const head = front.querySelector('.os-head');
+      const title = box(head?.querySelector('b'));
+      const control = head && rects(head,'a,button')[0];
+      if (title && control) {
+        root.classList.add('sg-compact');
+        const left = title.right + 6, room = control.left - left - 6 - agent.offsetWidth;
+        if (room >= 0) {
+          const run = Math.min(140,room);
+          return at(left + (room - run) / 2, box(head).top + (box(head).height - agent.offsetHeight) / 2, run);
+        }
+        root.classList.remove('sg-compact');
       }
     }
     // Narrow layouts can leave only a gap in the top bar. Use the small

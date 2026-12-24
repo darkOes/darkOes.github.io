@@ -109,7 +109,7 @@
     time.title=now.toLocaleDateString(DK.pl?'pl-PL':'en-GB',{weekday:'long',day:'numeric',month:'long'});
   }
   function bind(key,b){
-    b.dataset.app=key;b.setAttribute('aria-label',apps[key][0]);b.title=apps[key][0];
+    b.dataset.app=key;b.style.setProperty('--app',apps[key][2]);b.setAttribute('aria-label',apps[key][0]);b.title=apps[key][0];
     if(!pinned.has(key))pinned.set(key,[]);
     pinned.get(key).push(b);return b;
   }
@@ -139,11 +139,15 @@
     for(const b of menu.querySelectorAll('button[data-app]'))b.classList.toggle('running',windows.has(b.dataset.app));
   }
   const group=el('div','os-recent');
+  // Six large entries first. Everything else stays one glance below.
+  const stars=el('div','os-stars');
+  for(const key of ['whoami','files','flight','ghost','lab','terminal'])stars.append(tile(key,'os-star'));
+  launchGrid.append(stars);
   for(const [label,keys] of [
-    ['Portfolio',['whoami','files','about','logs','contact','classic']],
-    ['Arcade',['arcade','flight','0203','silent','newyear','moon']],
-    [t('Lab & tools','Lab i narzędzia'),['lab','playground','neural','security','arena','terminal']],
-    ['GHOST',['ghost','chat','home','journal','mail']],
+    ['Portfolio',['about','logs','contact','classic']],
+    ['Arcade',['arcade','0203','silent','newyear','moon']],
+    [t('Lab & tools','Lab i narzędzia'),['playground','neural','security','arena']],
+    ['GHOST',['chat','home','journal','mail']],
     [t('Beyond the city','Poza miastem'),['universe','relay','effects']],
     [t('City & system','Miasto i system'),['panorama','fm','advent','settings','lock','intro']]
   ]){
@@ -155,7 +159,9 @@
   const menuTop=el('div','os-drawer-head');
   const dismiss=button('×','',()=>{toggleMenu();returnToMenuButton();});
   dismiss.setAttribute('aria-label',t('Close menu','Zamknij menu'));
-  menuTop.append(el('strong','',t('Applications','Aplikacje')),tile('search','os-tool',true),dismiss);
+  const seek=tile('search','os-find',true);
+  seek.querySelector('span').textContent=t('Search apps, projects and music','Szukaj aplikacji, projektów i muzyki');
+  menuTop.append(seek,dismiss);
   menu.append(menuTop,group,launchGrid);
   nav.setAttribute('role','group');
   nav.setAttribute('aria-label',t('Workspaces','Pulpity'));
@@ -375,6 +381,7 @@
         }else if(key!=='menu'&&b.classList.contains('os-shortcut'))b.setAttribute('aria-pressed',String(selected));
       }
     }
+    work.classList.toggle('tiled',autoTile&&!compact());
     group.hidden=!windows.size;
     syncMenu();relayFlight();
   }
@@ -476,7 +483,7 @@
     win.recallButton=button('','os-recall',()=>{toggleMenu();recall(win);});
     win.recallButton.append(glyph(key),el('span','',apps[key][0]));
     group.append(win.recallButton);
-    box.tabIndex=-1;box.dataset.window=key;
+    box.tabIndex=-1;box.dataset.window=key;box.style.setProperty('--app',apps[key][2]);
     box.setAttribute('role','group');box.setAttribute('aria-label',apps[key][0]);
     const control=(symbol,cls,label,run)=>{
       const b=button(symbol,cls,run);b.title=label;b.setAttribute('aria-label',label);return b;
