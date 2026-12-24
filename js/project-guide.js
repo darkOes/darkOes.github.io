@@ -8,6 +8,11 @@
   const editor='https://darkoes.github.io/neural-net-playground/';
   window.DKProjectGuide={
     ghost:{
+      story:[
+        [t('Task','Zadanie'),t('Run a language model in a browser tab, without a server, and show how it picks each character.','Uruchomić model językowy w karcie przeglądarki, bez serwera, i pokazać, jak wybiera każdy znak.')],
+        [t('What I built','Co powstało'),t('A four-layer transformer in PyTorch, trained on a laptop CPU in about 34 minutes. An 8-bit export and an inference engine in plain JavaScript.','Czterowarstwowy transformer w PyTorch, wytrenowany na procesorze laptopa w około 34 minuty. Do tego 8-bitowy eksport i silnik w czystym JavaScripcie.')],
+        [t('The hard part','Co było trudne'),t('The context holds 128 characters. At character 129 the engine keeps the newer half and rebuilds its cache: 65 passes through the model for that one step.','Kontekst mieści 128 znaków. Przy 129. silnik zostawia nowszą połowę i odbudowuje pamięć podręczną. Ten jeden krok to 65 przejść przez model.')],
+        [t('Result','Wynik'),t('Weights fit in 800 KiB. Validation loss is 1.585 before and after 8-bit export. The model has learned spelling and rhythm. It does not understand what it writes.','Wagi zajmują 800 KiB. Strata walidacyjna wynosi 1,585 przed eksportem do 8 bitów i po nim. Model opanował pisownię i rytm. Nie rozumie tego, co pisze.')]],
       facts:[t('4 layers','4 warstwy'),t('4 heads per layer','4 głowy na warstwę'),'INT8'],
       steps:[
         t('Start with “The Robots”. I read English one character at a time.','Zacznij od „The Robots”. Czytam po angielsku, po jednym znaku.'),
@@ -22,6 +27,11 @@
       log:['#ghost',t('What disappears at character 129?','Co znika przy 129. znaku?')]
     },
     flight:{
+      story:[
+        [t('Task','Zadanie'),t('A city you can fly through in any direction, in a single HTML file with no libraries.','Miasto, przez które można lecieć w dowolną stronę, w jednym pliku HTML i bez bibliotek.')],
+        [t('What I built','Co powstało'),t('A WebGL 2 renderer with GLSL shaders, a district generator and sound synthesized during the flight.','Renderer WebGL 2 z shaderami GLSL, generator dzielnic i dźwięk syntezowany podczas lotu.')],
+        [t('The hard part','Co było trudne'),t('The game discards buildings you leave behind, yet the street has to look the same when you return. The plot’s coordinates alone determine its district and height.','Gra usuwa z pamięci budynki, które zostają w tyle, a po powrocie ulica musi wyglądać tak samo. Dzielnica i wysokość wynikają wyłącznie ze współrzędnych działki.')],
+        [t('Result','Wynik'),t('The same address always rebuilds the same block. One generator feeds both the 3D and the ASCII view.','Ten sam adres zawsze odtwarza ten sam kwartał. Jeden generator zasila widok 3D i ASCII.')]],
       facts:['WebGL 2','GLSL','Web Audio'],
       steps:[
         t('Try Neon Rush first. You have 90 seconds to fly through the yellow gates.','Zacznij od Neon Rush. Masz 90 sekund na przelot przez żółte bramki.'),
@@ -95,4 +105,16 @@
       code:[['Moon ASCII',folder('moon-ascii')],[t('The Lost Signal','Zaginiony sygnał'),folder('universe')]]
     }
   };
+  // The classic portfolio shows the same notes under the two project cards.
+  for(const id of ['ghost','flight']){
+    const actions=document.querySelector('#'+id+' .acts');
+    if(!actions)continue;
+    const box=document.createElement('details'),head=document.createElement('summary'),list=document.createElement('dl');
+    box.className='case';head.textContent=t('Behind the project','Kulisy projektu');
+    for(const [name,text] of window.DKProjectGuide[id].story){
+      const dt=document.createElement('dt'),dd=document.createElement('dd');
+      dt.textContent=name;dd.textContent=text;list.append(dt,dd);
+    }
+    box.append(head,list);actions.before(box);
+  }
 })();

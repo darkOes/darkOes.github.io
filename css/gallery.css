@@ -157,3 +157,11 @@
   #dk-os .pg-filters button{padding-inline:2px;font-size:11px}
   #dk-os .pg-tabs button{font-size:11px}
 }
+
+/* Project notes in the classic portfolio */
+.case{margin:0 0 12px;border-left:2px solid var(--c);padding-left:12px;font-size:14px}
+.case summary{cursor:pointer;color:var(--c);min-height:36px;line-height:36px}
+.case dl{margin:4px 0 8px}
+.case dt{color:var(--y);font-size:12px;margin-top:10px}
+.case dd{margin:2px 0 0;line-height:1.6}
+@media(min-width:760px){.pg-columns.pg-story{grid-template-columns:1fr 1fr}}

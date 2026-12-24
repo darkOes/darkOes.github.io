@@ -210,11 +210,20 @@
   const mission=byId('silent-link'), signs=byId('sky-ads');
   const station=byId('ad-ghost').querySelector('b'), poster=byId('ad-silent').querySelector('b');
   let stage, beacon, lastAd=-1, tuned=-Infinity;
+  if(!DK.festive()){
+    // Outside the holidays the two billboards carry the 02:03 story.
+    const ad=byId('ad-silent'), radio=byId('ad-ghost');
+    ad.href='night-flight/?story=0203';
+    ad.setAttribute('aria-label',DK.pl?'Zagraj w PROJECT 02:03 w Night Flight':'Play PROJECT 02:03 in Night Flight');
+    ad.querySelector('span').textContent=DK.pl?'PROJECT 02:03 · zagraj ↗':'PROJECT 02:03 · play ↗';
+    radio.setAttribute('aria-label',DK.pl?'Odbierz sygnał GHOST 02:03':'Tune in to GHOST 02:03');
+  }
   function updatePosters(frame){
     if(frame===lastAd)return;
     lastAd=frame;
-    station.textContent=frame%2?'24.12':'GHOST';
-    poster.textContent=['SILENT','NIGHT',stage===6?'AURORA':DK.pl?'GRAJ ↗':'PLAY ↗'][frame%3];
+    const play=DK.pl?'GRAJ ↗':'PLAY ↗', holiday=DK.festive();
+    station.textContent=frame%2?(DK.pl?'ODBIERZ':'TUNE IN'):holiday?'24.12':'0+2=1';
+    poster.textContent=holiday?['SILENT','NIGHT',stage===6?'AURORA':play][frame%3]:['02:03',play][frame%2];
   }
   function syncStory(){
     const previous=stage, previousBeacon=beacon;
@@ -258,7 +267,7 @@
     const pulse=Math.sin(Math.PI*elapsed/3.8);
     ctx.save();
     ctx.textAlign='center';
-    const cx=mx+shift*.08, note=stage===6?'AURORA':'TUNE 24.12';
+    const cx=mx+shift*.08, note=!DK.festive()?'TUNE 02:03':stage===6?'AURORA':'TUNE 24.12';
     for(let i=-2;i<=2;i++){
       const offset=dx*1.6*Math.sin(elapsed*3+i*5), y=my+(i-.5)*dy;
       const glyphs=i===0?note:i%2?' ~~ // ### // ~~ ':'**--__::--__**';
@@ -276,22 +285,24 @@
   const snowSwitch=byId('sky-winter'), treeLink=byId('tree-link'), tree=document.createElement('canvas');
   function winterMode(){
     const d=new Date();
-    let enabled=d.getMonth()===11 || (d.getMonth()===0 && d.getDate()<=6);
+    let enabled=d.getMonth()===11 || d.getMonth()<=1;
     try {const saved=localStorage.getItem('dk-winter'); if(saved!==null)enabled=saved==='1';}catch{}
     return enabled;
   }
-  let winter=winterMode();
+  let winter=winterMode(), xmas=winter && DK.festive();
   function syncSeason(){
-    const enabled=winterMode();
-    if(winter===enabled)return;
+    const enabled=winterMode(), holiday=enabled && DK.festive();
+    if(winter===enabled && xmas===holiday)return;
     winter=enabled;season();forecast=0;W=0;climate();resize();
   }
   function season(){
-    snowSwitch.title=DK.pl?'Świąteczna zima':'Winter lights & snow';
+    xmas=winter && DK.festive();
+    snowSwitch.title=DK.pl?'Zima i śnieg':'Winter & snow';
     snowSwitch.setAttribute('aria-label',snowSwitch.title);
     snowSwitch.setAttribute('aria-pressed',String(winter));
     hero.classList.toggle('winter',winter);
-    treeLink.hidden=!winter;
+    hero.classList.toggle('festive',xmas);
+    treeLink.hidden=!xmas;
   }
   season();
   snowSwitch.onclick=()=>{
@@ -712,7 +723,7 @@
     layers.length=lights.length=stars.length=homes.length=0;
     skyLayer(layer());
     skyline();
-    if(winter) buildPine();
+    if(xmas) buildPine();
     // Keep a narrow copy of the shore so sampling many strips never copies
     // the whole main canvas or reads back from the active draw target.
     reflection.width=canvas.width;
@@ -762,7 +773,7 @@
     ink('<===  GHOST  ====[==|',1,0,'#fff4c4');
     ink('\\__:________:__/  \\|',2,.74,'#a1ceff');
     ink('\\[:::]/',7,1.47,gold);
-    if(winter)for(let i=0;i<7;i++){
+    if(xmas)for(let i=0;i<7;i++){
       const col=bulbs[i%5], bx=x+cell*(3.45+i*2.35),by=y+row*(1.12+.39*Math.sin(i*Math.PI/3));
       glow(ctx,bx+cell*.5,by+cell*.4,cell*1.4,col+'88');letters(ctx,'*',bx,by,col);
     }
@@ -770,11 +781,11 @@
   }
   function airTraffic(t,events){
     const round=Math.floor((t+8)/62), p=(t+8)%62;
-    if(winter && p<19){
+    if(xmas && p<19){
       sleigh(t,p/19);
       if(events && p>.75)cityEvent('sleigh',round);
     }
-    const flightTime=p-(winter?21:-4);
+    const flightTime=p-(xmas?21:-4);
     if(flightTime>=0 && flightTime<28){
       airship(t,flightTime/28);
       if(events && p>.75 && flightTime>3)cityEvent('airship',round);
@@ -1105,7 +1116,7 @@
       const x=mx+unit*(hs(9,i)-.5)*.24+9*Math.sin(t+i);
       letters(ctx,i%3?'-':'=',x,y,gold,(.4+.3*Math.sin(i+3*t))*(H-y)/sea);
     }
-    if(winter)festive(t);
+    if(xmas)festive(t);
     holograms(t);
     atmosphere(t,ms);
     transmission(t);

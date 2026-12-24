@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#05080c">
+<title>404 · Signal lost // darkOes.exe</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:24px;background:#05080c;color:#dcecf5;font:15px/1.7 "JetBrains Mono",Consolas,monospace}
+main{width:100%;max-width:560px}
+pre{margin:0 0 24px;color:#36f8ff;font:bold clamp(10px,3.1vw,16px)/1.25 Consolas,"Courier New",monospace;text-shadow:0 0 12px #36f8ff66}
+pre b{color:#fcee0a}
+h1{margin:0;color:#fcee0a;font-size:clamp(28px,8vw,46px);line-height:1.1}
+p{color:#a9bccb;margin:14px 0 24px}
+nav{display:flex;flex-wrap:wrap;gap:10px}
+a{display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;color:#e8faff;border:1px solid #35566a;text-decoration:none}
+a:first-child{background:#fcee0a;border-color:#fcee0a;color:#05080c;font-weight:bold}
+a:is(:hover,:focus-visible){background:#36f8ff;border-color:#36f8ff;color:#05080c}
+@media(prefers-reduced-motion:no-preference){pre b{animation:blink 2.4s steps(2) infinite}@keyframes blink{50%{opacity:.25}}}
+</style>
+</head>
+<body>
+<main>
+<pre aria-hidden="true">      <b>*</b>
+     /|\        . : 4 0 4 : .
+    / | \
+   /--+--\     ~~~  ~ ~   ~     ~
+  /   |   \
+_/____|____\____________________</pre>
+<h1 data-pl="Zgubiony sygnał">Signal lost</h1>
+<p data-pl="Pod tym adresem nic nie nadaje. Wróć do miasta albo wybierz inną częstotliwość.">Nothing is broadcasting at this address. Head back to the city or pick another frequency.</p>
+<nav aria-label="Links"><a href="/" data-pl="Wróć do miasta">Back to the city</a><a href="/ghost/">GHOST</a><a href="/night-flight/">Night Flight</a><a href="/terminal/">Terminal</a></nav>
+</main>
+<script>
+let lang=null;
+try{lang=localStorage.getItem('dk-lang');}catch{}
+if(lang==='pl'){
+  document.documentElement.lang='pl';
+  document.title='404 · Zgubiony sygnał // darkOes.exe';
+  for(const e of document.querySelectorAll('[data-pl]'))e.textContent=e.dataset.pl;
+}
+</script>
+</body>
+</html>

@@ -669,11 +669,11 @@
   function messages(){
     return [...(window.DKGhost?.mail()||[]),
       {id:'os.sky',title:t('Look for the amber windows','Szukaj bursztynowych okien'),
-       body:t('Watch the train pass. See the tiny silhouettes behind the glass? Pick a window and listen. Three parcels are waiting among the rooftops, too.',
-       'Poczekaj, aż przejedzie pociąg. Widzisz małe sylwetki za szybami? Kliknij w okno i posłuchaj. Wśród dachów czekają też trzy paczki.'),app:'city'},
-      {id:'os.ny',title:t('A seat at midnight','Miejsce o północy'),
+       body:t('Watch the train pass. See the tiny silhouettes behind the glass? Pick a window and listen.'+(DK.festive()?' Three parcels are waiting among the rooftops, too.':''),
+       'Poczekaj, aż przejedzie pociąg. Widzisz małe sylwetki za szybami? Kliknij w okno i posłuchaj.'+(DK.festive()?' Wśród dachów czekają też trzy paczki.':'')),app:'city'},
+      ...(DK.festive()?[{id:'os.ny',title:t('A seat at midnight','Miejsce o północy'),
        body:t('I saved you a seat above the river. Take the New Year route or watch the lights with me. Tap the sky during the show to add your star.',
-       'Zająłem ci miejsce nad rzeką. Poleć sylwestrową trasą albo obejrzyj ze mną pokaz. Dotknij nieba w trakcie pokazu, żeby dodać swoją gwiazdę.'),app:'newyear'}];
+       'Zająłem ci miejsce nad rzeką. Poleć sylwestrową trasą albo obejrzyj ze mną pokaz. Dotknij nieba w trakcie pokazu, żeby dodać swoją gwiazdę.'),app:'newyear'}]:[])];
   }
   function badge(){
     const n=messages().filter(m=>!seen.has(m.id)).length;
@@ -776,7 +776,8 @@
   entry.hidden=false;
   entry.onclick=()=>{save('classic',false);launch('city');};
   $('desk-projects').onclick=()=>launch('files');
-  for(const [id,key] of [['silent-link','silent'],['ad-silent','silent'],['moon-link','moon']]){
+  for(const [id,key] of [['silent-link','silent'],['ad-silent',DK.festive()?'silent':'0203'],['moon-link','moon'],
+    ['pick-ghost','ghost'],['pick-flight','flight']]){
     $(id).addEventListener('click',e=>{
       if(!os.open||e.button||e.ctrlKey||e.altKey||e.metaKey||e.shiftKey)return;
       e.preventDefault();launch(key);

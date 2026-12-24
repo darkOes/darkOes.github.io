@@ -199,7 +199,7 @@
       hero.append(poster(id),intro);
       const tabs=el('div','pg-tabs');
       tabs.setAttribute('role','group');tabs.setAttribute('aria-label',title);
-      const sections={demo:'Demo',build:t('Architecture','Budowa'),code:t('Code','Kod')};
+      const sections={demo:'Demo',...(guide.story&&{story:t('Behind the project','Kulisy projektu')}),build:t('Architecture','Budowa'),code:t('Code','Kod')};
       if(guide.log)sections.log=t('Logs','Logi');
       if(id==='flight')sections.missions=t('Missions','Misje');
       const buttons=new Map();
@@ -221,6 +221,12 @@
             line.textContent=guide.steps[index];
           }
           track.append(name,prev,number,next);panel.append(track,line);step(0);
+        }else if(mode==='story'){
+          const columns=el('div','pg-columns pg-story');
+          for(const [name,text] of guide.story){
+            const col=el('div','');col.append(el('strong','',name),el('p','',text));columns.append(col);
+          }
+          panel.append(columns);
         }else if(mode==='build'){
           const columns=el('div','pg-columns');
           for(let i=0;i<guide.build.length;i+=2){

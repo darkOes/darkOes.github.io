@@ -80,8 +80,8 @@
     page('browse','ASCII CITY  /  03',t('Windows after dark','Po zmroku'));
     const read=found();
     const hint=document.createElement('p');
-    hint.textContent=t('Look for little silhouettes in lit windows. Three parcels are hidden among the rooftops.',
-      'Szukaj sylwetek w rozświetlonych oknach. Wśród dachów są ukryte trzy prezenty.');
+    hint.textContent=t('Look for little silhouettes in lit windows.','Szukaj sylwetek w rozświetlonych oknach.')+
+      (DK.festive()?t(' Three parcels are hidden among the rooftops.',' Wśród dachów są ukryte trzy prezenty.'):'');
     copy.append(hint);
     if(lit())copy.append(action(light,restored));
     copy.append(action('03  /  '+home+' ↗',apartment));
@@ -138,7 +138,7 @@
     // Search near the same three roof lines, keeping the hit areas clear on narrow layouts.
     const sites=[[.38,.77],[.94,.72],[.17,.82]];
     sites.forEach(([nx,ny],index)=>{
-      if(!window.DKAdvent)return;
+      if(!window.DKAdvent||!DK.festive())return;
       const ideal=view.point(nx,ny);
       let best,score=Infinity,size=36;
       for(const radius of handheld?[18,15,12]:desktop?[18,15]:[18]){

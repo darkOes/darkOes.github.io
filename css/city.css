@@ -231,3 +231,28 @@ body.os-live:not(.city-open) .city.sky-handheld #sky-map a b{
 @media(hover:none){
   .city.sky-handheld :is(#sky-map a,#sky-ads [data-sign],#tree-link,.lit-pin):hover:not(:focus-visible) span{display:none}
 }
+
+/* One clear action, then three places to start. Seasonal links stay in the background. */
+.first-three{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:18px;font-size:13px}
+.first-three span{color:#a9bccb;margin-right:4px}
+.first-three a{display:inline-flex;align-items:center;min-height:40px;padding:6px 13px;color:#e8faff;text-decoration:none;
+  background:#07141ed9;border:1px solid #35566a;white-space:nowrap}
+.first-three a:is(:hover,:focus-visible){color:#07141e;background:var(--c);border-color:var(--c)}
+.off-season .silent-line{display:none}
+body.os-live .hero :is(#run-ghost,.model-info,#silent-radio){display:none}
+body.os-live .hero .silent-line{margin-top:8px;gap:18px}
+body.os-live .hero :is(#silent-link,#open-advent){padding:0;border:0;background:none;color:#9fb0c4;font-weight:400;letter-spacing:.03em}
+body.os-live .hero #silent-link span{font-size:14px;text-shadow:none}
+body.os-live .hero :is(#silent-link,#open-advent):is(:hover,:focus-visible){color:var(--y)}
+body.os-live:not(.city-open) .lit-gift svg{opacity:.55}
+body.os-live:not(.city-open) .lit-room:before{box-shadow:none}
+body.os-live:not(.city-open) .lit-pin:is(:hover,:focus-visible) svg{opacity:1}
+@media(max-width:759px){
+  .first-three{margin-top:12px;gap:7px;font-size:clamp(10.5px,3vw,13px)}
+  .first-three span{margin-right:0}
+  .first-three a{padding-inline:7px}
+  body.os-live .hero .silent-line{margin-top:2px}
+}
+@media(max-width:355px){.first-three span{display:none}}
+@media(min-width:760px) and (max-height:616px){.first-three{margin-top:10px}.first-three a{min-height:34px;padding-block:3px}}
+@media(max-width:759px) and (max-height:510px){body.os-live .first-three{display:none}}

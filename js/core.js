@@ -4,6 +4,9 @@ window.DK = (() => {
   const pl = root.lang === 'pl', reduce = matchMedia('(prefers-reduced-motion: reduce)');
   const RM = root.classList.contains('lite') || reduce.matches;
   root.classList.add('js');
+  // Christmas runs from December 1 to January 6. Snow stays until the end of February.
+  const festive = (d = new Date()) => d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() <= 6);
+  root.classList.toggle('off-season', !festive());
   if (pl) {
     for (const e of document.querySelectorAll('[data-pl]')) e.textContent = e.dataset.pl;
     for (const e of document.querySelectorAll('[data-label]')) e.setAttribute('aria-label', e.dataset.label);
@@ -108,5 +111,5 @@ window.DK = (() => {
   }
   addEventListener('resize',refresh);
   document.fonts?.ready.then(refresh);
-  return {RM,pl,loop,hs,onResize:f=>sizers.push(f),grid:{}};
+  return {festive, RM,pl,loop,hs,onResize:f=>sizers.push(f),grid:{}};
 })();

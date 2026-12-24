@@ -46,12 +46,12 @@ body:has(dialog[open]:not(#dk-os),#dk-lock[open],#gw.on) #sys-ghost{display:none
   display:block;position:absolute;right:-5px;top:0;color:white;font-size:10px;font-weight:bold;
   animation:sg-doze 4.4s ease-out infinite;text-shadow:0 0 4px #0f1030;
 }
-body:has(#top.winter) .sg-form::before{
+body:has(#top.festive) .sg-form::before{
   content:'';position:absolute;top:-.88em;left:.37em;width:3.34em;height:1.55em;transform:rotate(-8deg);
   background:linear-gradient(to bottom,#ff5a65 0 46%,#ee3256 46% 75%,#fff5dd 75%);
   clip-path:polygon(0 100%,0 74%,10% 74%,42% 0,72% 0,98% 43%,68% 28%,89% 74%,100% 74%,100% 100%);
 }
-body:has(#top.winter) .sg-form::after{
+body:has(#top.festive) .sg-form::after{
   content:'';position:absolute;top:-.65em;left:3.35em;width:.6em;height:.6em;
   background:#fff5dd;border-radius:50%;box-shadow:0 0 .45em #ffece0a6;
 }

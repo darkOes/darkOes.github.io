@@ -534,10 +534,11 @@
     receiver.onclick = () => {
       stop();
       open(true, receiver);
-      const text = transmission(), lang = document.documentElement.lang;
-      if (messages.at(-1)?.place !== 'silent' || messages.at(-1).text !== text) {
-        line('a', text, lang, 'silent');
-        remember('a', text, lang, 'silent');
+      const place = DK.festive() ? 'silent' : '0203';
+      const text = place === 'silent' ? transmission() : ashfall(), lang = document.documentElement.lang;
+      if (messages.at(-1)?.place !== place || messages.at(-1).text !== text) {
+        line('a', text, lang, place);
+        remember('a', text, lang, place);
       }
     };
   }
