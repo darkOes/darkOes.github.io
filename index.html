@@ -28,18 +28,6 @@
 <link rel="stylesheet" href="css/ghost-demo.css?v=nc3">
 <link rel="stylesheet" href="css/guide.css?v=nc13">
 <link rel="stylesheet" href="css/city.css?v=nc13">
-<link rel="stylesheet" href="css/skyline-fm.css?v=nc6">
-<link rel="stylesheet" href="css/advent.css?v=nc6">
-<link rel="stylesheet" href="css/desktop.css?v=nc9">
-<link rel="stylesheet" href="css/system.css?v=nc9">
-<link rel="stylesheet" href="css/gallery.css?v=nc13">
-<link rel="stylesheet" href="css/project-motion.css?v=nc11">
-<link rel="stylesheet" href="css/control-center.css?v=nc12">
-<link rel="stylesheet" href="css/arrival.css?v=nc12">
-<link rel="stylesheet" href="css/system-ghost.css?v=nc13">
-<link rel="stylesheet" href="css/launcher.css?v=nc7">
-<link rel="stylesheet" href="css/lock.css?v=nc10">
-<link rel="stylesheet" href="css/system-look.css?v=nc14">
 <script>
   const preference = key => {
     const value = new URLSearchParams(location.search).get(key);
@@ -49,7 +37,23 @@
   };
   if (preference('dk-lang') === 'pl') document.documentElement.lang = 'pl';
   if (preference('dk-lite') === '1') document.documentElement.classList.add('lite');
+  // Three views share this page: the city, the windowed desktop and the classic portfolio.
+  // Each one downloads only its own styles and scripts.
+  const saved = key => { try { return JSON.parse(localStorage.getItem('dk-os-' + key)); } catch { return null; } };
+  const query = new URLSearchParams(location.search);
+  const view = query.get('boot') === 'classic' || (!query.has('boot') && saved('classic') === true) ? 'classic'
+    : (query.get('look') || saved('look')) === 'desktop' ? 'desktop' : 'city';
+  document.documentElement.dataset.view = view;
+  const parts = (folder, city, desktop) => {
+    for (const name of (view === 'city' ? city : desktop).split(' ')) {
+      const [file, version] = name.split('?'), url = folder + '/' + file + '.' + folder + (version ? '?' + version : '');
+      document.write(folder === 'css' ? '<link rel="stylesheet" href="' + url + '">' : '<script src="' + url + '"><\/script>');
+    }
+  };
+  parts('css', 'skyline-fm?v=nc6 advent?v=nc6 sky-windows?v=nc15 project-motion?v=nc11 arrival?v=nc12 launcher?v=nc7 lock?v=nc10 city-os?v=nc19',
+    'skyline-fm?v=nc6 advent?v=nc6 sky-windows?v=nc15 desktop?v=nc15 system?v=nc9 gallery?v=nc13 project-motion?v=nc11 control-center?v=nc12 arrival?v=nc12 system-ghost?v=nc13 launcher?v=nc7 lock?v=nc10 system-look?v=nc14');
 </script>
+<noscript><link rel="stylesheet" href="css/skyline-fm.css?v=nc6"><link rel="stylesheet" href="css/advent.css?v=nc6"><link rel="stylesheet" href="css/sky-windows.css?v=nc15"><link rel="stylesheet" href="css/desktop.css?v=nc15"><link rel="stylesheet" href="css/system.css?v=nc9"><link rel="stylesheet" href="css/gallery.css?v=nc13"><link rel="stylesheet" href="css/project-motion.css?v=nc11"><link rel="stylesheet" href="css/control-center.css?v=nc12"><link rel="stylesheet" href="css/arrival.css?v=nc12"><link rel="stylesheet" href="css/system-ghost.css?v=nc13"><link rel="stylesheet" href="css/launcher.css?v=nc7"><link rel="stylesheet" href="css/lock.css?v=nc10"><link rel="stylesheet" href="css/system-look.css?v=nc14"></noscript>
 </head>
 <body>
 <nav aria-label="Main" data-label="Menu główne">
@@ -387,26 +391,11 @@
 <dialog id="dk-os" aria-label="darkOes desktop" data-label="Pulpit darkOes"></dialog>
 <script src="js/core.js?v=nc13"></script>
 <script src="js/hero.js?v=nc13"></script>
-<script src="js/dividers.js"></script>
-<script src="js/card-ascii.js"></script>
-<script src="js/portrait-data.js?v=nc10"></script>
-<script src="js/portrait.js?v=nc10"></script>
-<script src="js/cards.js"></script>
-<script src="js/guide-chat.js?v=nc13"></script>
-<script src="js/companion.js?v=nc12"></script>
-<script src="js/channel.js?v=nc7"></script>
-<script src="js/ghost-demo.js?v=nc3"></script>
-<script src="js/advent.js?v=nc6"></script>
-<script src="js/skyline-fm.js?v=nc7"></script>
-<script src="js/windows.js?v=nc13"></script>
-<script src="js/control-center.js?v=nc12"></script>
-<script src="js/project-art.js?v=nc11"></script>
-<script src="js/project-guide.js?v=nc13"></script>
-<script src="js/gallery.js?v=nc13"></script>
-<script src="js/arrival.js?v=nc12"></script>
-<script src="js/desktop.js?v=nc14"></script>
-<script src="js/launcher.js?v=nc12"></script>
-<script src="js/lock.js?v=nc10"></script>
-<script src="js/system-ghost.js?v=nc14"></script>
+<script>
+  parts('js', 'portrait-data?v=nc10 portrait?v=nc10 guide-chat?v=nc13 companion?v=nc12 advent?v=nc6 skyline-fm?v=nc7 windows?v=nc15 project-art?v=nc11 project-guide?v=nc13 gallery?v=nc13 arrival?v=nc12 launcher?v=nc12 lock?v=nc10 city-os?v=nc19',
+    'dividers card-ascii portrait-data?v=nc10 portrait?v=nc10 cards guide-chat?v=nc13 companion?v=nc12 channel?v=nc7 ghost-demo?v=nc3 advent?v=nc6 skyline-fm?v=nc7 windows?v=nc15 control-center?v=nc12 project-art?v=nc11 project-guide?v=nc13 gallery?v=nc13 arrival?v=nc12 desktop?v=nc15 launcher?v=nc12 lock?v=nc10 system-ghost?v=nc14');
+  // If the city cannot start, the portfolio underneath is still a complete page.
+  addEventListener('load', () => { if (view === 'city' && !window.DKMiasto) document.documentElement.dataset.view = 'classic'; });
+</script>
 </body>
 </html>

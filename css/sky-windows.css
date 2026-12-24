@@ -1,0 +1,40 @@
+/* The figures and panes are already drawn on the skyline. Only their hit areas move here. */
+.lit-windows{position:absolute;inset:0;pointer-events:none;z-index:4}
+.lit-pin{position:absolute;display:grid;place-items:center;transform:translate(calc(-50% + var(--pan)),calc(-50% + var(--tilt)));background:none;pointer-events:auto;border:0;padding:0;color:#ffe9ac}
+.lit-pin span{display:none;pointer-events:none;position:absolute;left:0;bottom:100%;width:max-content;max-width:min(43vw,250px);background:#040916f5;border-left:2px solid currentColor;font-size:12px;padding:5px 10px;text-align:left}
+.lit-pin.pin-right span{left:auto;right:0}
+.lit-pin.pin-low span{bottom:auto;top:100%}
+.lit-pin:is(:hover,:focus-visible){z-index:5}
+.lit-pin:is(:hover,:focus-visible) span{display:block}
+.lit-room:before,.lit-home:before{content:"";width:var(--pw);height:var(--ph);position:absolute}
+.lit-room:before{box-shadow:0 0 8px #fbb65955}
+.lit-home{color:#74fff4}
+.lit-home:before{box-shadow:0 0 7px #65ffff77;border:1px dotted currentColor}
+.lit-home:after{content:"";position:absolute;bottom:calc(50% + var(--ph)/2);width:12px;height:12px;background:#aafff4;clip-path:polygon(0 100%,0 30%,30% 0,70% 0,100% 30%,100% 100%,75% 75%,50% 100%,25% 75%)}
+.lit-pin:is(:hover,:focus-visible):before{outline:2px solid currentColor;box-shadow:0 0 15px currentColor}
+.lit-beacon:before{content:"";display:block;width:9px;height:12px;border:1px solid #fff9c9;background:linear-gradient(to right,#ffe479 43%,#8d582c 43% 55%,#fffcc2 55%);box-shadow:0 0 9px 3px #ffd773,0 0 24px #fff46d}
+.lit-gift svg{width:17px;height:17px;filter:drop-shadow(0 0 3px #000) drop-shadow(0 0 4px currentColor)}
+.lit-gift.opened svg{opacity:.52}
+.lit-gift:is(:focus-visible,:hover) svg{transform:scale(1.35);opacity:1}
+#sky-stories{position:absolute;top:max(14px,env(safe-area-inset-top));left:15px;z-index:6;border:1px solid #daaf6a;color:#ffe0a7;background:#120d16e8;padding:8px 13px;font-size:12px;min-height:44px}
+#sky-stories:hover{color:#181122;background:#ffd287}
+#sky-story{max-width:min(94vw,490px);width:100%;padding:0;max-height:88dvh;overflow:auto;background:#0a101f;color:#ede8e4;border:1px solid #a87a57;box-shadow:0 25px 100px #020610cc}
+#sky-story::backdrop{background:#010610ba;backdrop-filter:blur(4px)}
+.sky-paper{padding:23px}
+.sky-paper small{font-size:12px;color:#ffdd93;letter-spacing:.13em}
+.sky-paper .sky-exit{right:7px;top:7px;position:absolute;line-height:1;font-size:25px;border:0;background:transparent;min-height:44px;min-width:44px}
+#sky-caption{font-size:clamp(16px,4vw,21px);line-height:1.45;color:#ffe4b2;letter-spacing:0;margin:20px 0 10px}
+.sky-copy p{font-size:14px;line-height:1.85;color:#d0def0;white-space:pre-line}
+.sky-copy button{background:#121c2c;color:#a8ffed;border:1px solid #33425d;font-size:13px;text-align:left;min-height:42px;padding:8px 12px}
+.sky-copy button:hover,.sky-paper .sky-exit:hover{color:#ffdc95;background:#202333}
+.browse .sky-copy{display:grid;gap:6px}
+.browse .sky-copy p{margin:0 0 10px}
+.browse .sky-art{display:none}
+.sky-art{position:relative;margin:20px 0;background:radial-gradient(ellipse at 50% 110%,#862f35,transparent 60%),linear-gradient(170deg,#20264b,#5d3563);overflow:hidden;height:121px;display:grid;grid-template-columns:30px 30px;grid-template-rows:33px 33px;place-content:center;gap:4px}
+.sky-art:before,.sky-art:after{content:"";position:absolute;inset:0;background:radial-gradient(circle,#fff 0 .8px,transparent 1.4px) 0 0/47px 41px,radial-gradient(circle,#fff9 0 .8px,transparent 1.5px) 0 0/29px 33px}
+.sky-art:after{background:repeating-linear-gradient(90deg,transparent 0 11px,#0b1425 11px 15px),repeating-linear-gradient(0deg,#ffbb8c 0 4px,#0b1425 4px 14px);clip-path:polygon(0 28%,12% 28%,12% 72%,24% 72%,24% 50%,33% 50%,33% 95%,70% 95%,70% 62%,78% 62%,78% 18%,92% 18%,92% 59%,100% 59%,100% 100%,0 100%)}
+.sky-art i{box-shadow:0 0 16px #fba968;background:linear-gradient(160deg,#ffe6a4,#f3a05b);z-index:1}
+.sky-art i:nth-child(3){background:radial-gradient(ellipse at 60% 95%,#2c1934 0 23%,transparent 25%),radial-gradient(circle at 60% 52%,#2c1934 0 21%,transparent 23%),#ffc07f}
+.restored .sky-copy p:first-child{color:#fff3be}
+.restored .sky-copy p[lang]{font-size:12px}
+@media(max-width:415px){.sky-paper{padding:19px 15px}.sky-copy p{font-size:13px}.sky-art{height:94px}}

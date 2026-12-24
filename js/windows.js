@@ -100,12 +100,12 @@
     layer.replaceChildren();catalogue.hidden=!view.expanded;
     const blocks=[];
     const metric=name=>parseFloat(city.style.getPropertyValue(name))||0;
-    let occupied='#sky-ads b,#sky-map b,#moon-link,#tree-link,#sky-settings,#sky-stories,#sky-close,.hero .flight-link,.hero .wrap>*';
+    let occupied='.mt-sign,.mt-intro>*,.mt-top,.mt-metro,#sky-ads b,#sky-map b,#moon-link,#tree-link,#sky-settings,#sky-stories,#sky-close,.hero .flight-link,.hero .wrap>*';
     if(desktop)occupied+=',#dk-os .os-dock,#dk-os .os-top,.hero > .os-panorama,.hero > .os-portfolio';
     for(const el of document.querySelectorAll(occupied)){
       if(el.closest('[inert]')||!el.getClientRects().length)continue;
       const r=el.getBoundingClientRect();
-      const moves=el.matches('#sky-ads b,#sky-map b,#tree-link');
+      const moves=el.matches('#sky-ads b,#sky-map b,#tree-link,.mt-sign');
       const left=origin.left+(moves?metric('--pan'):0),top=origin.top+(moves?metric('--tilt'):0);
       const sign=el.matches('#sky-ads b')?metric('--ad-height'):0;
       blocks.push([r.left-left,r.top-top,r.right-left,r.bottom-top+sign]);
@@ -166,6 +166,7 @@
     if(old)[...layer.children].find(b=>b.dataset.skyId===old)?.focus({preventScroll:true});
   }
   document.addEventListener('dk-sky-ready',render);
+  document.addEventListener('dk-city-layout',render);
   document.addEventListener('dk-ghost-update',update);
   document.addEventListener('dk-advent',update);
   document.fonts?.ready.then(render);render();

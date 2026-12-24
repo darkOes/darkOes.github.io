@@ -60,6 +60,7 @@
     universe:[t('The Lost Signal','Zaginiony sygnał'),'M2 13q7-4 9-11 2 7 11 9-7 3-10 11-2-8-10-9ZM19 3v4m-2-2h4','#a7d8ff'],
     effects:[t('Terminal FX','Efekty terminala'),'M3 4v7m0 4v4M9 8v11m6-15v5m0 4v8m6-14v9','#87f7c5'],
     relay:[t('Signal Relay','Przekaźnik'),'M3 17h7V7h11M3 14v6m18-16v6M7 10l6 4','#ffcb84'],
+    metro:[t('City view','Widok miasta'),'M4 5h16M4 5a2 2 0 1 0 .01 0M20 5a2 2 0 1 0 .01 0M7 21V11h4v10m2 0v-7h4v7M4 21h16','#fcee0a'],
     intro:[t('Replay intro','Powtórz wejście'),'M4 10a8 8 0 1 1 1 7M4 4v6h6M10 9l5 3-5 3Z','#99ded7'],
     arena:['Prompt Injection Arena','M3 5h18v14H3zM7 9l3 3-3 3m6 0h4','#ff829b']
   };
@@ -149,7 +150,7 @@
     [t('Lab & tools','Lab i narzędzia'),['playground','neural','security','arena']],
     ['GHOST',['chat','home','journal','mail']],
     [t('Beyond the city','Poza miastem'),['universe','relay','effects']],
-    [t('City & system','Miasto i system'),['panorama','fm','advent','settings','lock','intro']]
+    [t('City & system','Miasto i system'),['metro','panorama','fm','advent','settings','lock','intro']]
   ]){
     const category=el('div','os-category');
     category.append(el('h3','',label));
@@ -201,6 +202,7 @@
   const portfolio=tile('classic','os-portfolio');
   hero.append(portfolio);
   const main=document.querySelector('body>main'), footer=document.querySelector('body>footer');
+  const cityLook=document.documentElement.dataset.view==='classic'&&read('look','city')!=='desktop';
   const hasApp=key=>Object.hasOwn(apps,key);
   const activateClassic=(hash='')=>{
     if(expanded())window.DKCity?.close();
@@ -556,6 +558,7 @@
     if(key==='menu'){toggleMenu(icons.get('menu'));return;}
     if(!menu.hidden){toggleMenu();returnToMenuButton();}
     if(expanded())window.DKCity?.close();
+    if(key==='metro'){save('look','city');location.href='./?look=city&boot=city';return;}
     if(key==='classic'){
       save('classic',true);activateClassic();return;
     }
@@ -573,6 +576,8 @@
       if(os.open){city.inert=false;launch('city');}
       return window.DKCity?.open();
     }
+    // From the classic page, apps open in whichever system the visitor uses.
+    if(!os.open&&cityLook){location.href='./?boot='+key;return;}
     if(!os.open)boot();
     if(key==='city'){
       for(const w of windows.values())if(w.space==='city')w.min=true;
@@ -801,7 +806,7 @@
   const project=target==='files'&&link.searchParams.get('project');
   const requested=target&&hasApp(target);
   if(requested){
-    link.searchParams.delete('boot');
+    link.searchParams.delete('boot');link.searchParams.delete('look');
     link.searchParams.delete('mode');link.searchParams.delete('weather');
     if(project)link.searchParams.delete('project');
     try{history.replaceState(history.state,'',link);}catch{}
