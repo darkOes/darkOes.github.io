@@ -35,13 +35,19 @@
 .mt:not([data-here=city]) .mt-intro,.mt-moving .mt-intro{opacity:0}
 .mt:not([data-here=city]) .mt-intro *{pointer-events:none}
 
-/* Signs on the buildings */
-.mt-sign{position:absolute;z-index:5;transform:translate(calc(-50% + var(--pan)),calc(-50% + var(--tilt)));display:grid;justify-items:center;padding:7px 14px;cursor:pointer;
-  font:15px/1.25 'JetBrains Mono',Consolas,monospace;color:var(--tone);background:#050b18f2;border:1px solid var(--tone);border-radius:7px;box-shadow:0 0 0 4px #03071199,0 0 24px color-mix(in srgb,var(--tone) 35%,transparent);transition:background .15s,color .15s}
-.mt-sign small{font-size:12px;color:#c3d1e2;white-space:nowrap}
-.mt-sign.lit{box-shadow:0 0 0 4px #030711b0,0 0 42px color-mix(in srgb,var(--tone) 75%,transparent)}
-.mt-sign:not(:disabled):hover,.mt-sign:not(:disabled):hover small{background:var(--tone);color:#07101b}
-.mt-sign:disabled{cursor:default;opacity:.62;border-style:dashed;box-shadow:none}
+/* Boards on the buildings. The canvas draws each house, the board carries its name. */
+.mt-house{position:absolute;z-index:2;cursor:pointer;transform:translate(var(--pan),var(--tilt))}
+.mt-sign{position:absolute;z-index:5;box-sizing:border-box;transform:translate(calc(-50% + var(--pan)),calc(-50% + var(--tilt)));display:grid;place-content:center;justify-items:center;padding:0;cursor:pointer;
+  font:700 17px/1.25 'JetBrains Mono',Consolas,monospace;white-space:nowrap;color:var(--tone);background:#050b18f5;border:2px solid var(--tone);border-radius:2px;text-shadow:0 0 12px var(--tone);transition:background .15s,color .15s}
+.mt-sign small{font-size:12px;font-weight:400;color:#d3deec;text-shadow:none}
+.mt-sign[data-place=projects]{background:#ffe3b0;color:#2b1a12;border-color:#5b3a2a;text-shadow:none}
+.mt-sign[data-place=projects] small{color:#5a3522}
+.mt-sign[data-place=whoami]{background:#3a2138;border-style:solid none;border-color:#c98aa9}
+.mt-sign[data-place=lab]{border-width:0 0 0 5px;background:#06140ff5}
+.mt-sign[data-place=ghost]{border-radius:14px 14px 3px 3px;background:#150c30f5}
+.mt-sign[data-place=arcade]{border-color:transparent;background:#0a1030f5;color:#fff;text-shadow:0 0 5px #ff5f9e,0 0 16px #ff5f9e}
+.mt-sign.on,.mt-sign:hover,.mt-sign:focus-visible{background:var(--tone);color:#07101b;text-shadow:none}
+.mt-sign.on small,.mt-sign:hover small,.mt-sign:focus-visible small{color:#07101b}
 
 /* Metro */
 .mt-metro{position:absolute;inset:auto 0 0;height:var(--foot);box-sizing:border-box;display:flex;align-items:center;gap:36px;padding:0 28px max(0px,env(safe-area-inset-bottom));pointer-events:auto;background:#060c18f2;border-top:1px solid #263850}
@@ -250,7 +256,7 @@ body.da-landing :is(.mt,.mt-sign,.lit-windows){opacity:var(--da-ui)}
   .mt-intro h1{font-size:clamp(36px,11vw,58px)}.mt-intro p{font-size:14px}.mt p.mt-role{margin:6px 0 8px}
   .mt-intro::before{inset:-14px -30px -20px;background:linear-gradient(transparent,#050914eb 24%)}
   .mt-intro .mt-main{margin-top:12px}
-  .mt-sign{padding:5px 8px;font-size:12px}.mt-sign small{display:none}
+  .mt-sign{font-size:12.5px;border-width:1px}.mt-sign small{display:none}
   .mt-metro{flex-direction:column;align-items:stretch;gap:0;padding:8px 6px env(safe-area-inset-bottom)}
   .mt-talk{flex:none;font-size:12px;line-height:1.35;height:34px;padding:0 10px}
   .mt-talk::before{content:none}
@@ -293,4 +299,6 @@ body.da-landing :is(.mt,.mt-sign,.lit-windows){opacity:var(--da-ui)}
 @media(prefers-reduced-motion:reduce){.mt *{animation:none!important;transition:none!important}}
 .lite .mt *{animation:none!important;transition:none!important}
 /* On short screens the welcome text needs the wall behind it. */
-@media(max-height:660px){[data-view=city] #ad-ghost{visibility:hidden}}
+@media(max-height:660px){[data-view=city] #ad-ghost{visibility:hidden}.mt-intro{max-width:390px}.mt-intro p{font-size:14px}}
+/* His window is drawn by the city. Only the hit area is needed here. */
+[data-view=city] .lit-home:before{border:0;box-shadow:none}[data-view=city] .lit-home:after{content:none}

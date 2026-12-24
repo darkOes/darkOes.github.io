@@ -102,14 +102,14 @@
   const anchor=(x,y)=>({x,y,nx:(x-left)/unit,ny:y/horizon});
   const hasRoom=h=>h.span>=3 && h.roomY+2*dy<horizon;
   function windows(){
-    return homes.filter(hasRoom).map(({seed,roomX,roomY,span})=>({
-      id:seed,...anchor(roomX+span*dx/2,roomY+.91*dy),width:span*dx,height:1.82*dy
+    return homes.filter(hasRoom).map(({seed,roomX,roomY,span,tall=1.82*dy})=>({
+      id:seed,...anchor(roomX+span*dx/2,roomY+tall/2),width:span*dx,height:tall
     }));
   }
   function beaconPoint(){
     const home=homes.find(h=>h.seed===8);
     if(!home)return null;
-    return anchor(home.roomX+home.span*dx/2,home.y+3*dy);
+    return anchor(home.own?home.x+home.width/2:home.roomX+home.span*dx/2,home.y+3*dy);
   }
   function skyReady(){
     document.dispatchEvent(new CustomEvent('dk-sky-ready',{detail:{expanded,width:W,height:H}}));
@@ -199,6 +199,8 @@
     });
     window.DKCity={open:()=>fullCity(true),close:()=>fullCity(false),get expanded(){return expanded;},
       point,windows,beacon:beaconPoint,
+      get places(){return places;},
+      shine(key){if(chosen===key)return;chosen=key;if(RM)draw(0);},
       setWeather(value){
         const choice=['auto','rain','fog','storm','clear','snow'].indexOf(value);
         if(choice<0)return false;
@@ -579,6 +581,246 @@
       g.shadowBlur=0;
     }
   }
+  // Five places of the city view. Each has its own outline, a board on the facade
+  // and a second, brighter drawing that fades in under the pointer.
+  const inMetro=()=>expanded && document.documentElement.dataset.view==='city';
+  const tones={projects:'#ffc478',whoami:'#ffadd6',lab:'#c6f97a',ghost:'#cbadff',arcade:'#8fc7ff'};
+  let places=null, chosen=null, sprites={}, gleam={};
+  function plan(){
+    places=null;sprites={};
+    if(!inMetro())return;
+    places={};
+    const phone=W<760, short=!phone && H<660, board=phone?28:54;
+    for(const [key,t,h,width,least] of [
+      ['projects',.306,.25,.14,phone?76:124],['whoami',.17,short?.37:.48,.125,phone?62:114],['lab',.872,.235,.1,phone?62:114],
+      ['ghost',.765,.335,.108,phone?54:132],['arcade',phone?.505:short?.468:.442,phone||short?.53:.655,.14,phone?66:124]
+    ]){
+      const w=Math.ceil(Math.max(least,width*unit)/dx)*dx, y=Math.round(yAt(h)/dy)*dy;
+      const x=Math.round(Math.max(3,Math.min(W-w-3,xAt(t)-w/2)));
+      places[key]={x,y,w,h:horizon-y,board,signY:y+8+board/2,under:y+board+17};
+    }
+  }
+  const box=(g,x,y,w,h,color)=>{g.fillStyle=color;g.fillRect(x,y,w,h);};
+  function wall(g,{x,y,w},tone,seed,lit,busy,face='#0a1a30'){
+    const cols=Math.round(w/dx), rows=Math.ceil((horizon-y)/dy);
+    box(g,x,y,w,horizon-y,face);box(g,x+w*.72,y,w*.28,horizon-y,'#04091599');
+    if(lit){
+      const wash=g.createLinearGradient(0,y,0,y+Math.min(horizon-y,260));
+      wash.addColorStop(0,tone+'5c');wash.addColorStop(1,tone+'12');box(g,x,y,w,horizon-y,wash);
+    }
+    for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
+      const edge=c===0||c===cols-1, on=hs(seed+Math.floor(c/3),Math.floor(r/2)+4)<(lit?busy+.42:busy);
+      if(!edge && (c%3===2 || r%2))letters(g,'.',x+c*dx,y+r*dy,'#5a7896',.3);
+      else if(edge)letters(g,'|',x+c*dx,y+r*dy,tone,lit?1:.75);
+      else letters(g,on?'#':':',x+c*dx,y+r*dy,on?hs(c,r+seed)>.35?tone:gold:'#33506f',on?.95:.55);
+    }
+    box(g,x-3,y-2,w+6,4,tone);
+  }
+  const paint={
+    // A gallery: skylights on the roof and one long, bright display window.
+    projects(g,b,lit){
+      const {x,y,w}=b,tone=tones.projects,n=4,s=w/n,h=dy*2.6;
+      for(let i=0;i<n;i++){
+        g.beginPath();g.moveTo(x+i*s,y);g.lineTo(x+i*s,y-h);g.lineTo(x+(i+1)*s,y);g.closePath();
+        const glass=g.createLinearGradient(x+i*s,0,x+(i+1)*s,0);
+        glass.addColorStop(0,lit?'#fff0c8':'#ffd28f');glass.addColorStop(.5,'#6a4a3c');glass.addColorStop(1,'#13233c');
+        g.fillStyle=glass;g.fill();g.strokeStyle=tone;g.lineWidth=1.5;g.stroke();
+      }
+      wall(g,b,tone,21,lit,.16);
+      const v=b.view={x:x+dx*1.5,y:b.under,w:w-dx*3,h:Math.max(36,horizon*.112)};
+      glow(g,v.x+v.w/2,v.y+v.h/2,v.w*.85,tone+(lit?'9c':'52'));
+      const room=g.createLinearGradient(0,v.y,0,v.y+v.h);
+      room.addColorStop(0,lit?'#fff6df':'#ffe6b8');room.addColorStop(.8,lit?'#ffd595':'#e3a869');room.addColorStop(1,'#8c5a42');
+      box(g,v.x,v.y,v.w,v.h,room);
+      const pw=v.w*.25, ph=v.h*.48;
+      ['#1c3f73','#7a2454','#165a57'].forEach((color,i)=>{
+        const px=v.x+v.w*(.065+i*.31), py=v.y+v.h*.13;
+        box(g,px-2,py-2,pw+4,ph+4,'#2b1c22');box(g,px,py,pw,ph,color);
+        g.fillStyle=['#ffd36e','#ff9fc4','#8df5d2'][i];g.beginPath();
+        if(i===0){g.moveTo(px+pw*.18,py+ph*.8);g.lineTo(px+pw*.55,py+ph*.18);g.lineTo(px+pw*.84,py+ph*.8);}
+        if(i===1)g.arc(px+pw*.5,py+ph*.5,Math.min(pw,ph)*.32,0,Math.PI*2);
+        if(i===2)for(let k=0;k<4;k++)g.rect(px+pw*(.14+k*.2),py+ph*(.7-k*.15),pw*.12,ph*(.18+k*.15));
+        g.fill();
+      });
+      g.strokeStyle='#3a2730';g.lineWidth=2;g.strokeRect(v.x,v.y,v.w,v.h);
+    },
+    // A rooftop garden: a hut, shrubs in planters and a line of bulbs.
+    whoami(g,b,lit){
+      const {x,y,w}=b,tone=tones.whoami,r=Math.max(4,dy*.42);
+      wall(g,b,tone,47,lit,.3,'#151931');
+      const hw=w*.27,hh=dy*2.7,hx=x+w*.66;
+      box(g,hx,y-hh,hw,hh,'#291c33');box(g,hx+hw*.2,y-hh*.74,hw*.6,hh*.5,lit?'#fff0be':'#ffc987');
+      glow(g,hx+hw*.5,y-hh*.5,hw,lit?'#ffcf8a94':'#ffb86a5c');
+      g.fillStyle='#4a2c48';g.beginPath();g.moveTo(hx-4,y-hh);g.lineTo(hx+hw*.5,y-hh-dy*1.1);g.lineTo(hx+hw+4,y-hh);g.fill();
+      for(let i=0;i<4;i++){
+        const px=x+w*(.09+i*.145), size=r*(1.25+.5*hs(i,71));
+        box(g,px-r*1.1,y-r*1.1,r*2.2,r*1.1,'#6b4352');
+        for(let k=0;k<3;k++){
+          g.fillStyle=['#1d7458','#2fa56d','#64d18a'][k];g.globalAlpha=lit?1:.85;
+          g.beginPath();g.arc(px+(k-1)*size*.5,y-r*1.4-size*(k===1?.95:.4),size*.72,0,Math.PI*2);g.fill();
+        }
+        g.globalAlpha=1;
+        if(i%2)letters(g,'*',px-dx*.5,y-r*1.6-size*1.7,'#ff9bcb');
+      }
+      box(g,x+2,y-dy*3.5,2,dy*3.5,'#8b6c86');
+      b.wire=[x+3,y-dy*3.5,hx+hw*.5,y-hh-dy*1.1];
+      g.strokeStyle='#a887a4';g.lineWidth=1;g.beginPath();g.moveTo(b.wire[0],b.wire[1]);
+      g.quadraticCurveTo((b.wire[0]+b.wire[2])/2,y-dy*1.7,b.wire[2],b.wire[3]);g.stroke();
+    },
+    // A workshop under a lattice mast. Cables carry the signal down the walls.
+    lab(g,b,lit){
+      const {x,y,w}=b,tone=tones.lab,mid=x+w*.5,top=Math.max(W<760?72:66,y-horizon*.15),h=y-top;
+      box(g,x+w*.16,y-dy*.9,w*.68,dy,'#0d2230');box(g,x+w*.16,y-dy*.9,w*.68,2,tone);
+      g.strokeStyle=lit?'#f0ffd6':'#9fc46f';g.lineWidth=1.5;g.beginPath();
+      g.moveTo(mid-w*.11,y);g.lineTo(mid,top);g.lineTo(mid+w*.11,y);
+      for(let i=0;i<5;i++){const a=1-i/5,c=1-(i+1)/5,s=i%2?1:-1;g.moveTo(mid-s*w*.11*a,y-h*i/5);g.lineTo(mid+s*w*.11*c,y-h*(i+1)/5);}
+      g.stroke();
+      g.save();g.translate(x+w*.2,y-dy*1.5);g.rotate(-.55);g.fillStyle='#d8e8e0';g.beginPath();g.ellipse(0,0,w*.1,w*.045,0,0,Math.PI);g.fill();g.restore();
+      wall(g,b,tone,88,lit,.24,'#0a2027');
+      const v=b.view={x:x+dx*3,y:b.under,w:w-dx*6,h:Math.max(20,horizon*.05)};
+      box(g,v.x-2,v.y-2,v.w+4,v.h+4,'#041014');
+      for(let i=0;i<5;i++){
+        const tx=v.x+v.w*(i+.5)/5,tw=Math.max(3,v.w*.09),level=.35+.6*hs(i,63);
+        glow(g,tx,v.y+v.h*.6,tw*2.5,tone+(lit?'aa':'5a'));
+        box(g,tx-tw/2,v.y+2,tw,v.h-4,'#24452f');box(g,tx-tw/2,v.y+2+(v.h-4)*(1-level),tw,(v.h-4)*level,lit?'#f0ffd6':tone);
+      }
+      b.tip=[mid,top];b.cables=[x+dx*1.6,x+w-dx*1.6];
+      for(const cx of b.cables){
+        const end=Math.min(horizon,yAt(.8));g.strokeStyle='#041014';g.lineWidth=5;g.beginPath();g.moveTo(mid,y-dy);g.quadraticCurveTo(cx,y-dy,cx,y+dy*2);g.lineTo(cx,end);g.stroke();
+        g.strokeStyle=tone+(lit?'e0':'8c');g.lineWidth=2;g.stroke();
+      }
+    },
+    // A quiet block. One violet window is always lit, and somebody lives behind it.
+    ghost(g,b,lit){
+      const {x,y,w}=b,tone=tones.ghost,r=w*.22;
+      box(g,x+w*.7,y-dy*1.9,dx*2.2,dy*2,'#241c46');letters(g,'~',x+w*.7+dx*.5,y-dy*2.8,'#b7a6d8',.8);
+      g.save();g.beginPath();g.moveTo(x-4,horizon);g.lineTo(x-4,y+r);g.quadraticCurveTo(x-4,y-3,x+r,y-3);
+      g.lineTo(x+w-r,y-3);g.quadraticCurveTo(x+w+4,y-3,x+w+4,y+r);g.lineTo(x+w+4,horizon);g.closePath();g.clip();
+      wall(g,b,tone,130,lit,.05,'#17163a');g.restore();
+      g.strokeStyle=tone;g.lineWidth=3;g.beginPath();g.moveTo(x,y+r);g.quadraticCurveTo(x,y,x+r,y);g.lineTo(x+w-r,y);g.quadraticCurveTo(x+w,y,x+w,y+r);g.stroke();
+      const h=Math.max(38,horizon*.1), vw=Math.min(w-dx*4,h*1.35), v=b.view={x:x+(w-vw)/2,y:b.under,w:vw,h};
+      glow(g,x+w/2,v.y+h/2,vw*1.15,'#a35cff'+(lit?'d0':'80'));
+      box(g,v.x-3,v.y-3,v.w+6,v.h+6,'#0c0920');
+      const light=g.createRadialGradient(x+w/2,v.y+h*.4,2,x+w/2,v.y+h*.5,vw*.7);
+      light.addColorStop(0,lit?'#d9adff':'#b06cff');light.addColorStop(1,lit?'#7a35d6':'#4a1d98');box(g,v.x,v.y,v.w,v.h,light);
+      box(g,v.x-6,v.y+v.h+3,v.w+12,4,tone);
+    },
+    // A low hall with a joystick on the roof and machines behind the glass.
+    arcade(g,b,lit){
+      const {x,y,w}=b,tone=tones.arcade,mid=x+w*.5,s=Math.max(5,dy*.75);
+      g.fillStyle='#17285a';g.beginPath();g.ellipse(mid,y,w*.3,s*1.1,0,Math.PI,0);g.fill();
+      box(g,mid-s*.28,y-s*3.6,s*.56,s*3,'#c9d8ee');
+      glow(g,mid,y-s*4,s*3.4,lit?'#ff5f9ed0':'#ff5f9e80');
+      g.fillStyle='#ff5f9e';g.beginPath();g.arc(mid,y-s*4,s*1.15,0,Math.PI*2);g.fill();
+      g.fillStyle='#ffd3e3';g.beginPath();g.arc(mid-s*.35,y-s*4.4,s*.32,0,Math.PI*2);g.fill();
+      for(const [k,color] of [[-.22,gold],[.22,'#5dffd6']]){g.fillStyle=color;g.beginPath();g.ellipse(mid+w*k,y-2,s*.7,s*.5,0,Math.PI,0);g.fill();}
+      wall(g,b,tone,9,lit,.12,'#0e1638');
+      const v=b.view={x:x+dx*1.5,y:b.under,w:w-dx*3,h:Math.min(horizon-b.under-dy*2,Math.max(40,horizon*.19))};
+      if(v.h<20){b.view=null;return;}
+      const room=g.createLinearGradient(0,v.y,0,v.y+v.h);
+      room.addColorStop(0,'#172a6e');room.addColorStop(1,lit?'#b14a9f':'#5a2a74');box(g,v.x,v.y,v.w,v.h,room);
+      const n=5,cw=v.w/n;
+      for(let i=0;i<n;i++){
+        const cx=v.x+cw*(i+.18),ch=v.h*.72,cy=v.y+v.h-ch,color=['#ff5f9e','#5dffd6',gold,'#8fc7ff','#ff9a5c'][i];
+        box(g,cx,cy,cw*.64,ch,'#0a0f28');box(g,cx,cy,cw*.64,ch*.16,color);
+        glow(g,cx+cw*.32,cy+ch*.4,cw*.7,color+(lit?'b0':'60'));box(g,cx+cw*.1,cy+ch*.24,cw*.44,ch*.32,lit?'#ffffff':color);
+        box(g,cx-1,cy+ch*.64,cw*.64+2,2,color);
+      }
+      g.strokeStyle=tone;g.lineWidth=2;g.strokeRect(v.x,v.y,v.w,v.h);
+    }
+  };
+  function sprite(key,lit){
+    const id=key+(lit?1:0);
+    if(sprites[id])return sprites[id];
+    const b=places[key], c=document.createElement('canvas'), m=60, up=Math.min(b.y,horizon*.2+20);
+    const end=key==='arcade'?horizon:yAt(.818)-dy*.4;
+    c.width=Math.ceil((b.w+2*m)*D);c.height=Math.ceil((end-b.y+up)*D);
+    const g=c.getContext('2d');g.setTransform(D,0,0,D,(m-b.x)*D,(up-b.y)*D);
+    g.font='bold '+(dy*.93)+'px '+Ascii.FAM;g.textBaseline='top';
+    paint[key](g,b,lit);
+    return sprites[id]={c,x:b.x-m,y:b.y-up};
+  }
+  const stamp=(s,x0)=>ctx.drawImage(s.c,s.x+x0,s.y,s.c.width/D,s.c.height/D);
+  function landmarks(front){
+    for(const key of ['projects','whoami','lab','ghost'])paint[key](front,places[key],false);
+    // The residents move in below the boards, so their windows stay easy to knock on.
+    const lodge=(seed,key,y,side)=>{
+      const b=places[key], span=5;
+      homes.push({seed,x:b.x,y:b.y,width:b.w,span,roomX:side?b.x+b.w-(span+2)*dx:b.x+2*dx,roomY:y});
+    };
+    const p=places,gap=W<760?13:15;
+    lodge(46,'whoami',p.whoami.under+gap-4,W>=760);
+    lodge(7,'projects',p.projects.view.y+p.projects.view.h+gap,true);
+    lodge(19,'lab',p.lab.view.y+p.lab.view.h+gap,true);
+    lodge(12,'ghost',p.ghost.view.y+p.ghost.view.h+gap+7,false);
+  }
+  // The violet window belongs to GHOST, so his address moves there with its lamp.
+  function moveGhost(){
+    const h=homes.find(h=>h.seed===8),v=places.ghost.view;
+    if(h)Object.assign(h,{roomX:v.x,roomY:v.y,span:Math.max(3,v.w/dx),tall:v.h,own:true});
+  }
+  const mascot=['  ####  ',' ###### ','########','#  ##  #','#  ##  #','########','########','## ## ##'];
+  function bulb(x,y,r,color,on){
+    if(on)glow(ctx,x,y,r*3.4,color+'b8');
+    ctx.globalAlpha=on?1:.45;ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
+  }
+  function brighten(key,x0){
+    const goal=chosen===key?1:0, now=gleam[key]||0;
+    gleam[key]=RM||Math.abs(goal-now)<.02?goal:now+(goal-now)*.2;
+    if(gleam[key]>0){ctx.globalAlpha=gleam[key];stamp(sprite(key,true),x0);ctx.globalAlpha=1;}
+  }
+  function lively(t,x0){
+    const {projects,whoami,lab,ghost}=places;
+    for(const key of ['projects','whoami','lab','ghost'])brighten(key,x0);
+    ctx.save();ctx.translate(x0,0);
+    // Two visitors stroll past the pictures.
+    const v=projects.view;
+    for(let i=0;i<2;i++){
+      const px=v.x+v.w*(.5+.38*Math.sin(t*(.13+i*.05)+i*2.4)),s=v.h*.13;
+      ctx.fillStyle='#2a1a2a';ctx.beginPath();ctx.arc(px,v.y+v.h*.67,s*.55,0,Math.PI*2);ctx.fill();
+      ctx.fillRect(px-s*.55,v.y+v.h*.74,s*1.1,v.h*.26-1);
+    }
+    const [ax,ay,bx,by]=whoami.wire,cy=whoami.y-dy*1.7;
+    for(let i=1;i<8;i++){
+      const f=i/8,q=1-f;
+      bulb(q*q*ax+2*q*f*(ax+bx)/2+f*f*bx,q*q*ay+2*q*f*cy+f*f*by+2,W<760?1.4:2.2,i%2?'#ffd98a':'#ff9bcb',Math.sin(t*1.3+i*2)>-.75);
+    }
+    const [mx0,my0]=lab.tip,tone=tones.lab;
+    for(let i=0;i<3;i++){
+      const f=RM?(i+1)/3.6:(t*.45+i/3)%1;
+      ctx.globalAlpha=(1-f)*.85;ctx.strokeStyle=tone;ctx.lineWidth=1.5;
+      ctx.beginPath();ctx.arc(mx0,my0,4+f*lab.w*.3,-.75,.75);ctx.stroke();
+      ctx.beginPath();ctx.arc(mx0,my0,4+f*lab.w*.3,Math.PI-.75,Math.PI+.75);ctx.stroke();
+    }
+    ctx.globalAlpha=1;bulb(mx0,my0,3,'#f0ffd6',true);
+    const run=yAt(.8)-lab.y-dy*2;
+    for(const [k,cx] of lab.cables.entries())for(let i=0;i<3;i++){
+      const f=(t*.24+i/3+k*.17)%1,py=lab.y+dy*2+f*run;
+      ctx.globalAlpha=Math.min(1,(1-f)*3);glow(ctx,cx,py,9,tone+'d8');box(ctx,cx-1.5,py-6,3,12,'#f6ffe6');
+    }
+    ctx.globalAlpha=1;
+    // GHOST drifts behind the glass, blinks, and comes closer when you point at the house.
+    const w=ghost.view,s=w.h/11*(1+.16*(gleam.ghost||0)),gx=w.x+w.w/2-4*s+Math.sin(t*.5)*w.w*.13,gy=w.y+w.h*.54-4*s+Math.sin(t*1.4)*s*.5;
+    ctx.save();ctx.beginPath();ctx.rect(w.x,w.y,w.w,w.h);ctx.clip();
+    glow(ctx,gx+4*s,gy+4*s,s*7,'#f3e6ff80');
+    const blink=!RM && t%4.6<.16;
+    mascot.forEach((row,j)=>{for(let i=0;i<8;i++){
+      const eye=row[i]===' ' && (j===3||j===4);
+      if(row[i]==='#'||eye)box(ctx,gx+i*s,gy+j*s,s+.4,s+.4,eye && !blink?'#27104f':'#fbf5ff');
+    }});
+    ctx.globalAlpha=.55;box(ctx,w.x,w.y,w.w*.1,w.h,'#e0a8ff');box(ctx,w.x+w.w*.9,w.y,w.w*.1,w.h,'#e0a8ff');
+    ctx.restore();ctx.restore();
+  }
+  // The hall stands in front of the quay, so it is drawn after all skyline layers.
+  function hall(t){
+    const b=places.arcade;
+    ctx.save();ctx.translate(shift,tilt);
+    stamp(sprite('arcade',false),0);brighten('arcade',0);
+    const n=W<760?7:12,r=W<760?1.4:2.2,step=RM?0:Math.floor(t*4);
+    for(const y of [b.y+4,b.signY+b.board/2+6])for(let i=0;i<n;i++)
+      bulb(b.x+b.w*(i+.5)/n,y,r,i%2?'#ffda73':'#ff7fb2',(i+step)%3!==0);
+    ctx.restore();
+  }
   function skyline() {
     const far=layer();
     for(let i=0,x=-24;x<W+36;i++){
@@ -599,13 +841,16 @@
       tower(front,xAt(t),yAt(h),Math.max(w*unit,(s===12||s===8?6:4)*dx),col,s,2,sign);
     }
     block(.072,.38,.095,rose,66);
-    block(.17,.48,.12,cyan,46,'CMD');
-    block(.305,.247,.057,cyan,6);
-    block(.306,.305,.092,cyan,7,'SEC');
+    plan();
+    if(!places){
+      block(.17,.48,.12,cyan,46,'CMD');
+      block(.305,.247,.057,cyan,6);
+      block(.306,.305,.092,cyan,7,'SEC');
+    }
     block(.36,.455,.049,gold,37);
     block(.251,.535,.061,rose,35);
     block(.45,.626,.08,cyan,9);
-    block(.76,.344,.072,cyan,12,'GHOST');
+    if(!places)block(.76,.344,.072,cyan,12,'GHOST');
     // Two floors on the same facade. Keep the lamp clear of the moon and the apartment below.
     const short=inDesktop() && horizon<205;
     const moonEdge=short && xAt(.705)-mx-radius>=22?0:my+radius+(short?19:26);
@@ -613,12 +858,15 @@
     const clearance=adjacent?adjacent.roomY+dy+30:0;
     const litFloor=Math.ceil(Math.max(clearance,moonEdge,yAt(short?.56:.54))/dy)*dy;
     block(.705,(litFloor-3*dy)/horizon,.077,rose,8);
-    block(.865,.165,.058,rose,18);
-    block(.87,.244,.092,rose,19,'NEURAL');
+    if(!places){
+      block(.865,.165,.058,rose,18);
+      block(.87,.244,.092,rose,19,'NEURAL');
+    }
     // Keep the left window of this tower beside the panorama button on short screens.
     const corner=inDesktop() && W<760 && H<185?Math.min(.929,1+.096/2-72/unit):.929;
     block(corner,.388,.096,cyan,11);
     block(1.05,.51,.12,gold,5);
+    if(places)landmarks(front);
     // The upper line is occasionally occluded by a roof on the quay.
     const viaduct=yAt(.818);
     front.fillStyle='#061728';front.fillRect(-24,viaduct,W+48,dy*.58);
@@ -633,10 +881,11 @@
       const w=dx*(5+Math.floor(hs(9,i)*9));
       let roof=yAt(.73+hs(73,i)*.2);
       for(const h of homes)if(x<h.roomX+h.span*dx+12 && x+w>h.roomX-12)
-        roof=Math.max(roof,h.roomY+2*dy+10);
+        roof=Math.max(roof,h.roomY+(h.tall||2*dy)+10);
       tower(quay,x+w/2,roof,w,[rose,gold,cyan,cyan][i%4],i+78,3);
       x+=w;
     }
+    if(places)moveGhost();
     for(let x=-24;x<W+26;x+=dx){
       letters(quay,'=',x,horizon-dy,hs(x,1)>.55?gold:cyan,.76);
     }
@@ -729,6 +978,10 @@
     reflection.width=canvas.width;
     reflection.height=Math.ceil((6+(H-horizon)*2.2)*D);
     for(const layer of layers) water.drawImage(layer,-24*D,reflection.height-layer.height);
+    if(places){
+      const s=sprite('arcade',false);
+      water.drawImage(s.c,s.x*D,reflection.height-s.c.height);
+    }
     draw(0);
     skyReady();
   }
@@ -809,7 +1062,7 @@
     if(shade && events)cityEvent('blackout',cycle);
     for(const home of homes){
       const {roomX,roomY,span,seed}=home;
-      if(hasRoom(home)){
+      if(hasRoom(home)&&!home.own){
         const x=roomX+offset,y=roomY,w=span*dx;
         const evening=phase===3?.67:1;
         const light=evening*(.82+.18*Math.sin(t*.43+seed));
@@ -1074,6 +1327,7 @@
       if(i===1 && age<-4)airTraffic(t,events && t>.45 && !blackout);
       if(i===3){
         railcar(t,true);
+        if(places&&power>=1)lively(t,offset(i)+24);
         residents(t,offset(i)+24,events && !blackout && age<-4);
       }
       if(i===2 || i===3){
@@ -1099,6 +1353,7 @@
       }
       ctx.restore();
     }
+    if(places)hall(t);
     transit(t);
     // Mirror horizontal strips of the rendered letters. The ripples grow towards the viewer.
     const sea=H-horizon;

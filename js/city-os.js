@@ -12,11 +12,11 @@
   let flights=read('dk-city-flights',true)!==false;
   const places={
     city:{name:t('City','Miasto'),tone:'#68f6e2',say:t('Pick a stop or click a lit sign. I’ll take you there.','Wybierz przystanek albo kliknij szyld. Zabiorę cię tam.')},
-    projects:{name:t('Projects','Projekty'),place:t('Gallery','Galeria'),site:2,tone:'#ffc478',say:t('My favourite wall. Swipe or use the arrows to walk along it.','Moja ulubiona ściana. Przesuń palcem albo użyj strzałek.')},
-    ghost:{name:'GHOST',place:t('My flat','Moje mieszkanie'),site:4,tone:'#cbadff',say:t('This is my place. Type on the monitor and I’ll pick the next letter.','To moje mieszkanie. Napisz coś na monitorze, a wybiorę kolejną literę.')},
-    lab:{name:'AI Lab',place:t('Workshop','Pracownia'),site:5,tone:'#c6f97a',say:t('Pick an experiment. The projector shows what it does.','Wybierz eksperyment. Projektor pokaże, co robi.')},
-    arcade:{name:'Arcade',place:t('Game hall','Salon gier'),site:3,tone:'#8fc7ff',say:t('No coins needed. Every machine in here works.','Monety niepotrzebne. Każdy automat działa.')},
-    whoami:{name:'WHOAMI',place:t('Rooftop','Dach'),site:1,tone:'#ffadd6',say:t('The person who built all this. The links work.','Osoba, która to wszystko zbudowała. Linki działają.')}
+    projects:{name:t('Projects','Projekty'),place:t('Gallery','Galeria'),tone:'#ffc478',say:t('My favourite wall. Swipe or use the arrows to walk along it.','Moja ulubiona ściana. Przesuń palcem albo użyj strzałek.')},
+    ghost:{name:'GHOST',place:t('My flat','Moje mieszkanie'),tone:'#cbadff',say:t('This is my place. Type on the monitor and I’ll pick the next letter.','To moje mieszkanie. Napisz coś na monitorze, a wybiorę kolejną literę.')},
+    lab:{name:'AI Lab',place:t('Workshop','Pracownia'),tone:'#c6f97a',say:t('Pick an experiment. The projector shows what it does.','Wybierz eksperyment. Projektor pokaże, co robi.')},
+    arcade:{name:'Arcade',place:t('Game hall','Salon gier'),tone:'#8fc7ff',say:t('No coins needed. Every machine in here works.','Monety niepotrzebne. Każdy automat działa.')},
+    whoami:{name:'WHOAMI',place:t('Rooftop','Dach'),tone:'#ffadd6',say:t('The person who built all this. The links work.','Osoba, która to wszystko zbudowała. Linki działają.')}
   };
   const city=$('.city'), sky=$('#city'), body=document.body;
   const seen=new Set((()=>{try{return JSON.parse(sessionStorage.getItem('dk-miasto'))||[];}catch{return [];}})());
@@ -73,17 +73,25 @@
   line.append(train);metro.append(talk,line);
 
   // Signs live inside the city, so they follow its parallax and the camera.
-  const signs={};
+  const signs={},houses={};
   for(const [key,p] of Object.entries(places)){
-    if(!p.site)continue;
+    if(!p.place)continue;
     const s=button('mt-sign','',()=>go(key));s.style.setProperty('--tone',p.tone);
     s.append(el('b','',p.name),el('small','',p.place));
-    city.append(s);signs[key]=s;
+    // The whole building opens the place. The board on it carries the name and the focus.
+    const h=el('div','mt-house');h.onclick=()=>go(key);
+    for(const n of [s,h]){
+      n.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse'){DKCity.shine(key);s.classList.add('on');}});
+      n.addEventListener('pointerleave',()=>{DKCity.shine(null);s.classList.remove('on');});
+    }
+    s.addEventListener('focus',()=>DKCity.shine(key));s.addEventListener('blur',()=>DKCity.shine(null));
+    s.dataset.place=key;city.append(h,s);signs[key]=s;houses[key]=h;
   }
   function pin(){
     for(const key in signs){
-      const a=$('#sky-map a:nth-child('+places[key].site+')');
-      signs[key].style.left=a.style.left;signs[key].style.top=a.style.top;
+      const b=DKCity.places[key];
+      Object.assign(signs[key].style,{left:b.x+b.w/2+'px',top:b.signY+'px',width:b.w-(innerWidth<760?8:22)+'px',height:b.board+'px'});
+      Object.assign(houses[key].style,{left:b.x+'px',top:b.y+'px',width:b.w+'px',height:b.h+'px'});
     }
   }
 
